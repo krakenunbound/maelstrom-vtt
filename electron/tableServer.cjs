@@ -5,9 +5,12 @@ const { createBookPages } = require("./table/bookPages.cjs");
 const { createTorchTimers } = require("./table/torches.cjs");
 const { createSessionLog } = require("./table/sessionLog.cjs");
 const { createVotes } = require("./table/votes.cjs");
+const { PAUSE_HOLDS, editCharacter, edgeTagged, playerOp } = require("./table/permissions.cjs");
+const { createTrapHandlers } = require("./table/traps.cjs");
+const { createCombatHandlers } = require("./table/combatHandlers.cjs");
+const { createMapHandlers } = require("./table/mapHandlers.cjs");
 const { eachAddress, lanAddresses, isLoopback, decideRole, sameSecret } = require("./table/addresses.cjs");
 const { text, num } = require("./table/values.cjs");
-const { sanitizeScene } = require("./table/scene.cjs");
 const { DICE_THEMES, DICE_MATERIALS, DICE_EFFECTS, DICE_FONTS, DICE_INCLUSIONS, DICE_EMBLEMS, diceThrow, diceLook } = require("./table/dice.cjs");
 const { TOWER_STYLES, savedOptions } = require("./table/options.cjs");
 const { MAX_CHAT, JOIN_CHAT, CHAT_KINDS, savedChat } = require("./table/chatHistory.cjs");
@@ -20,83 +23,28 @@ const { WebSocketServer } = require("ws");
 const { createRecordStore, canSee, viewFor, hideNames, RESERVED_NAMES } = require("./records.cjs");
 // The players' view of the party sheet and the records (records.cjs viewFor).
 const PLAYER_VIEW = { role: "player", name: "" };
+const GM_SEAT = { role: "dm", name: "GM" };
+const sameName = (a, b) => String(a ?? "").toLowerCase() === String(b ?? "").toLowerCase();
 const characters = require("./characters.cjs");
 const { soundFor, cleanTriggers, impactFor } = require("./soundTriggers.cjs");
 const { defaultTriggers, mendTriggers, energyTriggers, spellTriggers, TRIGGERS_VERSION } = require("./soundCatalog.cjs");
 const { createDice } = require("./dice.cjs");
 const { createModifiers, kindOf: modifierKind, run: modifierScope } = require("./modifiers.cjs");
-const { siege, siegeLibrary, siegeCheck, levelUp, changeClass, dropOnCharacter, editCharacter: sheetEdit, importCharacter } = require("./siege.cjs");
-const { packingLoop } = require("../shared/bookkeeping/bookkeeping.mjs");
+const { siege, siegeLibrary, siegeCheck, levelUp, changeClass, dropOnCharacter, importCharacter } = require("./siege.cjs");
 const worldbuilding = require("./worldbuilding.cjs");
 const dnd5e = require("./dnd5e.cjs");
-// A sheet's change, refused when it packs a container inside itself or inside what it holds.
-function editCharacter(table, record, changes, seat) {
-  const loop = packingLoop(record?.data, changes);
-  if (loop) return Promise.reject(new Error(`The ${loop} cannot go inside itself or inside what it holds.`));
-  // A Worldbuilding character's sheet has no rules: its own host takes the edit as typed.
-  if (worldbuilding.isWb(record)) return worldbuilding.editWb(table, record, changes, seat);
-  return sheetEdit(table, record, changes, seat);
-}
 const { createMapStream } = require("./mapStream.cjs");
 const { createMapState, playerColor } = require("./mapState.cjs");
 const { createPrefsStore } = require("./prefs.cjs");
 const { createTheaterStore } = require("./theater.cjs");
-const { vfxForChat, vfxForTemplate, vfxForSeat } = require("./combatVfx.cjs");
+const { vfxForChat, vfxForSeat } = require("./combatVfx.cjs");
 const party = require("./party.cjs");
 const { createCombat } = require("./combat.cjs");
 const { modulePicture, importModule, prepareModule } = require("./importers/fgModule.cjs");
 const { fitsRuleset } = require("./books.cjs");
 const languages = require("../shared/text/languages.mjs");
-const doorKinds = require("../shared/map/doors.mjs");
 
 const MAX_CLIENTS = 16;
-// What a player may not do while the GM has paused the game: move or change tokens, open doors, roll, finish a character wizard or improve a character.
-const PAUSE_HOLDS = new Set(["token-place", "token-move", "token-update", "token-remove", "token-undo", "door", "roll", "siege-check", "ct", "template", "effects", "cairn", "fate", "ironsworn", "forged", "party-group", "party-prompt-roll", "party-stash", "starship", "bookkeeping", "rest", "build-character", "level-up"]);
-
-
-// What a player may do with raw record changes (the GM and the agent may do
-// anything). Rules records change only through their sheet's own edits, which
-// allow a list of fields and work every number out again: a player's raw
-// change to a character may set its pictures, dice, spent slots and its
-// words (notes, appearance...), never a number the rules read, and a new
-// character starts blank. Notes are the player's own.
-const PLAYER_CHARACTER_PATHS = [/^portrait$/, /^token$/, /^dice(\..+)?$/, /^slots\.[^.]+\.used$/, /^(notes|appearance|playername|gender|age|height|weight|alignment|personality|ideals|bonds|flaws|backstory)$/];
-// Advantage or disadvantage from the modifier box's ADV or DIS chip tags the roll's label as the rules'
-// own do (after its name, before [AC ...], [DC ...] or -> [at ...]); both at once cancel.
-function edgeTagged(result, label) {
-  const said = String(label ?? "");
-  const chip = (id) => Array.isArray(result?.mods) && result.mods.some((mod) => mod.key === id);
-  const edge = chip("adv") === chip("dis") ? "" : chip("adv") ? "[ADVANTAGE]" : "[DISADVANTAGE]";
-  if (!edge || said.includes(edge)) return label;
-  const at = said.search(/ \[(AC|DC) | -> /);
-  return at < 0 ? `${said.trim()} ${edge}`.trim() : `${said.slice(0, at)} ${edge}${said.slice(at)}`;
-}
-function leafPaths(value, prefix = "") {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return [prefix];
-  const keys = Object.keys(value);
-  if (keys.length === 0) return [prefix];
-  return keys.flatMap((key) => leafPaths(value[key], prefix ? `${prefix}.${key}` : key));
-}
-function playerOp(msg, records, ruleset = "", table) {
-  if (msg.op === "create") {
-    const type = String(msg.input?.type ?? "");
-    if (type === "note") return;
-    if (type !== "character") throw new Error("Players can make notes and characters only.");
-    if (msg.blank === true) return; // createBlank supplies all fields except the name.
-    msg.input = { type: "character", name: msg.input?.name, visibility: msg.input?.visibility === "all" ? "all" : "owner", data: characters.blank(ruleset, table) };
-    return;
-  }
-  if (msg.op !== "update") return;
-  const before = records.get(String(msg.id ?? ""));
-  if (!before || before.type === "note") return;
-  if (msg.replace === true) throw new Error("Change your character on its sheet.");
-  // Identifying an item is the GM's (FG's Identified toggle), wherever the item is.
-  if (msg.patch?.data !== undefined && leafPaths(msg.patch.data).some((path) => /(^|\.)(isidentified|nonid_name|nonid_notes)$/.test(path))) throw new Error("Only the GM identifies an item.");
-  if (before.type !== "character") return;
-  const data = msg.patch?.data;
-  const paths = data === undefined ? [] : leafPaths(data);
-  if (paths.some((path) => !PLAYER_CHARACTER_PATHS.some((pattern) => pattern.test(path)))) throw new Error("Change your character on its sheet.");
-}
 
 // saved: { chat, map, records, dice } from an earlier session. map holds each
 // scene's tokens and doors (mapState.cjs).
@@ -336,7 +284,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     // A game option kept in the Game Settings record (C&C's SIEGE options): written there, where its rules read it.
     if ("rules" in next) applyGameStores();
     if (["turnTimer", "turnTimerEnd"].some((key) => key in next) || (options.turnTimer && options.paused !== wasPaused)) {
-      turnClock = { key: "", startedAt: 0 };
+      resetTurnTimer();
       sendCombat();
     }
     if ("torchTimer" in next || options.paused !== wasPaused) {
@@ -644,7 +592,6 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     }
     deadReady = true;
   }
-  let combatPending = false;
   // The campaign's calendar (calendar.cjs): today's date, the time, and the notes on its days.
   const calendar = require("./calendar.cjs").createCalendar({
     saved: saved.calendar,
@@ -744,213 +691,55 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     }
     return hideNames(value, cachedPlayerNamesMap);
   }
-  // A door on the table's map opened or closed (mapState.cjs setDoor): its kind's sound for every seat, and a line
-  // "<character> opens the rusty metal door" (shared/map/doors.mjs). A player's line names the character they speak
-  // as, else the one they last spoke as, else theirs nearest the door, else the first they hold (else the player).
-  // The GM's click names the voice the GM speaks as (/id, a creature's turn), else the GM by name ("DM opens the door");
-  // a hidden creature's line is the GM's alone (the door is still heard). A secret door no player has found is the GM's alone, its sound too.
-  function doorMoved({ wall, kind, sounds: own, from, to, action: explicitAction = "", seat, as, secret, audience = null }) {
-    const action = explicitAction || (to === 1 ? "open" : from === 1 ? "close" : from === 2 && to === 0 ? "unlock" : "");
-    if (!action) return;
-    let who = text(as, "").slice(0, 24);
-    if (!who && seat.role !== "dm") {
-      const theirs = records.list({ type: "character", owner: seat.name });
-      const speaker = [...clients.values()].find((client) => client.role !== "dm" && client.name === seat.name);
-      const at = { x: (wall.x1 + wall.x2) / 2, y: (wall.y1 + wall.y2) / 2 };
-      const near = map
-        .tokens()
-        .filter((token) => theirs.some((record) => record.id === token.recordId))
-        .sort((a, b) => Math.hypot(a.x - at.x, a.y - at.y) - Math.hypot(b.x - at.x, b.y - at.y))[0];
-      who = (theirs.find((record) => record.id === speaker?.lastSpokenAs) ?? theirs.find((record) => record.id === near?.recordId) ?? theirs[0])?.name ?? seat.name;
-    }
-    if (!who) who = text(seat.name, "GM").slice(0, 24);
-    // Heard only while the Sound window's door trigger is on. The door/window's own sound (the GM's right-click) comes first,
-    // then a door trigger pointed at another folder, then the door/window's kind's.
-    const isWindow = wall.kind === "window" || (wall.door === 1 && wall.sight === 0 && wall.move > 0);
-    const trigger = soundTriggers.find((item) => item.on === "door" && item.enabled !== false);
-    const mine = doorKinds.cleanDoorSounds(own)?.[action];
-    const folders = !trigger ? [] : trigger.sound && trigger.sound !== "sfx/Doors" ? [...(mine ? [mine] : []), trigger.sound] : doorKinds.doorSoundFolders(kind, action, wall.door === 2, own, isWindow);
-    const picked = sounds ? (folders.map((folder) => sounds.pick(folder)).find(Boolean) ?? null) : null;
-    // The GM speaking as a hidden creature (its voice following the tracker's turn): the players hear the door, only the GM reads who.
-    const unseen = seat.role === "dm" && who && (combat.entries().some((entry) => entry.name === who && entry.hidden) || map.tokens().some((token) => token.name === who && token.hidden));
-    if (who) {
-      const speaker = [...clients.values()].find((client) => client.name === seat.name && (client.role === "dm") === (seat.role === "dm"));
-      addChat({ id: speaker?.id ?? "agent", from: who.slice(0, 24), text: doorKinds.doorWords(action, kind, isWindow), kind: "emote", at: Date.now(), door: { id: wall.id, action, kind }, ...(picked && !unseen ? { sound: picked.id } : {}), ...(secret || unseen ? { secret: true } : {}), ...(audience ? { audience: [...audience] } : {}) });
-    }
-    if (picked && (!who || unseen)) {
-      const message = { type: "sound", id: picked.id, kind: picked.kind, volume: 1 };
-      if (secret) for (const [ws, client] of clients) client.role === "dm" && send(ws, message);
-      else if (audience) for (const [ws, client] of clients) (client.role === "dm" || audience.some((name) => sameName(name, client.name))) && send(ws, message);
-      else broadcast(message);
-    }
-  }
-  // A token stepped into a trap, a pit or a teleport (mapState.cjs): the GM is
-  // told, by name and note, in a line only the GM sees, and on the map; a trap
-  // locks movement until the GM lets the table go on.
-  function regionSprang({ region, token, seat }, prepOnly) {
-    const what = region.kind === "teleport" ? "stepped into the teleport" : `sprang the ${region.kind}`;
-    const holds = region.kind === "trap" || region.kind === "pit";
-    const line = `${token.name} ${what} "${region.name}"${region.note ? `: ${region.note}` : ""}${holds ? (region.trap?.auto === "apply" ? " (rolled and applied by itself)" : " (it holds them: roll, apply or let them go in Traps sprung)") : ""}`;
-    if (!prepOnly) agentHandle.say(line, "Map", true);
-    // Everyone hears it spring (the line is the GM's): a pit's fall, or the trap's own kind by its name, else any trap.
-    if (!prepOnly && holds && sounds) {
-      const words = `${region.name} ${region.note ?? ""}`;
-      const kind = region.kind === "pit" ? "Pit" : /spike/i.test(words) ? "Spikes" : /dart|needle|arrow|bolt/i.test(words) ? "Darts" : /boulder|rolling stone/i.test(words) ? "Boulder" : "Sprung";
-      const picked = sounds.pick(`sfx/Effects/Traps/${kind}`) ?? sounds.pick("sfx/Effects/Traps/Sprung") ?? sounds.pick("sfx/Effects/Traps/Click");
-      if (picked) broadcast({ type: "sound", id: picked.id, kind: picked.kind, volume: 1 });
-    }
-    for (const [ws, client] of clients) if (client.role === "dm") send(ws, { type: "notice", text: line.slice(0, 300) });
-    if (seat.role !== "dm" && region.kind !== "teleport") for (const [ws, client] of clients) if (client.name === seat.name && client.role !== "dm") send(ws, { type: "notice", text: `Something happens to ${token.name}. The GM decides what.` });
-    // The trap's own automation (Map Studio's "When it springs"): rolled for the GM, or rolled and applied.
-    if (!prepOnly && holds && (region.trap?.auto === "roll" || region.trap?.auto === "apply") && token.held) {
-      resolveTrap(map, token.id, region.trap.auto === "apply" ? "apply" : "roll").catch((error) => agentHandle.say(`${token.name}: the trap could not ${region.trap.auto} (${error instanceof Error ? error.message : error})`, "Map", true));
-    }
-  }
-  // A token a trap holds, as the GM (or the trap's automation) deals with it: save rolls its save
-  // (the game's own save for a creature on the tracker, else a d20 against the DC), damage rolls its
-  // damage (for the GM's eyes), roll does both, apply rolls what is still to roll and applies it (half
-  // or none on a save, through the tracker so the game's rules run; the creature joins the tracker if
-  // it is not on it; the effect on a failed save) and lets the token go; release lets it go.
-  // An unrevealed trap is called "Trap" (or "Pit") in chat, never by its name.
-  async function resolveTrap(working, tokenId, action) {
-    const { token, region } = working.heldToken(tokenId);
-    if (action === "release") return working.release(token.id, GM_SEAT);
-    const trap = region?.trap ?? {};
-    const what = region?.revealed ? region.name : region?.kind === "pit" ? "Pit" : "Trap";
-    const roll = (formula, label) => agentHandle.roll(formula, label, "Map", true, { mods: false });
-    const rollSave = async () => {
-      if (!trap.save?.attribute || token.held.save) return;
-      // The game's own save, with the creature's bonuses: it joins the tracker first if it is not on it
-      // (traps are mostly sprung exploring, with no fight running), as it does to take the damage.
-      let entry = entryOfToken(token.id);
-      if (!entry && token.recordId) {
-        await combat.add({ recordId: token.recordId }, GM_SEAT).catch(() => undefined);
-        entry = entryOfToken(token.id);
-      }
-      let save = null;
-      if (entry) {
-        try {
-          const made = await combat.save(entry.id, trap.save.attribute, trap.save.dc, what);
-          if (made && typeof made.success === "boolean") save = { success: made.success, total: Math.round(num(made.total, 0)) };
-        } catch (error) {
-          // Not one of this game's saves: the GM is told, then a d20 against the DC.
-          agentHandle.say(`${what}: "${trap.save.attribute}" is not a save in this game (${error instanceof Error ? error.message : "refused"}); a plain d20 was rolled. Set the trap's save to one of the game's own.`, "Map", true);
-        }
-      }
-      if (!save) {
-        const made = roll("1d20", `[SAVE] ${token.name} vs ${what}: ${trap.save.attribute.toUpperCase()}${trap.save.dc !== undefined ? ` ${trap.save.dc}` : ""}`);
-        save = { success: trap.save.dc !== undefined ? made.total >= trap.save.dc : null, total: made.total };
-      }
-      working.updateHeld(token.id, { save }, GM_SEAT);
-    };
-    const rollDamage = () => {
-      if (!trap.damage || token.held.damage) return;
-      const made = roll(trap.damage, `[DAMAGE] ${what} on ${token.name}${trap.damageType ? ` (${trap.damageType})` : ""}`);
-      working.updateHeld(token.id, { damage: { total: made.total } }, GM_SEAT);
-    };
-    if (action === "save" || action === "roll" || action === "apply") await rollSave();
-    if (action === "damage" || action === "roll" || action === "apply") rollDamage();
-    if (action !== "apply") return working.heldToken(token.id).token.held;
-    const held = working.heldToken(token.id).token.held;
-    const saved = held.save?.success === true;
-    let amount = held.damage?.total ?? 0;
-    if (saved) amount = trap.half ? Math.floor(amount / 2) : 0;
-    const done = { token: token.id, saved, damage: amount };
-    if (amount > 0) {
-      let entry = entryOfToken(token.id);
-      if (!entry && token.recordId) {
-        await combat.add({ recordId: token.recordId }, GM_SEAT);
-        entry = entryOfToken(token.id);
-      }
-      if (!entry) throw new Error(`${token.name} has no sheet to take the damage: apply it by hand.`);
-      await combat.dropRoll(entry.id, { kind: "damage", total: amount, type: trap.damageType || undefined, name: what }, GM_SEAT);
-    }
-    if (trap.effect?.label && !saved) {
-      const api = effects();
-      await api.ready;
-      await api.apply({ to: { tokenId: token.id }, effect: { label: trap.effect.label, duration: trap.effect.duration ?? 0 } }, GM_SEAT);
-      done.effect = trap.effect.label;
-    }
-    working.release(token.id, GM_SEAT);
-    return done;
-  }
-  // A creature's turn begins on the tracker: its token's path (this turn's moves) starts again.
-  let turnOf = null;
-  function turnStarted() {
-    const now = combat.active?.() ?? null;
-    if (now === turnOf) return;
-    // The fight begins: the moves made before it are no turn's path.
-    if (now && !turnOf) for (const token of map.tokens()) map.clearPath(token.id);
-    turnOf = now;
-    const entry = combat.entries().find((item) => item.id === now);
-    if (!entry) return;
-    const token = map.tokens().find((item) => item.id === entry.tokenId) ?? (entry.recordId ? map.tokens().find((item) => item.recordId === entry.recordId) : null);
-    if (token) map.clearPath(token.id);
-  }
-  // The turn timer (the table option turnTimer): when the turn now running began, by round and creature, so every
-  // seat counts down the same time. With turnTimerEnd the host passes the turn on at zero, as the GM's Next does.
-  let turnClock = { key: "", startedAt: 0 };
-  let turnAlarm = null;
-  function turnTimerTick() {
-    const active = combat.active?.() ?? null;
-    const key = active && combat.round() > 0 ? `${combat.round()}:${active}` : "";
-    if (key === turnClock.key) return;
-    turnClock = { key, startedAt: key ? Date.now() : 0 };
-    if (turnAlarm) clearTimeout(turnAlarm);
-    turnAlarm = null;
-    if (!key || !options.turnTimer || !options.turnTimerEnd) return;
-    turnAlarm = setTimeout(() => {
-      turnAlarm = null;
-      // Still the same turn, the option still on, the game not paused: the turn passes on.
-      if (turnClock.key !== key || !options.turnTimer || !options.turnTimerEnd || options.paused) return;
-      Promise.resolve(combat.next(GM_SEAT)).catch((error) => console.error("turn timer", error));
-    }, options.turnTimer * 1000);
-    turnAlarm.unref?.();
-  }
-  // The timer as a seat is sent it: the seconds a turn has and the milliseconds left as it is sent (each seat counts
-  // from when it arrives, so no two clocks need agree); none when off, or when the seat cannot see whose turn it is.
-  function turnTimerState(view) {
-    turnTimerTick();
-    if (!options.turnTimer || !turnClock.key || (view && !view.active)) return null;
-    const left = Math.max(0, options.turnTimer * 1000 - (Date.now() - turnClock.startedAt));
-    return { seconds: options.turnTimer, left, ...(options.turnTimerEnd ? { endAtZero: true } : {}) };
-  }
-  // A seat's combat view, with the turn timer on it.
-  function combatFor(client) {
-    const view = forPlayer(client, combat.viewFor(seatOf(client)));
-    const timer = turnTimerState(view);
-    return timer ? { ...view, timer } : view;
-  }
-  function sendCombat() {
-    turnStarted();
-    turnTimerTick();
-    if (combatPending) return;
-    combatPending = true;
-    setImmediate(() => {
-      combatPending = false;
-      if (stopped) return;
-      floatScan();
-      syncTorches(false);
-      for (const [ws, client] of clients) send(ws, { type: "combat", combat: combatFor(client) });
-    });
-  }
-
-  // The party sheet summary goes to everyone when the party or a member changes.
-  let partyPending = false;
-  function sendParty() {
-    if (partyPending) return;
-    partyPending = true;
-    setTimeout(() => {
-      partyPending = false;
-      if (stopped) return;
-      // The GM's view, and the players' (an unidentified item by its unidentified name).
-      Promise.all([party.partyView(agentHandle), party.partyView(agentHandle, PLAYER_VIEW)])
-        .then(([gmView, playerView]) => {
-          for (const [ws, client] of clients) send(ws, { type: "party", party: client.role === "dm" ? gmView : playerView });
-        })
-        .catch((error) => console.error("party view", error));
-    }, 30);
-  }
+  const {
+    turnTimerState,
+    resetTurnTimer,
+    stopCombatTimers,
+    combatFor,
+    sendCombat,
+    sendParty,
+    floatScan,
+    entryOfToken,
+    tokenOfEntry,
+    castWithTemplate,
+    handleCombatMessage,
+  } = createCombatHandlers({
+    GM_SEAT,
+    PLAYER_VIEW,
+    clients,
+    records,
+    prefs,
+    getMap: () => map,
+    getCombat: () => combat,
+    getOptions: () => options,
+    getStopped: () => stopped,
+    getAgentHandle: () => agentHandle,
+    effects,
+    syncTorches: (force) => syncTorches(force),
+    hiddenFor,
+    seatOf,
+    forPlayer,
+    tokenColorOf,
+    emitCombatVfx,
+    withManual,
+    send,
+  });
+  const { doorMoved, regionSprang, resolveTrap } = createTrapHandlers({
+    GM_SEAT,
+    records,
+    clients,
+    sounds,
+    getMap: () => map,
+    getCombat: () => combat,
+    getSoundTriggers: () => soundTriggers,
+    getAgentHandle: () => agentHandle,
+    entryOfToken,
+    effects,
+    addChat,
+    send,
+    broadcast,
+    sameName,
+  });
 
   // Each seat is sent its own view of the map (mapState viewFor), once per
   // burst of changes.
@@ -967,42 +756,6 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     const x = Number(at?.x);
     const y = Number(at?.y);
     working.place({ name: "Test player", owner: TEST_SEAT.name, faction: "friend", ...(Number.isFinite(x) && Number.isFinite(y) ? { x, y } : {}) }, seat);
-  }
-
-  // Scrolling combat text (Foundry's, FG's token combat actions): damage and healing float off a token.
-  // Hit points as they stand (wounds less temporary hit points, from its tracker entry or its record),
-  // compared with the last look; a change floats to the GM, and to players where the tracker would show
-  // them the numbers (their own, a friend's, or every creature's when the GM shows numbers). Never a
-  // hidden token's.
-  const lastHurt = new Map();
-  function floatScan() {
-    const tokens = map.tokens();
-    const liveIds = new Set(tokens.map((t) => t.id));
-    for (const id of lastHurt.keys()) if (!liveIds.has(id)) lastHurt.delete(id);
-    for (const token of tokens) {
-      // Its tracker entry: tied to this token, else (added from its record) the record's.
-      const entries = combat.entries();
-      const entry = entries.find((item) => item.tokenId === token.id) ?? (token.recordId ? entries.find((item) => !item.tokenId && item.recordId === token.recordId) : undefined);
-      const record = token.recordId ? records.get(token.recordId) : null;
-      const vitals = entry ? combat.vitals(entry) : record?.data?.hp && Number(record.data.hp.total) > 0 ? { wounds: Number(record.data.hp.wounds) || 0, temp: Math.max(0, Number(record.data.hp.temp) || 0) } : null;
-      if (!vitals) continue;
-      const hurt = (Number(vitals.wounds) || 0) - (Number(vitals.temp) || 0);
-      const before = lastHurt.get(token.id);
-      lastHurt.set(token.id, hurt);
-      if (before === undefined || before === hurt) continue;
-      const amount = hurt - before;
-      const pc = Boolean(token.owner) || record?.type === "character";
-      const ally = pc || token.faction === "friend";
-      for (const [ws, client] of clients) {
-        if (client.role !== "dm") {
-          if (token.hidden) continue;
-          const mine = token.owner !== "" && token.owner === client.name;
-          const allowed = mine || (ally ? options.healthPc !== "off" && (options.ctHealthPc ?? "detailed") === "detailed" : options.healthNpc !== "off" && (options.ctHealthNpc ?? "status") === "detailed");
-          if (!allowed) continue;
-        }
-        send(ws, { type: "float", tokenId: token.id, amount: -amount });
-      }
-    }
   }
   const { torchClocks, torchListFor, sendTorches, syncTorches, torchAction, lightPresetOf } = createTorchTimers({
     saved, hiddenFor, clients, map, prep, combat, bookkeeping, sendCombat, sendMaps, addChat, send, getOptions: () => options,
@@ -1061,58 +814,6 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     send(ws, { type: "explored", sceneId, polygons: who === null ? [] : working.exploredFor(who) });
   }
 
-  // A token's tracker entry: the one tied to that very token, else (a token placed
-  // before the fight) an entry of its record with no token of its own on this map.
-  // Never another goblin's entry because they share the Goblin record.
-  function entryOfToken(tokenId) {
-    if (!tokenId) return null;
-    const entries = combat.entries();
-    const exact = entries.find((entry) => entry.tokenId === tokenId);
-    if (exact) return exact;
-    const token = map.tokens().find((item) => item.id === tokenId);
-    if (!token?.recordId) return null;
-    return entries.find((entry) => entry.recordId === token.recordId && !map.tokens().some((item) => item.id === entry.tokenId)) ?? null;
-  }
-  // A creature's token on the table map: its own, else its record's.
-  function tokenOfEntry(entry) {
-    return map.tokens().find((token) => token.id === entry.tokenId) ?? map.tokens().find((token) => entry.recordId && token.recordId === entry.recordId) ?? null;
-  }
-  async function castWithTemplate(who, power, at, seat, from, slot = 0) {
-    await Promise.all([map.ready, combat.ready]);
-    const info = combat.spellInfo(who, power);
-    if (!info) throw new Error(`No spell ${power}.`);
-    if (!info.area) throw new Error(`${info.name} has no area to place: target its creatures instead.`);
-    const caster = info.casterEntry;
-    if (!caster) throw new Error("The caster is not on the combat tracker.");
-    if (seat.role !== "dm" && !combat.viewFor(seat).entries.find((item) => item.id === caster.id)?.mine) throw new Error("That is not your character.");
-    if (!map.scene()) throw new Error("Open a map first.");
-    const casterToken = tokenOfEntry(caster);
-    const point = { x: Number(at?.x), y: Number(at?.y) };
-    // A direction alone (a cone from the caster): a point that way.
-    if (casterToken && Number.isFinite(Number(at?.angle)) && !Number.isFinite(point.x)) {
-      const angle = (Number(at.angle) * Math.PI) / 180;
-      point.x = casterToken.x + Math.cos(angle) * 100;
-      point.y = casterToken.y + Math.sin(angle) * 100;
-    }
-    if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) throw new Error("Where? Give the template's x and y.");
-    const shape = map.areaAt(info.area, casterToken, point.x, point.y);
-    const color = seat.role === "dm" ? (prefs.get("@gm").color ?? "#ff9e3d") : tokenColorOf(seat.name);
-    const template = map.placeTemplate({ ...shape, label: caster.hidden ? info.name : `${info.name} (${caster.name})`, attach: info.area.attach && casterToken ? casterToken.id : undefined, turn: info.instant, entryId: caster.id, color }, { role: "dm", name: "GM", color });
-    const inside = map.tokensInTemplate(template).map((token) => combat.entries().find((entry) => entry.tokenId === token.id) ?? combat.entries().find((entry) => token.recordId && entry.recordId === token.recordId)).filter(Boolean);
-    const ids = [...new Set(inside.filter((entry) => combat.health(entry).status !== "Dead").map((entry) => entry.id))];
-    const before = [...caster.targets];
-    const targeted = combat.targetIds(caster.id, ids, { role: "dm", name: "GM" });
-    let cast;
-    try {
-      cast = await combat.cast(who, power, "", seat, from, { fromTemplate: true, ...(slot ? { slot } : {}) });
-    } finally {
-      // The template's creatures were the spell's alone: the caster's own targets come back
-      // (so the next area spell asks for its template again).
-      combat.targetIds(caster.id, before, { role: "dm", name: "GM" });
-    }
-    return { template, targets: targeted, cast };
-  }
-
   function seatOf(client) {
     const color = prefs.get(prefsKey(client)).color;
     return { role: client.role, name: client.name, ...(color ? { color } : {}) };
@@ -1120,7 +821,6 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
 
   // A secret line (FG's GM-only message: a hidden creature's turn) reaches the
   // GM, and the one seat it is shown to (shownTo).
-  const sameName = (a, b) => String(a ?? "").toLowerCase() === String(b ?? "").toLowerCase();
   const seesLine = (client, line) => {
     // A self roll (Foundry's /selfroll) is the roller's alone.
     const sentIt = client.id === line.id || (typeof line.sentBy === "string" && line.sentBy === seatKey(client));
@@ -1422,7 +1122,6 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   // items, creatures): the book's pages, pictures, tables and encounters are
   // read from the module itself (the Books window), as FG reads them, never
   // copied into the campaign (they made it tens of MB, sent to every player).
-  const GM_SEAT = { role: "dm", name: "GM" };
   // The games registered from packs (their definitions), for the welcome.
   function packGamesNow() {
     try {
@@ -1731,6 +1430,53 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     shelfView, fits, canRead, shelfFor, canSeePicture, pageFor, searchBook, findInBooks, contentsFor,
     records, artForCharacter, map, seesRecordArt, campaignArtUsed, send, broadcast, packTriggers,
     currentPictures: () => ({ image, preloaded }), currentTriggers: () => soundTriggers,
+  });
+
+  const { handleMapMessage } = createMapHandlers({
+    TEST_SEAT,
+    clients,
+    records,
+    audio,
+    map,
+    prep,
+    sharedTo,
+    previewedMaps,
+    stagedImages,
+    getScene: () => scene,
+    setSceneValue: (next) => { scene = next; },
+    getImage: () => image,
+    setImageValue: (next) => { image = next; },
+    getPreloaded: () => preloaded,
+    setPreloadedValue: (next) => { preloaded = next; },
+    bumpImageVersion: () => { imageVersion += 1; },
+    getTesting: () => testing,
+    setTesting: (v) => { testing = v; },
+    getPreviewing: () => previewing,
+    setPreviewing: (v) => { previewing = v; },
+    setPreviewAs: (v) => { previewAs = v; },
+    setPreviewTokenId: (v) => { previewTokenId = v; },
+    getCombat: () => combat,
+    gmMap,
+    mapOf,
+    hiddenFor,
+    holdBack,
+    setPlaytest,
+    seatOf,
+    speaksAs,
+    playerColorOf,
+    relayRuler,
+    storeTiles,
+    broadcastScene,
+    sendMaps,
+    sendCombat,
+    syncTorches,
+    lightPresetOf,
+    effects,
+    bookkeeping,
+    resolveTrap,
+    addChat,
+    onChange,
+    send,
   });
 
   const wss = new WebSocketServer({ server, maxPayload: 8 * 1024 * 1024 });
@@ -3024,676 +2770,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         return;
       }
 
-      // FG's Share: the table map shown to the players, or not (they are sent no map).
-      if (msg.type === "scene-share") {
-        if (client.role !== "dm" || !scene) return;
-        holdBack(scene.id, !msg.on);
-        onChange("table");
-        broadcastScene();
-        sendMaps();
-        return;
-      }
-
-      // The GM's image window: an image opened privately, closed, or a test.
-      if (msg.type === "prep-close" || msg.type === "playtest") {
-        if (client.role !== "dm") return;
-        try {
-          if (msg.type === "prep-close") {
-            testing = false;
-            previewing = false;
-            previewTokenId = "";
-            prep.clearScene();
-          } else if (msg.preview !== undefined) {
-            // Player vision preview on or off (a play test ends first).
-            if (testing) setPlaytest(false);
-            previewing = Boolean(msg.preview);
-            previewAs = previewing ? text(msg.as, "").slice(0, 24) : "";
-            previewTokenId = previewing ? text(msg.tokenId, "").slice(0, 64) : "";
-          } else {
-            previewing = false;
-            previewTokenId = "";
-            setPlaytest(Boolean(msg.on), msg.at);
-          }
-          sendMaps();
-        } catch (error) {
-          send(ws, { type: "error", reason: error instanceof Error ? error.message : "Not allowed." });
-        }
-        return;
-      }
-
-      // A drag's walk shown as it goes (a player is never sent the walls): the squares round them, or the straight line.
-      if (msg.type === "token-route") {
-        const reply = (ok, result, error) => send(ws, { type: "op-result", req: msg.req ?? null, ok, id: "", ...(ok ? { result } : { error }) });
-        try {
-          reply(true, mapOf(client).routeOf(String(msg.id ?? ""), { x: num(msg.x, NaN), y: num(msg.y, NaN) }, seatOf(client)));
-        } catch (error) {
-          reply(false, null, error instanceof Error ? error.message : "No way there.");
-        }
-        return;
-      }
-      // The map: tokens, doors, line of sight and pings (mapState.cjs decides
-      // who may do what).
-      if (["token-place", "token-move", "token-remove", "token-update", "door", "sight", "lock", "scene-settings", "light-place", "light-update", "light-remove", "draw", "draw-update", "draw-erase", "draw-clear", "death-marker", "wall", "map-undo", "mask", "label", "map-group", "fx", "tile", "explored-reset", "token-undo", "move-approve", "map-sound", "trap", "map-region", "door-found", "door-kind", "door-sounds"].includes(msg.type)) {
-        if (client.role !== "dm" && hiddenFor(client)) {
-          send(ws, { type: "error", reason: "No map is open." });
-          return;
-        }
-        const working = mapOf(client);
-        // Testing: the GM's moves of the test token are a player's (walls, locks).
-        const testToken = (id) => testing && client.role === "dm" && working.tokens().some((token) => token.id === id && token.owner === TEST_SEAT.name);
-        const seat = seatOf(client);
-        try {
-          if (msg.type === "token-place") {
-            const x = num(msg.x, NaN);
-            const y = num(msg.y, NaN);
-            const record = msg.recordId ? records.get(msg.recordId, seat) : null;
-            let token = null;
-            if (record?.type === "character") {
-              const existing = working.tokens().find((item) => item.recordId === record.id);
-              if (existing && Number.isFinite(x) && Number.isFinite(y)) {
-                working.move(existing.id, { x, y }, seat, { snap: true });
-                token = existing;
-              }
-            }
-            if (!token) token = working.place({ recordId: msg.recordId, name: msg.name, x, y, hidden: msg.hidden }, seat);
-            // Placing a character onto any open map auto-adds them to both Party Sheet & Combat Tracker (linked to their token).
-            if (record?.type === "character" && token) {
-              const gmSeat = { role: "dm", name: "GM" };
-              const partyRec = records.get("party");
-              const existingMembers = Array.isArray(partyRec?.data?.members) ? partyRec.data.members : [];
-              if (!existingMembers.includes(record.id)) {
-                if (partyRec) {
-                  records.update("party", { data: { ...partyRec.data, members: [...existingMembers, record.id] } }, gmSeat);
-                } else {
-                  records.create({ id: "party", type: "party", name: "Party", visibility: "all", data: { members: [record.id], parcel: { coins: {}, items: {} }, quests: {}, encounters: {}, order: { marching: [], watches: {} } } }, gmSeat);
-                }
-              }
-              const ctEntry = combat.entries().find((item) => item.recordId === record.id);
-              if (!ctEntry) {
-                void combat.add({ recordId: record.id, tokenId: token.id, faction: "friend" }, gmSeat).then(() => syncTorches(false)).catch(() => undefined);
-              } else if (ctEntry.tokenId !== token.id) {
-                combat.update(ctEntry.id, { tokenId: token.id }, gmSeat);
-              }
-              syncTorches(false);
-            }
-          } else if (msg.type === "token-move" && Array.isArray(msg.moves)) {
-            // A group dragged together (in Player vision preview, walls block the GM just like players).
-            const moved = working.moveMany(msg.moves.slice(0, 400), seat, { snap: msg.snap !== false, ...(previewing ? { collide: working.sightOn() } : {}) });
-            if (moved.some((item) => item.requested)) {
-              send(ws, { type: "notice", text: "The GM has locked token movement: your move waits for the GM." });
-              const names = moved.filter((item) => item.requested).map((item) => item.token?.name || "Token").join(", ");
-              for (const [peer, info] of clients) if (info.role === "dm") send(peer, { type: "notice", text: `Move requested: ${names} (${seat.name})` });
-            } else if (moved.some((item) => item.blocked)) send(ws, { type: "notice", text: "A wall is in the way." });
-          } else if (msg.type === "token-move") {
-            const to = { x: num(msg.x, NaN), y: num(msg.y, NaN) };
-            if (!Number.isFinite(to.x) || !Number.isFinite(to.y) || Math.abs(to.x) > 1e7 || Math.abs(to.y) > 1e7) throw new Error("Where to?");
-            // Waypoints set while dragging (Space): the token goes through each in turn.
-            const via = Array.isArray(msg.via) ? msg.via.slice(0, 30) : [];
-            const mover = testToken(String(msg.id ?? "")) ? TEST_SEAT : seat;
-            const moveOpts = { snap: msg.snap !== false, ...(previewing ? { collide: working.sightOn() } : {}) };
-            const { token: movedToken, blocked, requested, request } = via.length ? working.moveVia(String(msg.id ?? ""), [...via, to], mover, moveOpts) : working.move(String(msg.id ?? ""), to, mover, moveOpts);
-            // Locked: FG's TokenMoveManager, the move waits for the GM's yes.
-            if (requested) {
-              send(ws, { type: "notice", text: "The GM has locked token movement: your move waits for the GM." });
-              const distText = request ? ` (${request.distance} ${request.units})` : "";
-              for (const [peer, info] of clients) if (info.role === "dm") send(peer, { type: "notice", text: `Move requested: ${movedToken?.name || "Token"}${distText} by ${seat.name}` });
-            } else if (blocked) send(ws, { type: "notice", text: "A wall is in the way." });
-          } else if (msg.type === "token-undo") {
-            // Undo a move: a player their own last move, the GM any.
-            working.undoMove(String(msg.id ?? ""), testToken(String(msg.id ?? "")) ? TEST_SEAT : seat);
-          } else if (msg.type === "map-sound") {
-            // The GM's sounds placed on the map (Scene settings): placed, changed, removed.
-            if (msg.action === "add") working.addMapSound(msg.sound ?? {}, seat);
-            else if (msg.action === "update") working.updateMapSound(String(msg.id ?? ""), msg.patch ?? {}, seat);
-            else if (msg.action === "remove") working.removeMapSound(String(msg.id ?? ""), seat);
-            else throw new Error("What should the sound do?");
-          } else if (msg.type === "move-approve") {
-            // The GM's approval strip: a player's locked move (or all of them) accepted or cancelled.
-            if (client.role !== "dm") throw new Error("Only the GM approves moves.");
-            working.approveMoves(msg.all ? "all" : Array.isArray(msg.ids) ? msg.ids.map(String).slice(0, 400) : [String(msg.id ?? "")], msg.accept !== false, seat);
-          } else if (msg.type === "token-remove") {
-            working.remove(String(msg.id ?? ""), seat);
-          } else if (msg.type === "token-update") {
-            const tokenId = String(msg.id ?? "");
-            const patch = msg.patch ?? {};
-            const stockLightPreset = (val) => {
-              const raw = typeof val === "string" ? val : val?.name;
-              const p = lightPresetOf(raw);
-              if (p) return p;
-              if (/^light([-\s]+spell)?$/i.test(String(raw ?? "").trim())) return "light-spell";
-              if (/^daylight$/i.test(String(raw ?? "").trim())) return "daylight";
-              return "";
-            };
-            const isClearingLight = patch.light !== undefined && (patch.light === null || patch.light === "" || patch.light === "none");
-            const presetLightId = patch.light !== undefined && !isClearingLight ? stockLightPreset(patch.light) : "";
-            if (isClearingLight || presetLightId) {
-              const restPatch = { ...patch };
-              delete restPatch.light;
-              const api = effects();
-              const runLight = async () => {
-                await api.ready;
-                const token = working.tokens().find((item) => item.id === tokenId);
-                if (!token) throw new Error("No such token on this map.");
-                // Non-DM seats may only change lights on tokens they control.
-                if (seat.role !== "dm" && !working.canControl(tokenId, seat)) throw new Error("Only the GM can change tokens.");
-                const entry = combat.entries().find((item) => item.tokenId === token.id || (token.recordId && item.recordId === token.recordId));
-                // Check player effect permission BEFORE removing existing light state or mutating facing.
-                if (seat.role !== "dm") {
-                  const owner = entry ? combat.owner(entry) : token.owner || (token.recordId ? records.get(token.recordId)?.owner ?? "" : "");
-                  api.mayTouch({ owner }, seat, "light");
-                }
-                const isPureLightEffect = (eff) => api.kindOf(eff?.label) === "light";
-                // Clear any existing token.light and any existing LIGHT: effects so there's one unified light on the character.
-                const removeOldLights = () => {
-                  if (token.light) working.update(tokenId, { light: null }, seat);
-                  const canStrip = (eff) => /\bLIGHT\s*:/i.test(String(eff.label ?? "")) && (seat.role === "dm" || (!eff.gmOnly && isPureLightEffect(eff)));
-                  const oldTokEffects = (working.tokenEffects(tokenId) ?? []).filter(canStrip);
-                  if (oldTokEffects.length) {
-                    working.setTokenEffects(tokenId, working.tokenEffects(tokenId).filter((eff) => !canStrip(eff)));
-                  }
-                  if (entry) {
-                    for (const eff of [...(entry.effects ?? [])]) {
-                      if (!canStrip(eff)) continue;
-                      if (seat.role === "dm") combat.removeEffect(entry.id, eff.id, { role: "dm", name: "GM" });
-                      else api.remove({ to: { entryId: entry.id }, effectId: eff.id }, seat);
-                    }
-                  }
-                };
-                if (Object.keys(restPatch).length) working.update(tokenId, restPatch, seat);
-                if (isClearingLight) {
-                  removeOldLights();
-                } else {
-                  removeOldLights();
-                  // Directional beam lights (bullseye lantern, flashlight, headlamp) ensure token.facing is visible so rotating sweeps the cone.
-                  if (["bullseye", "flashlight", "headlamp"].includes(presetLightId) && token.facing == null) {
-                    working.update(tokenId, { facing: 0 }, seat);
-                  }
-                  const onTableMap = map.scene() && map.tokens().some((item) => item.id === tokenId);
-                  if (entry) api.apply({ to: { entryId: entry.id }, preset: presetLightId }, seat);
-                  else if (onTableMap) api.apply({ to: { tokenId }, preset: presetLightId }, seat);
-                  else {
-                    // Unshared GM prep map token not on Combat Tracker: apply preset effect directly onto the prep token + consume from pack.
-                    const presetObj = api.list(seat).find((item) => item.id === presetLightId);
-                    if (presetObj) {
-                      const lit = bookkeeping().light({ kind: "token", token }, presetLightId, seat);
-                      if (lit?.note) addChat({ id: "table", from: "Light", text: lit.note, at: Date.now(), kind: "story" });
-                      working.setTokenEffects(tokenId, [...working.tokenEffects(tokenId), { label: presetObj.label, duration: (presetObj.burn || 60) * 10, total: (presetObj.burn || 60) * 10, icon: presetObj.icon || "light" }]);
-                      addChat({ id: "table", from: "Light", text: `${token.name} lights a ${presetObj.label.split(";")[0].trim()}${lit?.spent ? ` (from the pack: ${lit.spent}, ${lit.left} left)` : ""}.`, at: Date.now(), kind: "story", ...(token.hidden ? { secret: true } : {}) });
-                    } else {
-                      working.update(tokenId, { light: patch.light }, seat);
-                    }
-                  }
-                }
-                sendCombat();
-                sendMaps();
-                syncTorches(false);
-              };
-              void runLight().catch((error) => send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not change light." }));
-            } else {
-              working.update(tokenId, patch, seat);
-              syncTorches(false);
-            }
-          } else if (msg.type === "door-kind") {
-            // What a door is made of (the map editor's Door kind): its sound and its words in chat.
-            working.setDoorKind(String(msg.id ?? ""), String(msg.kind ?? ""), seat);
-          } else if (msg.type === "door-sounds") {
-            // The GM's own open and close sounds for a door (the door's right-click menu).
-            working.setDoorSounds(String(msg.id ?? ""), { open: msg.open === undefined ? undefined : String(msg.open ?? ""), close: msg.close === undefined ? undefined : String(msg.close ?? "") }, seat);
-          } else if (msg.type === "door-found") {
-            // A secret door found: the players see it and use it (off: hidden again).
-            working.setFound(String(msg.id ?? ""), msg.on !== false, seat);
-          } else if (msg.type === "trap") {
-            // The GM's Traps sprung strip (and the trap's eye on the map): roll, apply, let go; shown to the players or hidden.
-            if (client.role !== "dm") throw new Error("Only the GM decides what a trap does.");
-            if (msg.action === "reveal") working.updateRegion(String(msg.region ?? ""), { revealed: msg.on !== false }, seat);
-            else if (["save", "damage", "roll", "apply", "release"].includes(msg.action)) resolveTrap(working, String(msg.tokenId ?? ""), msg.action).catch((error) => send(ws, { type: "error", reason: error instanceof Error ? error.message : "The trap could not do that." }));
-            else throw new Error("What should the trap do?");
-          } else if (msg.type === "map-region") {
-            // Tabletop Map Editor's Regions tab (traps, pits, difficult terrain, teleports).
-            if (msg.action === "add") working.addRegion(msg.region ?? {}, seat);
-            else if (msg.action === "update") working.updateRegion(String(msg.id ?? ""), msg.patch ?? {}, seat);
-            else if (msg.action === "remove") working.removeRegion(String(msg.id ?? ""), seat);
-            else throw new Error("Unknown region action.");
-          } else if (msg.type === "door") {
-            // Who opens it, for the chat line (doorMoved): the character a player speaks as, the GM's voice.
-            const as = client.role === "dm" ? text(msg.as, "").slice(0, 24) : speaksAs(client, msg.as);
-            working.setDoor(String(msg.id ?? ""), msg.state === undefined ? undefined : num(msg.state, -1), seat, as);
-          } else if (msg.type === "sight") {
-            if (client.role !== "dm") throw new Error("Only the GM can change line of sight.");
-            working.setSight(Boolean(msg.on));
-          } else if (msg.type === "scene-settings") {
-            working.updateSettings(msg.patch ?? {}, seat);
-          } else if (msg.type === "draw") {
-            working.draw({ points: msg.points, color: msg.color, width: msg.width, shape: msg.shape, fill: msg.fill, fillAlpha: msg.fillAlpha, alpha: msg.alpha, group: msg.group, fade: Boolean(msg.fade) }, seat);
-          } else if (msg.type === "draw-update") {
-            working.reshape(String(msg.id ?? ""), Array.isArray(msg.points) ? msg.points : [], seat);
-          } else if (msg.type === "draw-erase") {
-            working.erase(String(msg.id ?? ""), seat);
-          } else if (msg.type === "death-marker") {
-            if (msg.action === "clear") working.clearDeathMarkers(seat);
-            else working.removeDeathMarker(String(msg.id ?? ""), seat);
-          } else if (msg.type === "draw-clear") {
-            working.clearDrawings(seat);
-          } else if (msg.type === "light-place") {
-            working.placeLight(msg.light ?? {}, seat);
-          } else if (msg.type === "light-update") {
-            working.updateLight(String(msg.id ?? ""), msg.patch ?? {}, seat);
-          } else if (msg.type === "light-remove") {
-            working.removeLight(String(msg.id ?? ""), seat);
-          } else if (msg.type === "wall") {
-            // The GM's map editor: walls drawn, changed, split, removed, cleared; every door closed.
-            const ids = Array.isArray(msg.ids) ? msg.ids.map(String) : msg.id ? [String(msg.id)] : [];
-            if (msg.action === "add") working.addWalls(msg.wall ?? {}, seat);
-            else if (msg.action === "update") working.updateWalls(ids, msg.patch ?? {}, seat);
-            else if (msg.action === "remove") working.removeWalls(ids, seat);
-            else if (msg.action === "move") working.moveWalls(ids, num(msg.dx, NaN), num(msg.dy, NaN), seat);
-            else if (msg.action === "shift-overlay")
-              working.shiftOverlay(num(msg.dx, NaN), num(msg.dy, NaN), { walls: msg.walls !== false, lights: Boolean(msg.lights), regions: Boolean(msg.regions), labels: Boolean(msg.labels) }, seat);
-            else if (msg.action === "move-items") working.moveItems({ walls: msg.walls, lights: msg.lights, regions: msg.regions, labels: msg.labels, fx: msg.fx }, num(msg.dx, NaN), num(msg.dy, NaN), seat);
-            else if (msg.action === "move-point") working.movePoint(msg.from, msg.to, ids, seat);
-            else if (msg.action === "split") working.splitWall(ids[0], num(msg.x, NaN), num(msg.y, NaN), seat);
-            else if (msg.action === "clear") working.clearWalls(seat);
-            else if (msg.action === "close-doors") working.closeDoors(seat);
-            else throw new Error("What should the walls do?");
-          } else if (msg.type === "map-undo") {
-            working.undo(seat);
-          } else if (msg.type === "label") {
-            if (msg.action === "add") working.addLabel(msg.label ?? {}, seat);
-            else if (msg.action === "update") working.updateLabel(String(msg.id ?? ""), msg.patch ?? {}, seat);
-            else if (msg.action === "remove") working.removeLabel(String(msg.id ?? ""), seat);
-            else if (msg.action === "renumber") working.renumber(String(msg.group ?? ""), seat, num(msg.start, 1));
-            else throw new Error("What should the text do?");
-          } else if (msg.type === "fx") {
-            if (msg.action === "add") working.addFx(msg.fx ?? {}, seat);
-            else if (msg.action === "update") working.updateFx(String(msg.id ?? ""), msg.patch ?? {}, seat);
-            else if (msg.action === "remove") working.removeFx(String(msg.id ?? ""), seat);
-            else if (msg.action === "prop-add") working.addVfxProp(msg.prop ?? {}, seat);
-            else if (msg.action === "prop-update") working.updateVfxProp(String(msg.id ?? ""), msg.patch ?? {}, seat);
-            else if (msg.action === "prop-remove") working.removeVfxProp(String(msg.id ?? ""), seat);
-            else throw new Error("What should the effect do?");
-          } else if (msg.type === "tile") {
-            if (msg.action === "add") working.addTile(msg.tile ?? {}, seat);
-            else if (msg.action === "update") working.updateTile(String(msg.id ?? ""), msg.patch ?? {}, seat);
-            else if (msg.action === "order") working.orderTile(String(msg.id ?? ""), typeof msg.where === "number" ? Math.round(msg.where) : String(msg.where ?? ""), seat);
-            else if (msg.action === "remove") working.removeTile(String(msg.id ?? ""), seat);
-            else throw new Error("What should the image layer do?");
-          } else if (msg.type === "map-group") {
-            if (msg.action === "remove") working.removeGroup(String(msg.name ?? ""), seat);
-            else working.updateGroup(String(msg.name ?? ""), msg.patch ?? {}, seat);
-          } else if (msg.type === "mask") {
-            working.setMask({ action: String(msg.action ?? ""), points: msg.points, id: msg.id, width: msg.width }, seat);
-          } else if (msg.type === "lock") {
-            if (client.role !== "dm") throw new Error("Only the GM can lock token movement.");
-            working.setLocked(Boolean(msg.on));
-          } else if (msg.type === "explored-reset") {
-            // The GM's Reset explored: one player's memory of this scene, or everyone's.
-            working.resetExplored(typeof msg.player === "string" ? msg.player.slice(0, 24) : "", seat);
-          }
-        } catch (error) {
-          send(ws, { type: "error", reason: error instanceof Error ? error.message : "Not allowed." });
-          sendMaps();
-        }
-        return;
-      }
-
-      // The Effects list (FG's Effects window): an effect dropped on a token, a tracker
-      // row, a sheet or a party row; taken off, changed, put out or relit; the GM's own made or deleted.
-      if (msg.type === "effects") {
-        const seat = seatOf(client);
-        const api = effects();
-        api.ready
-          .then(() => {
-            if (msg.action === "apply") return api.apply({ to: msg.to, preset: msg.preset, effect: msg.effect, duration: msg.duration, gmOnly: msg.gmOnly }, seat);
-            if (msg.action === "remove") return api.remove({ to: msg.to, effectId: msg.effectId }, seat);
-            if (msg.action === "update") return api.update({ to: msg.to, effectId: msg.effectId, patch: msg.patch ?? {} }, seat);
-            if (msg.action === "snuff" || msg.action === "relight") return api.update({ to: msg.to, effectId: msg.effectId, patch: { paused: msg.action === "snuff" } }, seat);
-            if (msg.action === "save") return api.save(msg.effect ?? {}, seat);
-            if (msg.action === "delete") return api.delete(String(msg.id ?? ""), seat);
-            throw new Error("What should the effect do?");
-          })
-          .then(() => syncTorches(false))
-          .catch((error) => send(ws, { type: "error", reason: error instanceof Error ? error.message : "Not allowed." }));
-        return;
-      }
-
-      // Area templates (circle, cone, line, square): anyone places one in their
-      // colour; target: true makes the creatures inside the targets of the one
-      // who places it (the selected creature's, a player's own, the GM's whose turn it is).
-      if (msg.type === "template") {
-        if (client.role !== "dm" && hiddenFor(client)) {
-          send(ws, { type: "error", reason: "No map is open." });
-          return;
-        }
-        const seat = seatOf(client);
-        try {
-          if (msg.action === "place") {
-            const color = client.role === "dm" ? (prefs.get("@gm").color ?? "#ff9e3d") : tokenColorOf(client.name);
-            const template = map.placeTemplate({ ...(msg.template ?? {}), turn: false }, { ...seat, color });
-            if (options.combatVfx?.mode && options.combatVfx.mode !== "off") {
-              const currentScene = map.scene?.();
-              if (currentScene) {
-                const vfx = vfxForTemplate(template, { options, tokens: map.tokens(), sceneId: currentScene.id, gridSize: currentScene.grid?.size ?? 70 });
-                if (vfx) emitCombatVfx(vfx);
-              }
-            }
-            if (msg.target && combat.entries().length) {
-              const mine = (entry) => combat.viewFor(seat).entries.find((item) => item.id === entry.id)?.mine;
-              const entries = combat.entries();
-              const named = msg.id ? entries.find((entry) => entry.id === String(msg.id) && (client.role === "dm" || mine(entry))) : null;
-              const source = named ?? (client.role === "dm" ? entries.find((entry) => entry.id === combat.active()) : (entries.find((entry) => entry.id === combat.active() && mine(entry)) ?? entries.find(mine)));
-              if (source) {
-                const inside = map.tokensInTemplate(template).map((token) => entries.find((entry) => entry.tokenId === token.id) ?? entries.find((entry) => token.recordId && entry.recordId === token.recordId)).filter((entry) => entry && entry.id !== source.id && combat.health(entry).status !== "Dead");
-                combat.targetIds(source.id, inside.map((entry) => entry.id), seat);
-              }
-            }
-          } else if (msg.action === "move") map.moveTemplate(String(msg.id ?? ""), msg.patch ?? {}, seat);
-          else if (msg.action === "remove") map.removeTemplate(String(msg.id ?? ""), seat);
-          else if (msg.action === "clear") map.clearTemplates(seat);
-          else throw new Error("What should the template do?");
-        } catch (error) {
-          send(ws, { type: "error", reason: error instanceof Error ? error.message : "Not allowed." });
-        }
-        return;
-      }
-
-      // The combat tracker. Players may roll their own initiative and end their own turn.
-      if (msg.type === "ct") {
-        // Who targets (FG's getSelectionHelper): the entry named (the selected token's,
-        // the GM's any, a player's own), else a player's own creature (the active one
-        // if several), else the GM's active one.
-        const targeterOf = (wanted, who, whoSeat) => {
-          const entries = combat.entries();
-          const mine = (entry) => combat.viewFor(whoSeat).entries.find((item) => item.id === entry.id)?.mine;
-          const named = wanted ? entries.find((entry) => entry.id === String(wanted)) : null;
-          if (named && (who.role === "dm" || mine(named))) return named.id;
-          const source = who.role === "dm" ? entries.find((entry) => entry.id === combat.active()) : (entries.find((entry) => entry.id === combat.active() && mine(entry)) ?? entries.find(mine));
-          if (!source) throw new Error(who.role === "dm" ? "Whose target? Select a creature's token or start combat." : "Your character is not in the fight.");
-          return source.id;
-        };
-        const tokenOfEntry = (entry) => map.tokens().find((token) => token.id === entry.tokenId) ?? map.tokens().find((token) => entry.recordId && token.recordId === entry.recordId) ?? null;
-        // A creature is on the table map when its token is (no map shown: everyone counts).
-        const onTableMap = (entry) => !map.scene() || Boolean(tokenOfEntry(entry));
-        const seat = seatOf(client);
-        const run = async () => {
-          switch (msg.action) {
-            case "add":
-              if (msg.place && msg.recordId) {
-                const added = await combat.add({ recordId: msg.recordId, count: msg.count, hidden: msg.hidden }, seat);
-                for (const entry of Array.isArray(added) ? added : [added]) {
-                  if (entry.tokenId || !map.scene()) continue;
-                  const token = map.place({ recordId: msg.recordId, name: entry.name, hidden: entry.hidden, faction: entry.faction }, seat);
-                  combat.update(entry.id, { tokenId: token.id }, seat);
-                }
-              } else await combat.add(msg.entry ?? { recordId: msg.recordId, count: msg.count, tokenId: msg.tokenId, name: msg.name, faction: msg.faction }, seat);
-              return;
-            case "add-party":
-              {
-                const members = (await party.partyView(agentHandle)).members;
-                // Nobody on the party sheet: say so, not a silent nothing.
-                if (!members.length) throw new Error("The party sheet is empty: add characters to it first.");
-                for (const record of members) await combat.add({ recordId: record.id }, seat);
-              }
-              return;
-            case "update":
-              return combat.update(String(msg.id), msg.patch ?? {}, seat);
-            case "remove":
-              return combat.remove(String(msg.id), seat);
-            case "place-faction": {
-              // FG's faction chip (or Party Sheet's "Place party" drag) dropped onto the map:
-              // places/moves every creature of that side (or every Party Sheet member) in formation.
-              if (client.role !== "dm") throw new Error("Only the GM places creatures.");
-              if (!map.scene()) throw new Error("Open a map first.");
-              const isPartyDrop = msg.faction === "party";
-              const faction = isPartyDrop ? "friend" : ["friend", "neutral", "foe"].includes(msg.faction) ? msg.faction : "foe";
-              const grid = Number(map.scene().grid?.size) || 100;
-              if (isPartyDrop) {
-                const members = (await party.partyView(agentHandle)).members;
-                if (!members.length) throw new Error("The party sheet is empty: add characters to it first.");
-                for (const member of members) {
-                  if (!combat.entries().some((item) => item.recordId === member.id)) {
-                    await combat.add({ recordId: member.id, faction: "friend" }, seat);
-                  }
-                }
-              }
-              const partyIds = isPartyDrop ? new Set((await party.partyView(agentHandle)).members.map((m) => m.id)) : null;
-              const side = isPartyDrop
-                ? combat.entries().filter((item) => item.recordId && partyIds.has(item.recordId))
-                : combat.entries().filter((item) => item.faction === faction);
-              if (!side.length) throw new Error(`No ${faction} in the fight.`);
-              // The friends by the party sheet's formation where it holds them (FG's friendly icon): each its slot from where
-              // it fell; the rest three across behind.
-              const slots = faction === "friend" ? (records.get("party")?.data?.order?.formation?.slots ?? []).filter((slot) => slot && typeof slot.id === "string") : [];
-              const placed = [];
-              let loose = 0;
-              const below = slots.length ? Math.max(...slots.map((slot) => Number(slot.y) || 0)) + 1 : 0;
-              for (const entry of side) {
-                const slot = slots.find((item) => item.id === entry.recordId);
-                const index = slot ? 0 : loose++;
-                const x = num(msg.x, NaN) + (slot ? Number(slot.x) * grid : (index % 3) * grid);
-                const y = num(msg.y, NaN) + (slot ? Number(slot.y) * grid : (below + Math.floor(index / 3)) * grid);
-                const own = entry.tokenId ? map.tokens().find((token) => token.id === entry.tokenId) : null;
-                const isCharacter = records.get(entry.recordId)?.type === "character";
-                const old = own ?? (isCharacter ? map.tokens().find((token) => token.recordId === entry.recordId) : null);
-                if (old) {
-                  if (!own) combat.update(entry.id, { tokenId: old.id }, seat);
-                  map.move(old.id, { x, y }, seat, { snap: true });
-                } else {
-                  const token = map.place({ recordId: entry.recordId, name: entry.name, x, y, hidden: entry.hidden, faction: entry.faction, allowSecond: true }, seat);
-                  combat.update(entry.id, { tokenId: token.id }, seat);
-                }
-                placed.push(entry.name);
-              }
-              syncTorches(false);
-              return { placed };
-            }
-            case "place-token": {
-              // The GM drags a creature from the tracker onto the map: its token
-              // goes where it fell, tied to that entry (players can then target it).
-              if (client.role !== "dm") throw new Error("Only the GM places creatures.");
-              const entry = combat.entries().find((item) => item.id === msg.id);
-              if (!entry) throw new Error("No one like that is in the fight.");
-              if (!map.scene()) throw new Error("Open a map first.");
-              // A character keeps its one token on the map (FG): the one already there is moved and tied, not a second made.
-              const own = entry.tokenId ? map.tokens().find((token) => token.id === entry.tokenId) : null;
-              const isCharacter = records.get(entry.recordId)?.type === "character";
-              const old = own ?? (isCharacter ? map.tokens().find((token) => token.recordId === entry.recordId) : null);
-              const x = num(msg.x, NaN);
-              const y = num(msg.y, NaN);
-              if (old) {
-                if (!own) combat.update(entry.id, { tokenId: old.id }, seat);
-                return map.move(old.id, { x, y }, seat, { snap: true });
-              }
-              const token = map.place({ recordId: entry.recordId, name: entry.name, x, y, hidden: entry.hidden, faction: entry.faction, allowSecond: true }, seat);
-              return combat.update(entry.id, { tokenId: token.id }, seat);
-            }
-            case "init-clear":
-              return combat.clearInit(seat);
-            case "init": {
-              // From a sheet (its weapon row's INIT): the character's own entry, and the weapon.
-              const which = msg.which ? String(msg.which) : msg.id ? String(msg.id) : msg.recordId ? combat.entries().find((item) => item.recordId === String(msg.recordId))?.id : "";
-              if (!which) throw new Error("Not in the fight: add this character to the combat tracker first.");
-              return combat.rollInit(which, seat, { ...(typeof msg.weapon === "string" && msg.weapon ? { weapon: msg.weapon.slice(0, 60) } : {}), ...(typeof msg.spell === "string" && msg.spell ? { spell: msg.spell.slice(0, 120) } : {}), ...(msg.force ? { force: true } : {}) });
-            }
-            case "next":
-              return combat.next(seat);
-            case "round":
-              return combat.nextRound(seat);
-            case "prev":
-              return combat.previous(seat);
-            case "round-back":
-              return combat.roundBack(seat);
-            case "set-round":
-              return combat.setRound(msg.round, seat);
-            case "remove-faction":
-              return combat.removeFaction(msg.faction === "nonfriend" ? "nonfriend" : "foe", seat);
-            case "clear-effects":
-              return combat.clearEffects(seat);
-            case "set-turn":
-              return combat.setTurn(String(msg.id ?? ""), seat);
-            // A tracker row's Delay and Act now (its owner, or the GM).
-            case "delay":
-              return combat.delay(String(msg.id ?? ""), seat);
-            case "reaction":
-              return combat.reaction(String(msg.id ?? ""), Boolean(msg.on), seat);
-            case "advance-rounds":
-              return combat.advanceRounds(Number(msg.count) || 1, seat);
-            case "set-health":
-              return combat.setHealth(String(msg.id ?? ""), { wounds: msg.wounds, temp: msg.temp }, seat);
-            case "swap-init":
-              return combat.swapInitiative(String(msg.id ?? ""), String(msg.otherId ?? ""), seat);
-            case "spend":
-              return combat.spendAction(String(msg.id ?? ""), String(msg.action ?? ""), msg.on !== false, seat);
-            case "clear-timed-effects":
-              return combat.clearTimedEffects(seat);
-            case "act-now":
-              return combat.actNow(String(msg.id ?? ""), seat);
-            case "end":
-              return combat.end(seat, { removeNpcs: Boolean(msg.removeNpcs) });
-            case "effect":
-              return combat.addEffect(String(msg.id), msg.effect ?? {}, seat);
-            case "effect-remove":
-              return combat.removeEffect(String(msg.id), String(msg.effectId), seat);
-            case "damage":
-              return combat.damage(String(msg.id), msg.amount, seat);
-            case "target": {
-              // A target by token or entry: the source is the player's own entry (the
-              // active one if several), or the GM's chosen or active entry.
-              const entries = combat.entries();
-              const target = msg.targetId ? entries.find((entry) => entry.id === msg.targetId) : entryOfToken(msg.tokenId);
-              if (!target) throw new Error("Add that token to the combat tracker first.");
-              let sourceId = targeterOf(msg.sourceId, client, seat);
-              // Safety net: if the GM Ctrl+clicked (toggle) a token that happened to be selected during another
-              // creature's active turn, route the target to the active combatant instead of self-targeting.
-              // Explicit drag-drops send msg.on === true so self-heals/buffs still land on the intended creature.
-              if (client.role === "dm" && sourceId === target.id && combat.active() && combat.active() !== target.id && msg.on === undefined) {
-                sourceId = combat.active();
-              }
-              const source = entries.find((entry) => entry.id === sourceId);
-              const already = source.targets.includes(target.id);
-              return combat.target(source.id, target.id, msg.on ?? !already, seat);
-            }
-            case "target-faction":
-              // FG's target friendlies / target foes: the source's side, or the other side, on this map.
-              return combat.targetFaction(targeterOf(msg.id, client, seat), msg.faction === "friend" ? "friend" : "foe", seat, onTableMap);
-            case "target-box": {
-              // Target mode's box: every creature whose token's centre is inside it.
-              const [x1, x2] = [num(msg.x1, 0), num(msg.x2, 0)].sort((a, b) => a - b);
-              const [y1, y2] = [num(msg.y1, 0), num(msg.y2, 0)].sort((a, b) => a - b);
-              const ids = combat.entries().filter((entry) => {
-                const token = tokenOfEntry(entry);
-                return token && token.x >= x1 && token.x <= x2 && token.y >= y1 && token.y <= y2;
-              }).map((entry) => entry.id);
-              return combat.targetIds(targeterOf(msg.id, client, seat), ids, seat, Boolean(msg.add));
-            }
-            case "save": {
-              // The GM asks any creature for a save; a player rolls their own.
-              const entry = combat.entries().find((item) => item.id === msg.id);
-              if (!entry) throw new Error("No one like that is in the fight.");
-              if (client.role !== "dm" && !combat.viewFor(seat).entries.find((item) => item.id === entry.id)?.mine) throw new Error("You can roll saves for your own character.");
-              const saved = await combat.save(entry.id, String(msg.attribute), msg.cl, client.role === "dm" ? entry.name : client.name, undefined, String(msg.advantage ?? ""));
-              // A save asked for a creature's action (its clause): remembered for that action's damage and condition.
-              if (client.role === "dm" && msg.source && msg.power && saved && typeof saved.success === "boolean") combat.notePowerSave(String(msg.source), text(msg.power, "").slice(0, 80), entry.id, saved.success, Boolean(msg.half));
-              return saved;
-            }
-            case "power-damage":
-              // An NPC action's damage clause: once, on its targets (halved or none for those who saved).
-              return combat.powerDamage(String(msg.id), { power: text(msg.power, ""), formula: text(msg.formula, "").slice(0, 60), type: text(msg.damageType, "").slice(0, 30) }, seat, client.role === "dm" ? "Combat" : client.name);
-            case "power-effect":
-              // An NPC action's condition: on its targets that failed the action's save (all of them without one).
-              return combat.powerEffect(String(msg.id), { power: text(msg.power, ""), effect: msg.effect ?? {} }, seat);
-            case "cast": {
-              const who = msg.recordId ? { recordId: String(msg.recordId) } : { entryId: String(msg.id) };
-              const from = client.role === "dm" ? "Combat" : client.name;
-              // Its area placed where the caster points, then cast at everyone inside.
-              // FG's upcast: the slot level the caster chose.
-              const slot = Math.max(0, Math.min(9, Math.round(num(msg.slot, 0))));
-              if (msg.template && typeof msg.template === "object") return castWithTemplate(who, String(msg.power), msg.template, seat, from, slot);
-              // From a screen that can place templates (place: true), a spell with an area
-              // cast by a creature on the map with no targets picked asks for its template
-              // first (FG: target first; Foundry: place the template). Picked targets cast at once.
-              if (msg.place && !msg.castAction) {
-                const info = combat.spellInfo(who, String(msg.power));
-                const casterToken = info?.casterEntry && map.scene() ? tokenOfEntry(info.casterEntry) : null;
-                if (info?.area && casterToken && !info.casterEntry.targets.length) {
-                  send(ws, { type: "template-request", power: String(msg.power), ...(slot ? { slot } : {}), recordId: msg.recordId ? String(msg.recordId) : null, id: msg.id ? String(msg.id) : null, name: info.name, area: info.area, casterTokenId: casterToken.id, color: client.role === "dm" ? (prefs.get("@gm").color ?? "#ff9e3d") : tokenColorOf(client.name) });
-                  return;
-                }
-              }
-              return combat.cast(who, String(msg.power), msg.castAction ? String(msg.castAction) : "", seat, from, slot ? { slot } : {});
-            }
-            case "death-save":
-              // 5E: a Dying character's death saving throw (the player rolls their own).
-              return combat.deathSave(String(msg.id), seat);
-            case "stabilize":
-              // Descending Darkness: an ally steadies the dying (Wisdom 12).
-              return combat.stabilize(String(msg.id), msg.recordId ? String(msg.recordId) : "", seat);
-            case "ship-attack":
-              // A ship's weapon fired by its gunner (or the GM) at a ship (Traveller, Apeira Astra).
-              return combat.shipAttack(String(msg.id), String(msg.weapon), msg.targetId ? String(msg.targetId) : "", text(msg.range, "Short"), seat, client.role === "dm" ? "" : client.name, msg.arc ? String(msg.arc) : "");
-            case "turn-undead":
-              // 2E: a cleric (or paladin) turns the undead it targets.
-              return combat.turnUndead(msg.id ? String(msg.id) : "", msg.recordId ? String(msg.recordId) : "", Array.isArray(msg.undead) ? msg.undead.map(String).slice(0, 50) : null, seat);
-            case "morale":
-              // Basic Fantasy: a monster's (or retainer's) 2d6 at or under its score (bonus: the GM's adjustment).
-              // Cairn: a WIL save to stand, for one creature (id) or a side (faction).
-              return combat.morale(String(msg.id ?? msg.faction ?? "foe"), Number(msg.bonus) || 0, seat);
-            case "apply-card": {
-              // A damage card's button (Foundry's): x0, x1/2, x1, x2 or heal, for a creature on it or the GM's chosen one.
-              const target = msg.targetId ? String(msg.targetId) : entryOfToken(msg.tokenId)?.id;
-              if (!target) throw new Error("That creature is not on the combat tracker.");
-              return combat.applyCard(String(msg.card ?? ""), target, msg.mult === "heal" ? "heal" : Number(msg.mult), seat);
-            }
-            case "apply-roll": {
-              // A chat roll dropped on a creature (FG): its damage (by type), healing or attack against its AC.
-              const target = msg.targetId ? String(msg.targetId) : entryOfToken(msg.tokenId)?.id;
-              if (!target) throw new Error("That creature is not on the combat tracker.");
-              return combat.dropRoll(target, msg.roll ?? {}, seat);
-            }
-            case "clear-targets":
-              // All of them, or only the friends' or the foes' (the map toolbar's two clears).
-              return combat.clearTargets(targeterOf(msg.id, client, seat), seat, ["friend", "foe"].includes(msg.faction) ? msg.faction : null);
-            case "target-area": {
-              // Feet to scene pixels; each entry's token, by its own or its record's.
-              const per = map.units() > 0 ? (map.squareCenter(1, 0, 1).x - map.squareCenter(0, 0, 1).x) / map.units() : 10;
-              // No source named: the player's own creature (the active one if several), or the GM's active one.
-              const entries = combat.entries();
-              const sourceId = msg.id
-                ? String(msg.id)
-                : client.role === "dm"
-                  ? combat.active()
-                  : (entries.find((entry) => entry.id === combat.active() && combat.viewFor(seat).entries.find((item) => item.id === entry.id)?.mine) ?? entries.find((entry) => combat.viewFor(seat).entries.find((item) => item.id === entry.id)?.mine))?.id;
-              if (!sourceId) throw new Error(client.role === "dm" ? "Whose spell? Start combat first." : "Your character is not in the fight.");
-              return combat.targetArea(sourceId, { x: num(msg.x, 0), y: num(msg.y, 0), radius: num(msg.radius, 0) * per, faction: msg.faction ?? null }, seat, (entry) => map.tokens().find((token) => token.id === entry.tokenId) ?? map.tokens().find((token) => entry.recordId && token.recordId === entry.recordId) ?? null);
-            }
-            case "attack":
-              return combat.attack(msg.recordId ? { recordId: String(msg.recordId) } : { entryId: String(msg.id) }, String(msg.weapon), seat, client.role === "dm" ? "Combat" : client.name, { full: Boolean(msg.full), mode: ["impaired", "enhanced"].includes(msg.mode) ? msg.mode : "", invokes: Array.isArray(msg.invokes) ? msg.invokes.slice(0, 6) : [], difficulty: msg.difficulty, bonusDice: msg.bonusDice });
-            case "absorb":
-              // Fate: a hit's shifts taken by a stress box and consequences, as its player chooses (or taken out).
-              return combat.absorb(String(msg.id ?? ""), msg.choice && typeof msg.choice === "object" ? msg.choice : {}, seat);
-            case "concede":
-              // Fate: out of the conflict before being taken out, for fate points.
-              return combat.concede(String(msg.id ?? ""), seat);
-            case "attack-together":
-              // Cairn: several attackers at one foe, the highest die kept.
-              return combat.attackTogether(Array.isArray(msg.ids) ? msg.ids : [], String(msg.targetId ?? ""), seat, client.role === "dm" ? "Combat" : client.name);
-            case "damage-roll":
-              return combat.damageRoll(msg.recordId ? { recordId: String(msg.recordId) } : { entryId: String(msg.id) }, String(msg.weapon), seat, client.role === "dm" ? "Combat" : client.name);
-            case "heal":
-              return combat.heal(String(msg.id), msg.amount, seat);
-            case "krits": {
-              const settings = await combat.krits(msg.settings, seat);
-              send(ws, { type: "krits", ...settings });
-              return;
-            }
-            case "krit-test":
-              return combat.kritTest(String(msg.kind), String(msg.id), msg.targetId ? String(msg.targetId) : null, seat);
-            default:
-              throw new Error("Unknown tracker action.");
-          }
-        };
-        withManual(["attack", "save", "death-save"].includes(msg.action) ? msg : {}, run, client).catch((error) => send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not do that." }));
-        return;
-      }
+      if (handleMapMessage(ws, client, msg)) return;
+      if (handleCombatMessage(ws, client, msg)) return;
 
       // The party's watch order and formation: a player places their own
       // characters; the GM anyone, and fills, turns and clears the formation.
@@ -3781,94 +2859,6 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
                     : party.groupCheck(agentHandle, msg.kind === "save" ? "save" : "check", msg.attribute, msg.cl, client.name);
         run.catch((error) => send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not do that." }));
         return;
-      }
-
-      // The GM shares the map (FG's Share on an image): it opens on every player's screen, closed or not.
-      if (msg.type === "map-share") {
-        if (client.role !== "dm" || !scene) return;
-        // Shared: no longer held back, and open on every player's screen (to: only these players, FG's share with chosen players).
-        holdBack(scene.id, false);
-        const to = Array.isArray(msg.to) ? msg.to.map((name) => text(name, "").slice(0, 40)).filter(Boolean).slice(0, 40) : [];
-        if (to.length) sharedTo.set(scene.id, to);
-        else sharedTo.delete(scene.id);
-        onChange("table");
-        broadcastScene();
-        sendMaps();
-        for (const [ws, other] of clients) if (!hiddenFor(other)) send(ws, { type: "map-share", name: scene.name, ...(to.length ? { to } : {}) });
-        return;
-      }
-
-      if (msg.type === "ping") {
-        const x = num(msg.x, NaN);
-        const y = num(msg.y, NaN);
-        if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-        // As the ruler: not to the players while the GM is on a private image or the map is held back.
-        const privateToGm = client.role === "dm" && gmMap() === prep;
-        const out = { type: "ping", x, y, from: client.name, color: playerColorOf(client), sceneId: scene?.id ?? null };
-        for (const [ws, other] of clients) if (other.role === "dm" || !(privateToGm || hiddenFor(other))) send(ws, out);
-        return;
-      }
-
-      // A ruler being measured (right-drag, with waypoints): shown to every
-      // seat that sees this map as it moves, gone when it is let go. Not kept.
-      if (msg.type === "ruler") {
-        if (!scene) return;
-        relayRuler(client, msg.points);
-        return;
-      }
-
-      if (msg.type === "scene") {
-        if (client.role !== "dm") return;
-        const next = sanitizeScene(msg.scene);
-        if (!next) return;
-        // An image opened in the GM's image window: theirs alone, same master.
-        if (msg.prep) {
-          // A new image is seen as the GM sees it: a play test or vision preview of the table's map ends.
-          testing = false;
-          previewing = false;
-          previewAs = "";
-          if (Array.isArray(msg.scene?.tiles) && msg.scene.tiles.length) prep.seed(next.id, { tiles: storeTiles(msg.scene.tiles.slice(0, 300)) });
-          prep.setScene(next);
-          sendMaps();
-          return;
-        }
-        // Put in play: the image window's image is the table's now.
-        if (prep.scene()?.id === next.id) {
-          testing = false;
-          prep.clearScene();
-        }
-        const opened = scene?.id !== next.id;
-        // A map saved with its vision preview on (FG's): the GM sees it as the players do, the first time it opens.
-        if (opened && next.previewVision && !previewedMaps.has(next.id)) {
-          previewedMaps.add(next.id);
-          previewing = true;
-          previewAs = "";
-        }
-        // Atomically promote staged scene artwork together with the scene metadata/walls/tokens commit.
-        if (typeof msg.imageHash === "string") {
-          if (msg.imageHash.length === 0) {
-            image = null;
-            imageVersion += 1;
-          } else {
-            const promoted =
-              stagedImages.get(msg.imageHash) ||
-              (preloaded && preloaded.hash === msg.imageHash ? preloaded : null) ||
-              (image && image.hash === msg.imageHash ? image : null);
-            if (promoted) {
-              stagedImages.delete(msg.imageHash);
-              image = promoted;
-              if (preloaded && preloaded.hash === image.hash) preloaded = null;
-              imageVersion += 1;
-            }
-          }
-        }
-        scene = next;
-        if (opened) audio.openScene(next.id);
-        // A bundle's tiles (Foundry's), placed the first time the scene opens.
-        if (Array.isArray(msg.scene?.tiles) && msg.scene.tiles.length) map.seed(next.id, { tiles: storeTiles(msg.scene.tiles.slice(0, 300)) });
-        map.setScene(next);
-        broadcastScene();
-        sendMaps();
       }
     };
     // One bad message never stops the table: it is logged, and a seat that has not joined is closed.
@@ -4667,7 +3657,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       detachShelf?.();
       clearInterval(heartbeat);
       clearInterval(torchInterval);
-      if (turnAlarm) clearTimeout(turnAlarm);
+      stopCombatTimers();
       // The sitting's chat into the Session Log's archive.
       try {
         archiveSession();
