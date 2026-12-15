@@ -464,6 +464,8 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     sightOn,
     effectsOn,
     polygonFor,
+    masked,
+    exploredFor,
     units,
     diagonalNow,
     squareCenter,
@@ -496,6 +498,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     doorsHere,
     findToken,
     invisibleTo,
+    masked,
     sightOn,
     changed,
   });

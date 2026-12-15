@@ -97,6 +97,10 @@ function createMapHandlers(ctx) {
     // A drag's walk shown as it goes (a player is never sent the walls): the squares round them, or the straight line.
     if (msg.type === "token-route") {
       const reply = (ok, result, error) => send(ws, { type: "op-result", req: msg.req ?? null, ok, id: "", ...(ok ? { result } : { error }) });
+      if (client.role !== "dm" && hiddenFor(client)) {
+        reply(false, null, "No map is open.");
+        return true;
+      }
       try {
         reply(true, mapOf(client).routeOf(String(msg.id ?? ""), { x: num(msg.x, NaN), y: num(msg.y, NaN) }, seatOf(client)));
       } catch (error) {
@@ -294,6 +298,9 @@ function createMapHandlers(ctx) {
             };
             void runLight().catch((error) => send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not change light." }));
           } else {
+            if (seat.role !== "dm" && patch.light !== undefined) {
+              throw new Error("Players may only choose stock light presets.");
+            }
             working.update(tokenId, patch, seat);
             syncTorches(false);
           }

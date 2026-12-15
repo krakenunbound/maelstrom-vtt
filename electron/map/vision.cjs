@@ -468,6 +468,7 @@ function createMapVision(ctx) {
         [0.15, 0.85],
         [0.85, 0.85],
       ].map(([u, v]) => [tile.x + tile.width * u, tile.y + tile.height * v]);
+    const visibleTokenIds = new Set(tokens.map((t) => t.id));
     return {
       // A token felt by tremorsense alone is marked so (a shape, not a sight of it).
       tokens: tokens.map((token) => (sensedOnly.has(token.id) ? { ...publicToken(token, seat, assetToken), name: "", health: null, art: undefined, video: undefined, light: null, sensed: true } : publicToken(token, seat, assetToken))),
@@ -477,7 +478,7 @@ function createMapVision(ctx) {
       // Their own moves waiting for the GM (or ALL waiting moves when the GM is in Player Vision Preview!).
       moveRequests: seat.looking ? requestsHere() : requestsHere().filter((request) => request.by === seat.name),
       terrain: blackedOut ? [] : terrainOut(),
-      ...(blackedOut ? { templates: [] } : {}),
+      templates: blackedOut ? [] : (shared.templates ?? []).filter((tpl) => !tpl.attach || visibleTokenIds.has(tpl.attach)),
       // The traps the GM has shown them: where they are, nothing of what they do.
       traps: blackedOut ? [] : regionsHere().filter((region) => region.revealed && (region.kind === "trap" || region.kind === "pit")).map(({ id, kind, points }) => ({ id, kind, points })),
       // Magical darkness reaching what the player sees, and where their truesight sees through it.

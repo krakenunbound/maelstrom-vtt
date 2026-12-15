@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { cssX, cssY } from "../../ui/pageZoom";
 import { PinDefs, PinMedallion, pinKind } from "../MapPin";
 import { capture } from "./mapTools";
@@ -13,11 +14,14 @@ export function MapLabels({ model, level }: { model: MapModel; level: "lit" | "a
   const { camera } = model.viewport;
   const { openPin, worldAt } = model.art;
   const list = (map.labels ?? []).filter(label => level === "lit" ? label.lit : !label.lit);
+  const cleanupDragRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => { cleanupDragRef.current?.(); }, []);
 
   // The GM drags a pin or label to move it; a click without a drag still opens a pin.
   function grabLabel(event: React.PointerEvent, label: { id: string; x: number; y: number }) {
     event.stopPropagation();
     if (!gm || !actions.label || event.button !== 0) return;
+    cleanupDragRef.current?.();
     const start = worldAt(cssX(event.clientX), cssY(event.clientY));
     if (!start) return;
     const offset = { x: label.x - start.x, y: label.y - start.y };
@@ -28,16 +32,25 @@ export function MapLabels({ model, level }: { model: MapModel; level: "lit" | "a
       const point = worldAt(clientX, clientY);
       return point ? { x: Math.round(point.x + offset.x), y: Math.round(point.y + offset.y) } : null;
     };
+    const detach = () => {
+      view.removeEventListener("pointermove", move);
+      view.removeEventListener("pointerup", up);
+      view.removeEventListener("pointercancel", cancel);
+      view.removeEventListener("blur", cancel);
+      if (cleanupDragRef.current === detach) cleanupDragRef.current = null;
+    };
     const move = (moveEvent: PointerEvent) => {
       if (!moved && Math.hypot(cssX(moveEvent.clientX) - from.x, cssY(moveEvent.clientY) - from.y) < 5) return;
       moved = true;
       const point = at(cssX(moveEvent.clientX), cssY(moveEvent.clientY));
       if (point) setLabelDrag({ id: label.id, ...point });
     };
+    const cancel = () => {
+      detach();
+      setLabelDrag(null);
+    };
     const up = (upEvent: PointerEvent) => {
-      view.removeEventListener("pointermove", move);
-      view.removeEventListener("pointerup", up);
-      view.removeEventListener("pointercancel", up);
+      detach();
       if (!moved) return setLabelDrag(null);
       labelDragged.current = true;
       view.setTimeout(() => (labelDragged.current = false), 0);
@@ -46,9 +59,11 @@ export function MapLabels({ model, level }: { model: MapModel; level: "lit" | "a
       // Kept where it was dropped until the table says so.
       view.setTimeout(() => setLabelDrag((current) => (current?.id === label.id ? null : current)), 600);
     };
+    cleanupDragRef.current = detach;
     view.addEventListener("pointermove", move);
     view.addEventListener("pointerup", up);
-    view.addEventListener("pointercancel", up);
+    view.addEventListener("pointercancel", cancel);
+    view.addEventListener("blur", cancel);
   }
 
   return list.length ? (

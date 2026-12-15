@@ -23,6 +23,8 @@ function createMapMovement(ctx) {
     sightOn,
     effectsOn,
     polygonFor,
+    masked,
+    exploredFor,
     units,
     diagonalNow,
     squareCenter,
@@ -376,9 +378,9 @@ function createMapMovement(ctx) {
       const sized = record?.type === "starship" ? require("../starships.cjs").shipSquares(record.data?.tons) : record?.type === "party" ? partySize() : record ? geometry.tokenSquares(record.data?.space, units()) : 1;
       // Width and height in squares (a cart 2 x 1): not square, its squares is the larger.
       // One of them given: the other is its size in squares.
-      const wantW = input.width ?? input.w;
-      const wantH = input.height ?? input.h;
-      const base = Math.min(50, Math.max(0.25, num(input.squares, sized)));
+      const wantW = player ? undefined : (input.width ?? input.w);
+      const wantH = player ? undefined : (input.height ?? input.h);
+      const base = player ? sized : Math.min(50, Math.max(0.25, num(input.squares, sized)));
       const given = wantW !== undefined || wantH !== undefined;
       const rect = given ? rectOf(wantW ?? base, wantH ?? base) : {};
       const squares = rect.w ? Math.max(rect.w, rect.h) : given ? Math.min(50, Math.max(0.25, num(wantW ?? wantH, base))) : base;
@@ -405,20 +407,20 @@ function createMapMovement(ctx) {
       const artId = seat.role === "dm" && typeof input.art === "string" && hasPicture(input.art) ? input.art : pattern ? randomArtPick(pattern, artIds(), random) : null;
       const token = cleanToken({
         recordId: record?.id ?? null,
-        name: input.name || record?.name || "Token",
+        name: player ? (record?.name || "Token") : (input.name || record?.name || "Token"),
         x: point.x,
         y: point.y,
         squares,
         ...rect,
         ...(artId ? { artId } : {}),
         owner: pc ? record.owner : seat.role === "dm" ? text(input.owner, "") : seat.name,
-        faction: input.faction ?? (pc ? "friend" : "foe"),
+        faction: player ? "friend" : (input.faction ?? (pc ? "friend" : "foe")),
         hidden: seat.role === "dm" && Boolean(input.hidden),
         // What players call it until it is known (an encounter's unidentified creature).
         ...(seat.role === "dm" && input.unidentified ? { unidentified: text(input.unidentified, "") } : {}),
         ...(input.elevation !== undefined ? { elevation: input.elevation } : {}),
         ...(input.facing !== undefined ? { facing: input.facing } : {}),
-        ...(input.light !== undefined ? { light: typeof input.light === "string" ? presetLightBound(input.light, lightProfiles()) : input.light } : {}),
+        ...(!player && input.light !== undefined ? { light: typeof input.light === "string" ? presetLightBound(input.light, lightProfiles()) : input.light } : {}),
         ...(seat.role === "dm" && input.auras ? { auras: input.auras } : {}),
         ...(input.flipX ? { flipX: true } : {}),
         ...(input.flipY ? { flipY: true } : {}),
@@ -442,8 +444,37 @@ function createMapMovement(ctx) {
       if (!canMove(token, seat)) throw new Error("That is not your token.");
       const from = { x: token.x, y: token.y };
       const target = Number(token.squares) <= 1 && !token.w ? geometry.snapCenter(scene, num(to?.x, from.x), num(to?.y, from.y), 1) : { x: num(to?.x, from.x), y: num(to?.y, from.y) };
-      if (geometry.gridKind(scene) !== "square" || Number(token.squares) > 1 || token.w || geometry.firstBlock(wallsHere(), doorsHere(), from, target) === null) return { points: [from, target], routed: false };
-      const route = geometry.routeSquares(scene, wallsHere(), doorsHere(), from, target, { diagonal: diagonalNow(), costAt: terrainCost() });
+      let walls = wallsHere();
+      let doors = doorsHere();
+      if (seat.role !== "dm") {
+        // Never leak hidden map geometry through the mask or unexplored fog.
+        if (masked?.(target.x, target.y)) return { points: [from, target], routed: false, blocked: true };
+        if (sightOn()) {
+          const ownPolys = tokensHere()
+            .filter((item) => !item.hidden && canMove(item, seat))
+            .map(polygonFor)
+            .filter(Boolean);
+          const known = [...ownPolys, ...(exploredFor?.(seat.name) ?? [])];
+          if (known.length > 0 && !known.some((poly) => geometry.pointInPolygon(target.x, target.y, poly))) {
+            return { points: [from, target], routed: false };
+          }
+        }
+        // Treat unrevealed secret doors as solid walls so routing never discloses secret passages.
+        const secretIds = new Set();
+        walls = walls.map((wall) => {
+          if (wall.kind === "secret" && !wall.found) {
+            if (wall.id) secretIds.add(wall.id);
+            return { ...wall, kind: "wall" };
+          }
+          return wall;
+        });
+        if (secretIds.size > 0) {
+          doors = { ...doors };
+          for (const sid of secretIds) delete doors[sid];
+        }
+      }
+      if (geometry.gridKind(scene) !== "square" || Number(token.squares) > 1 || token.w || geometry.firstBlock(walls, doors, from, target) === null) return { points: [from, target], routed: false };
+      const route = geometry.routeSquares(scene, walls, doors, from, target, { diagonal: diagonalNow(), costAt: terrainCost() });
       return route ? { points: route, routed: true } : { points: [from, target], routed: false, blocked: true };
     },
     moveVia,
@@ -608,7 +639,12 @@ function createMapMovement(ctx) {
         if (angle < 360) token.sightAngle = angle;
         else delete token.sightAngle;
       }
-      if (patch.light !== undefined) token.light = typeof patch.light === "string" ? presetLightBound(patch.light, lightProfiles()) : cleanCarried(patch.light);
+      if (patch.light !== undefined) {
+        if (seat.role !== "dm" && patch.light !== null && patch.light !== "" && typeof patch.light !== "string") {
+          throw new Error("Players may only choose stock light presets.");
+        }
+        token.light = typeof patch.light === "string" ? presetLightBound(patch.light, lightProfiles()) : cleanCarried(patch.light);
+      }
       if (patch.vision !== undefined) token.vision = patch.vision == null ? null : Math.min(1000, Math.max(0, num(patch.vision, 0)));
       if (patch.name !== undefined) token.name = text(patch.name, token.name).slice(0, 48);
       const wasHidden = Boolean(token.hidden);

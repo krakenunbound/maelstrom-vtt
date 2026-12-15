@@ -144,7 +144,7 @@ function createCombatHandlers(ctx) {
       const ally = pc || token.faction === "friend";
       for (const [ws, client] of clients) {
         if (client.role !== "dm") {
-          if (token.hidden) continue;
+          if (hiddenFor(client) || token.hidden || entry?.hidden) continue;
           const mine = token.owner !== "" && token.owner === client.name;
           const allowed = mine || (ally ? options.healthPc !== "off" && (options.ctHealthPc ?? "detailed") === "detailed" : options.healthNpc !== "off" && (options.ctHealthNpc ?? "status") === "detailed");
           if (!allowed) continue;
@@ -535,7 +535,15 @@ function createCombatHandlers(ctx) {
             if (msg.place && !msg.castAction) {
               const info = combat.spellInfo(who, String(msg.power));
               const casterToken = info?.casterEntry && map.scene() ? tokenOfEntry(info.casterEntry) : null;
-              if (info?.area && casterToken && !info.casterEntry.targets.length) {
+              const allowedCast =
+                client.role === "dm" ||
+                (!hiddenFor(client) &&
+                  info?.casterEntry &&
+                  !info.casterEntry.hidden &&
+                  casterToken &&
+                  !casterToken.hidden &&
+                  combat.owner(info.casterEntry) === seat.name);
+              if (allowedCast && info?.area && casterToken && !info.casterEntry.targets.length) {
                 send(ws, { type: "template-request", power: String(msg.power), ...(slot ? { slot } : {}), recordId: msg.recordId ? String(msg.recordId) : null, id: msg.id ? String(msg.id) : null, name: info.name, area: info.area, casterTokenId: casterToken.id, color: client.role === "dm" ? (prefs.get("@gm").color ?? "#ff9e3d") : tokenColorOf(client.name) });
                 return;
               }

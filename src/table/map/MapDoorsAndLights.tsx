@@ -74,6 +74,7 @@ export function MapDoorsAndLights({ model }: { model: MapModel }) {
                 }}
                 onPointerDown={(event) => {
                   if (event.button !== 0) return;
+                  if (gm && editorOpen && editTool && !editingLights) return;
                   event.stopPropagation();
                   if (editingLights) {
                     setSelectedLight(light.id);

@@ -150,6 +150,15 @@ export function WindowProvider({ children }: { children: ReactNode }) {
     [screenToDocked],
   );
 
+  const compactZ = (list: OpenWindow[]): OpenWindow[] => {
+    if (top.current <= 70) return list;
+    const positive = list.filter((w) => w.z > 0).sort((a, b) => a.z - b.z);
+    const rank = new Map<string, number>();
+    positive.forEach((w, idx) => rank.set(w.key, idx + 1));
+    top.current = positive.length;
+    return list.map((w) => (w.z > 0 ? { ...w, z: rank.get(w.key) ?? 1 } : w));
+  };
+
   const focus = useCallback(
     (key: string) => {
       const target = windowsRef.current.find((item) => item.key === key);
@@ -163,11 +172,13 @@ export function WindowProvider({ children }: { children: ReactNode }) {
         if (liveTarget.z >= highest && docked.size === 0) return current;
         const underZ = docked.size ? ++top.current : 0;
         const nextZ = ++top.current;
-        return current.map((item) => {
-          const d = docked.get(item.key);
-          if (d) return { ...item, ...d, popped: false, out: null, z: underZ };
-          return item.key === key ? { ...item, z: nextZ } : item;
-        });
+        return compactZ(
+          current.map((item) => {
+            const d = docked.get(item.key);
+            if (d) return { ...item, ...d, popped: false, out: null, z: underZ };
+            return item.key === key ? { ...item, z: nextZ } : item;
+          }),
+        );
       });
     },
     [dockOverlapping],
@@ -247,9 +258,11 @@ export function WindowProvider({ children }: { children: ReactNode }) {
               return d ? { ...item, ...d, popped: false, out: null, z: underZ } : item;
             })
           : current;
-        return mapped.some((item) => item.key === key)
-          ? mapped.map((item) => (item.key === key ? { ...item, title, minimized: false, z: !shouldRaise && !item.onTop ? item.z : ++top.current } : item))
-          : [...mapped, { key, kind, title, payload, z: nextZ, ...placed }];
+        return compactZ(
+          mapped.some((item) => item.key === key)
+            ? mapped.map((item) => (item.key === key ? { ...item, title, minimized: false, z: !shouldRaise && !item.onTop ? item.z : ++top.current } : item))
+            : [...mapped, { key, kind, title, payload, z: nextZ, ...placed }],
+        );
       });
       if (placed.popped) {
         const child = popups.current.get(key);
@@ -550,14 +563,15 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
       // Synthetic or cross-origin pointer events may not support capture.
     }
     const nowItem = live.current.item;
+    const initScale = window.kraken ? getUiScale() : 1;
     drag.current = {
       mode,
       dir,
       pointerId,
       startX: event.clientX,
       startY: event.clientY,
-      grabX: event.clientX - nowItem.x,
-      grabY: event.clientY - nowItem.y,
+      grabX: Math.round((cssX(event.clientX) - nowItem.x) * initScale),
+      grabY: Math.round((cssY(event.clientY) - nowItem.y) * initScale),
       place: { x: nowItem.x, y: nowItem.y, w: nowItem.w, h: nowItem.h },
     };
     document.documentElement.classList.add("window-dragging");
@@ -620,13 +634,18 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
     const onVisibility = () => {
       if (document.hidden) finish();
     };
-    const cleanup = () => {
+    const onBlur = () => {
+      // Popping out onto another monitor steals focus from mainWindow; keep dragging while popped.
+      if (!live.current.item.popped) finish();
+    };
+    const cleanup = (): Partial<Placement> | null => {
       if (rafId) {
         window.cancelAnimationFrame(rafId);
         rafId = 0;
       }
-      if (pendingPatch && drag.current) {
-        live.current.move(live.current.item.key, pendingPatch, false);
+      const flushed = pendingPatch;
+      if (flushed && drag.current) {
+        live.current.move(live.current.item.key, flushed, false);
         pendingPatch = null;
       }
       try {
@@ -639,23 +658,24 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
       window.removeEventListener("pointermove", during);
       window.removeEventListener("pointerup", onPointerEnd);
       window.removeEventListener("pointercancel", onPointerEnd);
-      window.removeEventListener("blur", finish);
+      window.removeEventListener("blur", onBlur);
       document.removeEventListener("visibilitychange", onVisibility);
       if (dragCleanup.current === cleanup) dragCleanup.current = null;
+      return flushed;
     };
     const finish = () => {
       const was = drag.current;
-      cleanup();
+      const flushed = cleanup();
       if (was && !live.current.item.popped) {
         const now = live.current.item;
-        remember(now.kind, now, now.payload);
+        remember(now.kind, flushed ? { ...now, ...flushed } : now, now.payload);
       }
     };
     dragCleanup.current = cleanup;
     window.addEventListener("pointermove", during);
     window.addEventListener("pointerup", onPointerEnd);
     window.addEventListener("pointercancel", onPointerEnd);
-    window.addEventListener("blur", finish);
+    window.addEventListener("blur", onBlur);
     document.addEventListener("visibilitychange", onVisibility);
   };
   beginRef.current = begin("move");
@@ -699,7 +719,7 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
   }, [item.popped, child, item.onTop, item.pinned]);
   if (backdrop && !item.popped && surface) {
     return (
-      <section className="window window-backdrop" data-window={item.kind} data-backdrop="on" aria-label={`${item.title} (behind every window)`} style={{ left: surface.x, top: surface.y, width: surface.w, height: surface.h, zIndex: 1 }}>
+      <section className="window window-backdrop" data-window={item.kind} data-backdrop="on" data-minimized={item.minimized ? "true" : undefined} aria-label={`${item.title} (behind every window)`} style={{ left: surface.x, top: surface.y, width: surface.w, height: surface.h, zIndex: 1, ...(item.minimized ? { display: "none" } : {}) }}>
         <div className="window-backdrop-controls">
           {link ? (
             <img
@@ -803,7 +823,16 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
       aria-label={item.title}
       data-minimized={item.minimized ? "true" : undefined}
       // Minimized: out of sight, its content kept as it was (a map's walls half drawn, a sheet's tab).
-      style={{ left: item.x, top: item.y, width: item.w, height: item.h, zIndex: (item.onTop ? 1000 : 100) + item.z, ...(item.minimized ? { display: "none" } : {}) }}
+      // Z-order tiers (with .window-layer unstacked): background map (8) < Chat (12) < Sidebar (15) < Topbar (25)
+      // < normal windows (31..260) < Always-on-top windows (301..380) < Quick Slots (400) < Context menus/Toasts (960+).
+      style={{
+        left: item.x,
+        top: item.y,
+        width: item.w,
+        height: item.h,
+        zIndex: item.kind === "map" && !item.onTop && item.z === 0 ? 8 : (item.onTop ? 300 : 30) + Math.min(item.z, item.onTop ? 80 : 230),
+        ...(item.minimized ? { display: "none" } : {}),
+      }}
       // Capture phase so clicking ANY child (even map editor panels, pins, anchors, or buttons that stopPropagation)
       // always raises this window to the front cleanly.
       onPointerDownCapture={() => focus(item.key)}

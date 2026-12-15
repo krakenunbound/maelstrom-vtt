@@ -43,19 +43,6 @@ export function BookWindow({ session, book }: { session: Session; book: string }
     setHistory((list) => list.slice(0, -1));
     goTo(last, false);
   };
-  useEffect(() => {
-    const onJump = (targetBook: string, targetPage: string) => {
-      if (targetBook === book && targetPage) {
-        setView("book");
-        goTo(targetPage);
-      }
-    };
-    jumpListeners.add(onJump);
-    return () => {
-      jumpListeners.delete(onJump);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [book]);
   // The words of every page searched (FG finds names and keywords; this reads the pages too).
   const [textHits, setTextHits] = useState<{ page: string; name: string; snippet: string }[] | null>(null);
   const [view, setView] = useState<"book" | "pictures">("book");

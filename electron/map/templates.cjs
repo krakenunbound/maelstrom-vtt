@@ -17,6 +17,7 @@ function createMapTemplates(ctx) {
     doorsHere,
     findToken,
     invisibleTo,
+    masked,
     sightOn,
     changed,
   } = ctx;
@@ -80,7 +81,14 @@ function createMapTemplates(ctx) {
       if (!getScene()) throw new Error("No scene is open.");
       const template = cleanTemplate({ ...input, id: undefined, by: seat.role === "dm" ? "" : seat.name, color: input?.color ?? seat.color ?? colorOf(seat.name) });
       if (!template) throw new Error("A template needs a shape (circle, cone, line, square), a place and a size.");
-      if (template.attach && !tokensHere().some((token) => token.id === template.attach)) delete template.attach;
+      if (template.attach) {
+        const target = tokensHere().find((token) => token.id === template.attach);
+        const canAttach =
+          target &&
+          (seat.role === "dm" ||
+            (!target.hidden && !invisibleTo(target, seat) && !(masked && masked(target.x, target.y))));
+        if (!canAttach) delete template.attach;
+      }
       const list = templatesHere();
       list.push(template);
       if (list.length > MAX_TEMPLATES) list.splice(0, list.length - MAX_TEMPLATES);
@@ -91,7 +99,14 @@ function createMapTemplates(ctx) {
       const template = templatesHere().find((item) => item.id === id);
       if (!template) throw new Error("That template is gone.");
       if (seat.role !== "dm" && template.by !== seat.name) throw new Error("You can move only your own templates.");
-      Object.assign(template, cleanTemplate({ ...template, ...patch, id: template.id, by: template.by }) ?? {});
+      const next = cleanTemplate({ ...template, ...patch, id: template.id, by: template.by });
+      if (next?.attach && seat.role !== "dm") {
+        const target = tokensHere().find((token) => token.id === next.attach);
+        if (!target || target.hidden || invisibleTo(target, seat) || (masked && masked(target.x, target.y))) {
+          delete next.attach;
+        }
+      }
+      Object.assign(template, next ?? {});
       changed({ keepVision: true });
       return placed(template);
     },

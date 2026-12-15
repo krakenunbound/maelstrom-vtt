@@ -47,8 +47,8 @@ export function MapTokenLayer({ model }: { model: MapModel }) {
             }}
             onPointerDown={(event) => {
               if (event.button === 2) return;
-              // Laying a template or measuring (by hand, or a spell's): the press is the map's, even on a token.
-              if (event.button === 0 && (tool === "template" || tool === "measure" || templateAsk || picking || (gm && editorOpen && editTool && (editTab === "fx" || editTab === "mask" || editTab === "paint" || editTab === "lights" || editTab === "regions")))) return;
+              // Laying a template, measuring, or drawing in the Map Editor: the press is the map's, even on a token.
+              if (event.button === 0 && (tool === "template" || tool === "measure" || templateAsk || picking || (gm && editorOpen && editTool && (editTab === "walls" || editTab === "fx" || editTab === "mask" || editTab === "paint" || editTab === "lights" || editTab === "regions")))) return;
               event.stopPropagation();
               setMenu(null);
               // Ctrl+click targets (FG): with your character, or for the GM the creature whose turn it is.

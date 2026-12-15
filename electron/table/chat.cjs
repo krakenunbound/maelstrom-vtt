@@ -212,6 +212,8 @@ function createTableChat(ctx) {
   const campaignArtUsed = (client, wanted) =>
     (!hiddenFor(client) && getMap().tokens().some((token) => token.artId === wanted && !token.hidden)) ||
     getRecords().list().some((record) => {
+      // Player notes can never expose GM campaign-folder art.
+      if (record.type === "note") return false;
       const data = record.data ?? {};
       const pictures = [data.token, data.portrait, data.picture];
       const id = /\.png$/i.test(wanted) && pictures.includes(wanted.replace(/\.png$/i, ".webm")) ? wanted.replace(/\.png$/i, ".webm") : wanted;

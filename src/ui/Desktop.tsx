@@ -489,9 +489,9 @@ export function Desktop({
               {portraits.map((entry) => {
                 const active = session.combat.entries.some((item) => item.recordId === entry.id && item.id === session.combat.active);
                 // The GM opens any sheet; a player their own. Whose it is shows beneath, as FG's.
-                const opens = gm || (Boolean(me) && entry.owner === me);
+                const opens = gm || (Boolean(me) && entry.owner.toLowerCase() === me.toLowerCase());
                 // Its holder away (/afk), idle or reconnecting: the portrait dims; a raised hand shows on it.
-                const holder = entry.owner ? session.players.find((seat) => seat.role === "player" && seat.name === entry.owner) : undefined;
+                const holder = entry.owner ? session.players.find((seat) => seat.role === "player" && seat.name.toLowerCase() === entry.owner.toLowerCase()) : undefined;
                 const quiet = seatState(holder);
                 const classes = ["portrait-chip", active ? "active" : "", entry.owner && !entry.online ? "away" : "", quiet ? "quiet" : "", opens ? "" : "theirs"].filter(Boolean).join(" ");
                 return (
@@ -646,28 +646,12 @@ export function Desktop({
         <ReadyBanner session={session} />
         <ActionToasts session={session} />
 
-        {/* The live table map sits behind Chat and floating sheets while at its initial z===0 background state so it
-            never covers Chat on laptop screens; once explicitly opened from a link (z > 0) or pinned Always on top, it
-            joins .window-layer on top of Books (still normal z-order so clicking a Book raises the Book back up). */}
-        <div className="window-layer map-layer">
-          {windows.windows
-            .filter((item) => !preparing && item.kind === "map" && !item.onTop && item.z === 0)
-            .map((item) => (
-              <FloatingWindow key={item.key} item={item} link={scene ? mapLink : null}>
-                {scene ? (
-                  <div className="map-window">
-                    <div className="scene-bar">{sceneBar}</div>
-                    {scene}
-                  </div>
-                ) : (
-                  <p className="desktop-hint">No map is open.</p>
-                )}
-              </FloatingWindow>
-            ))}
-        </div>
+        {/* Render all floating windows (including the live table map) inside a single .window-layer parent so
+            transitioning the map between initial background z===0, normal z>0, and Always-on-top never unmounts
+            or remounts <FloatingWindow> or <MapView>. Stacking order is controlled strictly via CSS z-index. */}
         <div className="window-layer">
           {windows.windows
-            .filter((item) => (preparing ? item.kind !== "map" : item.kind !== "imageprep" && (item.kind !== "map" || Boolean(item.onTop) || item.z > 0)))
+            .filter((item) => (preparing ? item.kind !== "map" : item.kind !== "imageprep"))
             .map((item) => (
             <FloatingWindow key={item.key} item={item} link={item.kind === "map" || item.kind === "imageprep" ? (scene ? mapLink : null) : linkOf(item)}>
               {item.kind === "imageprep" ? (

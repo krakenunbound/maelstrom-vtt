@@ -348,7 +348,10 @@ function createMapWalls(ctx) {
       remember("change walls");
       // A new kind brings its senses unless they are given too.
       const fromKind = patch.kind && geometry?.WALL_KINDS?.[patch.kind] ? { ...geometry.WALL_KINDS[patch.kind], toggle: geometry.WALL_KINDS[patch.kind].toggle ?? "none" } : {};
-      for (const wall of found) list[list.indexOf(wall)] = cleanWallBound({ ...wall, ...fromKind, ...patch, id: wall.id });
+      for (const wall of found) {
+        const cleaned = cleanWallBound({ ...wall, ...fromKind, ...patch, id: wall.id });
+        if (cleaned) list[list.indexOf(wall)] = cleaned;
+      }
       changed({ editor: true });
       return list.filter((wall) => wanted.has(wall.id));
     },
@@ -362,7 +365,10 @@ function createMapWalls(ctx) {
       const found = list.filter((wall) => wanted.has(wall.id));
       if (found.length === 0) throw new Error("No such wall.");
       remember("move walls");
-      for (const wall of found) list[list.indexOf(wall)] = cleanWallBound({ ...wall, x1: wall.x1 + shift[0], y1: wall.y1 + shift[1], x2: wall.x2 + shift[0], y2: wall.y2 + shift[1] });
+      for (const wall of found) {
+        const cleaned = cleanWallBound({ ...wall, x1: wall.x1 + shift[0], y1: wall.y1 + shift[1], x2: wall.x2 + shift[0], y2: wall.y2 + shift[1] });
+        if (cleaned) list[list.indexOf(wall)] = cleaned;
+      }
       changed({ editor: true });
       return list.filter((wall) => wanted.has(wall.id));
     },
@@ -433,7 +439,8 @@ function createMapWalls(ctx) {
       if (doWalls && walls.length) {
         for (let i = 0; i < walls.length; i++) {
           const w = walls[i];
-          walls[i] = cleanWallBound({ ...w, x1: w.x1 + sx, y1: w.y1 + sy, x2: w.x2 + sx, y2: w.y2 + sy });
+          const cleaned = cleanWallBound({ ...w, x1: w.x1 + sx, y1: w.y1 + sy, x2: w.x2 + sx, y2: w.y2 + sy });
+          if (cleaned) walls[i] = cleaned;
         }
       }
       if (doLights && lights.length) {

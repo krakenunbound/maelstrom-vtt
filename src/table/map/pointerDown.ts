@@ -222,7 +222,7 @@ export function pointerDownHandlers(model: MapModel) {
         gm &&
         editorOpen &&
         event.altKey &&
-        ((editTab === "walls" && actions.wall && editTool !== "light") ||
+        ((editTab === "walls" && actions.wall && (editTool === "line" || editTool === "rect" || editTool === "poly")) ||
           (editTab === "mask" && actions.mask && (editTool === "poly" || editTool === "rect")) ||
           ((editTab === "regions" || (editTab === "lights" && (editTool === "poly" || editTool === "rect"))) && actions.region))
       ) {

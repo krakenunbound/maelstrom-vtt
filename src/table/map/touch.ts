@@ -5,10 +5,11 @@ import { capture } from "./mapTools";
 
 export function touchHandlers(model: MapModel) {
   const { tplMove, setTplMove, boxDrag, wallDrag, setWallDrag, wallBox, setWallBox, pickDrag, setPickDrag, pickBox,
-    setPickBox, tileDrag, setTileDraft, paintStroke, stroke, setStroke } = model.editor;
+    setPickBox, tileDrag, setTileDraft, paintStroke, stroke, setStroke, wallTraceRef, setWallTracePreview } = model.editor;
   const { resizing, setResizing, viewport, pan, touches, pinch, drag, setDrag, measure, setMeasure, box, setBox } = model.gestures;
   const { gridDrag, setGridDrag, tplDrag, setTplDrag } = model.templates;
   const { setCamera, cameraRef, setPanning } = model.viewport;
+  const { lightDrag } = model.panels;
   return {
     // Touch (a tablet player, docs/feature-parity.md S10): one finger pans or drags a token as the mouse does;
     // a second finger turns it into a pinch that zooms about the fingers' midpoint. Seen before any token's own
@@ -75,7 +76,15 @@ export function touchHandlers(model: MapModel) {
         tileDrag.current = null;
         setTileDraft(null);
       }
-      if (paintStroke.current?.pointerId === pid) paintStroke.current = null;
+      if (paintStroke.current?.pointerId === pid) {
+        paintStroke.current = null;
+        setStroke(null);
+      }
+      if (wallTraceRef.current?.pointerId === pid) {
+        wallTraceRef.current = null;
+        setWallTracePreview(null);
+      }
+      if (lightDrag.current?.pointerId === pid) lightDrag.current = null;
       if (event.pointerType !== "touch") return;
       touches.current.delete(pid);
       if (touches.current.size < 2) pinch.current = null;

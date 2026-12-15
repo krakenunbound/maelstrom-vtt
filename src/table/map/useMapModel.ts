@@ -1,4 +1,5 @@
 import { cssRect, cssX, cssY } from "../../ui/pageZoom";
+import { hasOpenDialogOrMenuPopover } from "../../ui/popoverSafe";
 import { watchTiles, type TileSet } from "../mapTiles";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { diceStore } from "../../dice/diceStore";
@@ -408,15 +409,24 @@ export function useMapModel({
   // paint style and effect chosen now, not those when the editor opened.
   const editorKey = useRef<(event: KeyboardEvent) => void>(() => undefined);
   editorKey.current = (event: KeyboardEvent) => {
-    if ((event.target as HTMLElement)?.closest?.("input, textarea, select")) return;
+    const target = event.target as HTMLElement | null;
+    if (target && (target.closest("input, textarea, select") || target.isContentEditable)) return;
+    if (!viewport.current?.offsetParent) return;
+    if (hasOpenDialogOrMenuPopover()) return;
+    const doc = viewport.current.ownerDocument ?? document;
+    const activeWin = (doc.activeElement as HTMLElement | null)?.closest(".window");
+    const activeKind = activeWin?.getAttribute("data-window");
+    if (activeWin && activeKind !== "map" && activeKind !== "imageprep" && !pointerOver.current) return;
     if (event.key === "Escape") {
       setPending([]);
       setHover(null);
+      editor.wallTraceRef.current = null;
+      editor.setWallTracePreview(null);
     } else if (event.key === "Enter") finishShape();
     else if ((event.key === "Delete" || event.key === "Backspace") && editTab === "text" && selectedLabel && actions.label) {
       actions.label("remove", { id: selectedLabel });
       setSelectedLabel(null);
-    } else if ((event.key === "Delete" || event.key === "Backspace") && selectedWalls.length && actions.wall) {
+    } else if ((event.key === "Delete" || event.key === "Backspace") && editTab === "walls" && selectedWalls.length && actions.wall) {
       actions.wall("remove", { ids: selectedWalls });
       setSelectedWalls([]);
     } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z" && actions.mapUndo) {
@@ -427,19 +437,35 @@ export function useMapModel({
   useEffect(() => {
     if (!gm || !editorOpen) return;
     const onKey = (event: KeyboardEvent) => editorKey.current(event);
+    const onBlur = () => {
+      editor.wallTraceRef.current = null;
+      editor.setWallTracePreview(null);
+      lightDrag.current = null;
+      paintStroke.current = null;
+      setStroke(null);
+    };
     const view = viewport.current?.ownerDocument.defaultView ?? window;
     view.addEventListener("keydown", onKey);
-    return () => view.removeEventListener("keydown", onKey);
+    view.addEventListener("blur", onBlur);
+    return () => {
+      view.removeEventListener("keydown", onKey);
+      view.removeEventListener("blur", onBlur);
+    };
   }, [gm, editorOpen]);
   useEffect(() => {
     setPending([]);
     setHover(null);
+    editor.wallTraceRef.current = null;
+    editor.setWallTracePreview(null);
   }, [editTool, editorOpen]);
   // Another scene: nothing half-made or chosen on the last one carries over
   // (a wall chain's points, chosen walls, tokens, lights, text, effects, images).
   useEffect(() => {
     setPending([]);
     setHover(null);
+    editor.wallTraceRef.current = null;
+    editor.setWallTracePreview(null);
+    lightDrag.current = null;
     setWallDrag(null);
     setWallBox(null);
     setPicks(NO_PICKS);

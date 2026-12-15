@@ -102,23 +102,28 @@ export const pictures = (() => {
 export function usePictureActions(session: Session) {
   const windows = useWindows();
   const gm = session.role === "dm";
+  const scope = pictureScopeOf(session);
   const shownOf = (tab: Tab) => session.bookShelf.images.find((item) => keyOf(item) === keyOf(tab));
   const toPictures = (tab: Tab) => {
-    pictures.open(tab);
+    pictures.setScope(scope);
+    pictures.open(tab, scope);
     windows.open("images", "Pictures");
   };
   const outOnItsOwn = (tab: Tab) => {
-    pictures.open(tab);
-    pictures.setOut(keyOf(tab), true);
+    pictures.setScope(scope);
+    pictures.open(tab, scope);
+    pictures.setOut(keyOf(tab), true, scope);
     windows.open("picture", tab.name, keyOf(tab));
   };
   const backIn = (tab: Tab) => {
-    pictures.setOut(keyOf(tab), false);
+    pictures.setScope(scope);
+    pictures.setOut(keyOf(tab), false, scope);
     windows.close(`picture:${keyOf(tab)}`);
     toPictures(tab);
   };
   const close = (tab: Tab) => {
-    pictures.close(keyOf(tab));
+    pictures.setScope(scope);
+    pictures.close(keyOf(tab), scope);
     windows.close(`picture:${keyOf(tab)}`);
   };
   const items = (tab: Tab, where: "book" | "tab" | "own"): MenuItem[] => {
@@ -186,7 +191,9 @@ export function ImagesWindow({ session }: { session: Session }) {
 // One picture or map, in a window of its own (out of Pictures, so it stays
 // up beside the book). Right-click to put it back in, share it, close it.
 export function PictureWindow({ session, payload }: { session: Session; payload: string }) {
-  const local = useSyncExternalStore(pictures.subscribe, pictures.get);
+  const scope = pictureScopeOf(session);
+  pictures.setScope(scope);
+  const local = useSyncExternalStore(pictures.subscribe, () => pictures.get(scope));
   const actions = usePictureActions(session);
   const menu = useContextMenu();
   const shown = session.bookShelf.images.find((item) => keyOf(item) === payload);

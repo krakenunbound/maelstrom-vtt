@@ -193,7 +193,14 @@ export function fitToScreen(place: Placement): Placement {
   const maxH = Math.max(220, bottom - top);
   const w = Math.min(place.w, maxW);
   const h = Math.min(place.h, maxH);
-  return { w, h, x: Math.min(Math.max(left, place.x), Math.max(left, right - w)), y: Math.min(Math.max(top, place.y), Math.max(top, bottom - h)) };
+  return {
+    w,
+    h,
+    x: Math.min(Math.max(left, place.x), Math.max(left, right - w)),
+    y: Math.min(Math.max(top, place.y), Math.max(top, bottom - h)),
+    ...(place.pinned ? { pinned: true } : {}),
+    ...(place.onTop ? { onTop: true } : {}),
+  };
 }
 
 export type ResizeDir = "se" | "sw" | "ne" | "nw" | "e" | "s" | "w";

@@ -68,10 +68,10 @@ export function BookPageWindow({ session, payload }: { session: Session; payload
     goTo(last, false);
   };
 
-  // Keep the window title in sync as the page loads or steps via Prev/Next.
+  // Keep the window title in sync as the page loads or steps via Prev/Next (without stealing focus/z-order).
   const handleName = (name: string) => {
     setPageName(name);
-    if (name) windows.open("bookpage", name, payload);
+    if (name) windows.setTitle(`bookpage:${payload}`, name);
   };
 
   const soundsOf = (id: string) => session.bookSounds[`${book}|${id}`] ?? NO_SOUNDS;

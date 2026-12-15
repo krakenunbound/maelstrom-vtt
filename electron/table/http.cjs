@@ -616,7 +616,8 @@ function createTableHttp({
         const hasBookPic = wanted.some((item) => typeof item === "string" && item.includes("@") && !item.startsWith("@"));
         const id = [...wanted, !hasBookPic && record.type === "character" ? artForCharacter(data) : null].find((item) => typeof item === "string" && art.has(item));
         const still = id && /\.webm$/i.test(id) && art.has(id.replace(/\.webm$/i, ".png")) ? id.replace(/\.webm$/i, ".png") : id;
-        const file = still ? art.file(still) : null;
+        const campaignBlocked = Boolean(still && isCampaignArt(still) && client.role !== "dm" && !campaignArtUsed(client, still));
+        const file = still && !campaignBlocked ? art.file(still) : null;
         if (file) {
           let bytes;
           try {

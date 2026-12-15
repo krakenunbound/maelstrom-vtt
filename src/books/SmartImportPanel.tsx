@@ -117,10 +117,16 @@ export function SmartImportPanel({
     };
   }, [api, showQuickScans]);
 
-  const syncBookActivation = async (rowKey: string, bookName: string, bookTitle: string, baseTone: "ok" | "warn", baseText: string, warnTitle?: string) => {
-    if (!session) return;
+  const onDoneRef = useRef(onDone);
+  onDoneRef.current = onDone;
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
+
+  const syncBookActivation = async (rawPath: string, bookName: string, bookTitle: string, baseTone: "ok" | "warn", baseText: string, warnTitle?: string) => {
+    const activeSession = sessionRef.current;
+    if (!activeSession) return;
     try {
-      const res = await session.bookFetch<{ books: BookInfo[]; ruleset: string }>("list", { refresh: "1" });
+      const res = await activeSession.bookFetch<{ books: BookInfo[]; ruleset: string }>("list", { refresh: "1" });
       const needleName = bookName.trim().toLowerCase();
       const needleTitle = bookTitle.trim().toLowerCase();
       const hit = res.books.find(
@@ -131,22 +137,25 @@ export function SmartImportPanel({
       if (!hit) return;
       let isActive = Boolean(hit.active);
       if (autoActivateRef.current && !isActive) {
-        session.activateBook(hit.id, true);
+        activeSession.activateBook(hit.id, true);
         isActive = true;
       }
-      setRowStatus((prev) => ({
-        ...prev,
-        [rowKey]: {
-          tone: baseTone,
-          text: isActive ? `${baseText} · Active` : baseText,
-          title: warnTitle,
-          bookId: hit.id,
-          bookTitle: hit.title || hit.name,
-          hasBook: Boolean(hit.hasBook),
-          active: isActive,
-        },
-      }));
-      onDone?.();
+      setRowStatus((prev) => {
+        const matchKey = Object.keys(prev).find((k) => k.toLowerCase() === rawPath.toLowerCase()) || rawPath;
+        return {
+          ...prev,
+          [matchKey]: {
+            tone: baseTone,
+            text: isActive ? `${baseText} · Active` : baseText,
+            title: warnTitle,
+            bookId: hit.id,
+            bookTitle: hit.title || hit.name,
+            hasBook: Boolean(hit.hasBook),
+            active: isActive,
+          },
+        };
+      });
+      onDoneRef.current?.();
     } catch {
       /* shelf refresh optional */
     }
@@ -161,7 +170,7 @@ export function SmartImportPanel({
         .then((v) => {
           if (!live) return;
           setMaking(v?.making ?? null);
-          if (!v?.making) onDone?.();
+          if (!v?.making) onDoneRef.current?.();
         })
         .catch(() => {
           /* ignore */
@@ -171,7 +180,6 @@ export function SmartImportPanel({
       if (ev?.id) {
         const rawPath = ev.id.startsWith("fgpath:") ? ev.id.slice(7) : ev.id.startsWith("foundry:") ? ev.id.slice(8) : "";
         if (rawPath) {
-          let matchedKey = "";
           const baseTone: "ok" | "warn" | "err" = !ev.ok ? "err" : ev.status === "Review" ? "warn" : "ok";
           const baseText = !ev.ok
             ? ev.error || "Blocked / Failed"
@@ -184,30 +192,46 @@ export function SmartImportPanel({
           setRowStatus((prev) => {
             const matchKey = Object.keys(prev).find((k) => k.toLowerCase() === rawPath.toLowerCase());
             if (!matchKey) return prev;
-            matchedKey = matchKey;
             return {
               ...prev,
               [matchKey]: { tone: baseTone, text: baseText, title: warnTitle },
             };
           });
           if (ev.ok && (ev.name || ev.title)) {
-            const keyToSync = matchedKey || rawPath;
-            void syncBookActivation(keyToSync, ev.name || "", ev.title || "", baseTone === "warn" ? "warn" : "ok", baseText, warnTitle);
+            void syncBookActivation(rawPath, ev.name || "", ev.title || "", baseTone === "warn" ? "warn" : "ok", baseText, warnTitle);
           }
         }
       }
       poll();
     });
-    const timer = window.setInterval(() => {
-      if (making) poll();
-    }, 1000);
     return () => {
       live = false;
       off();
-      window.clearInterval(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [packsApi, making, onDone, session]);
+  }, [packsApi]);
+
+  const isMaking = Boolean(making);
+  useEffect(() => {
+    if (!packsApi || !isMaking) return;
+    let live = true;
+    const timer = window.setInterval(() => {
+      void packsApi
+        .view({ ruleset: "" })
+        .then((v) => {
+          if (!live) return;
+          setMaking(v?.making ?? null);
+          if (!v?.making) onDoneRef.current?.();
+        })
+        .catch(() => {
+          /* ignore */
+        });
+    }, 1000);
+    return () => {
+      live = false;
+      window.clearInterval(timer);
+    };
+  }, [packsApi, isMaking]);
 
   const applyScanResult = (res: ScanResult | null) => {
     setScan(res);

@@ -666,8 +666,7 @@ nav.sidebar {
 .roll-card .roll-total { min-width: 2.2rem; margin-left: auto; padding: 2px 8px; border-radius: 6px; background: var(--brass); color: #121418; font-size: 1.1rem; text-align: center; }
 
 /* --- Floating windows ------------------------------------------------------ */
-.window-layer { position: absolute; inset: 0; z-index: 30; pointer-events: none; }
-.window-layer.map-layer { z-index: 8; }
+.window-layer { position: absolute; inset: 0; pointer-events: none; }
 
 .window {
   position: fixed;
@@ -3629,7 +3628,7 @@ textarea.cc-field.tall { min-height: 220px; }
 .image-strip [aria-expanded="true"] svg { transform: rotate(180deg); }
 .image-strip button:disabled { opacity: 0.45; }
 .window:has(.image-strip[data-expanded]) { inset: 0 !important; width: 100% !important; height: 100% !important; z-index: 5000 !important; }
-.window-layer:has(.image-strip[data-expanded]) { z-index: 510; }
+.window:has(.image-strip[data-expanded]) { z-index: 510 !important; }
 .window:has(.image-strip[data-expanded]) > [class^="window-resize"] { display: none; }
 .prep-view .map-editor { inset: 4px 4px 4px auto; width: min(388px, 75%); max-width: calc(100% - 8px); scrollbar-width: thin; }
 .prep-view .map-editor > * { flex-shrink: 0; }

@@ -89,8 +89,10 @@ export function useMapKeyboard({
       // Never hijack keys while a modal/command palette, open menu popover, or another floating window has focus
       // (exclude non-interactive top-layer overlays like the always-open 3D DiceLayer popover).
       if (hasOpenDialogOrMenuPopover()) return;
-      const activeWin = (document.activeElement as HTMLElement | null)?.closest(".window");
-      if (activeWin && activeWin.getAttribute("data-window") !== "map" && !pointerOver.current) return;
+      const doc = viewport.current?.ownerDocument ?? document;
+      const activeWin = (doc.activeElement as HTMLElement | null)?.closest(".window");
+      const activeKind = activeWin?.getAttribute("data-window");
+      if (activeWin && activeKind !== "map" && activeKind !== "imageprep" && !pointerOver.current) return;
       const token = tokens.find((item) => item.id === selected);
       if (event.key === "Escape") {
         setSelected(null);

@@ -196,7 +196,7 @@ export function MapWorld({ model }: { model: MapModel }) {
                   onPointerDown={
                     template.live && mine
                       ? (event) => {
-                          if (event.button !== 0 || templateAsk || tool === "template") return;
+                          if (event.button !== 0 || templateAsk || tool === "template" || (gm && editorOpen && editTool)) return;
                           const point = worldAt(cssX(event.clientX), cssY(event.clientY));
                           if (!point) return;
                           event.stopPropagation();
