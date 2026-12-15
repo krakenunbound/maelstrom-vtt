@@ -25,7 +25,7 @@ const checks = `
   spells srd5e starships targeting templates turn-timer universal-ruleset ruleset-independence combat-rulesets damage-scales
   map campaign-hooks map-stream map-wire worldbuilding dice first-run campaign-assets
   studio-save dice-chat-fg session-tools pack-play books book-search character-owner sound table-audio
-  pack-gates studio-grid studio-server content studio-web 5e-sheet 5e-sheet-details performance-scale feature-parity resilience disaster-recovery release-qualification migration-converters campaign-migration migration-tools migration-torture
+  pack-gates studio-grid studio-server content studio-web 5e-sheet 5e-sheet-details performance-scale feature-parity resilience disaster-recovery release-qualification migration-converters campaign-migration migration-tools migration-torture stage5b
 `.trim().split(/\s+/);
 
 console.log("Logs and test data in", folder);

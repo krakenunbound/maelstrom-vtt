@@ -287,7 +287,18 @@ function nextPack() {
     packJob.progress = null;
     books().refresh();
     if (packJob.queue.length === 0) contentRefresh();
-    emit("packs-event", { id, ok });
+    emit("packs-event", {
+      id,
+      ok,
+      name: value?.name,
+      title: value?.title,
+      ruleset: value?.ruleset,
+      status: value?.status,
+      skipped: Boolean(value?.skipped),
+      file: value?.file,
+      warnings: value?.verification?.warnings?.slice(0, 3) ?? [],
+      error: ok ? undefined : String(value),
+    });
     setImmediate(nextPack);
   };
   worker.on("message", (message) => {
@@ -1653,6 +1664,14 @@ const calls = {
     if (info.kind === "fg-module" || info.kind === "fg-module-folder") return { kind: info.kind, title: info.title, ruleset: info.ruleset, ...makePacks([info.path]) };
     if (info.kind === "foundry-module") return { kind: info.kind, title: info.title, ruleset: info.ruleset, ...makeFoundryPacks([info.path]) };
     if (info.kind === "kpack" || info.kind === "kpack-dice" || info.kind === "kpack-sound" || info.kind === "kpack-art") {
+      let check = null;
+      if (info.kind === "kpack") {
+        const kpackTools = require("../packages/kpack-tools/index.cjs");
+        check = kpackTools.verify(info.path);
+        if (!check.ok || check.status === "Blocked") {
+          throw new Error(check.errors?.[0] || `Pack "${info.title || path.basename(info.path)}" is Blocked by safety/integrity verification.`);
+        }
+      }
       const targetDir =
         info.kind === "kpack-dice"
           ? kraken.folderOf("dice")
@@ -1668,7 +1687,15 @@ const calls = {
         fs.renameSync(`${dest}.part`, dest);
       }
       contentRefresh();
-      return { kind: info.kind, installed: dest, title: info.title, ruleset: info.ruleset || "Any" };
+      return {
+        kind: info.kind,
+        installed: dest,
+        name: check?.name || info.name || info.title,
+        title: info.title,
+        ruleset: info.ruleset || "Any",
+        status: check?.status || "Pass",
+        warnings: check?.warnings?.slice(0, 3) ?? [],
+      };
     }
     if (info.kind === "dungeondraft-pack") {
       const folder = path.dirname(info.path);

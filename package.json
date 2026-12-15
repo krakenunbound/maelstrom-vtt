@@ -17,6 +17,8 @@
     "qualify:fast": "node scripts/qualify-release.mjs --fast",
     "qualify:baseline": "node scripts/qualify-release.mjs --update-baseline",
     "migration-torture": "node scripts/check-migration-torture.mjs",
+    "stage5b": "node scripts/check-stage5b.mjs",
+    "kpack-tools:pack": "node packages/kpack-tools/build-artifact.mjs",
     "check:startup": "node scripts/check-startup-ui.mjs",
     "check:memory": "npm run build && node --expose-gc scripts/check-media-memory.mjs && node --import tsx scripts/check-map-memory.mjs && node --expose-gc scripts/check-undo-memory.mjs && node scripts/check-table-memory.mjs && node scripts/check-dice-memory.mjs && node scripts/check-memory-ui.mjs",
     "check": "tsx scripts/check-morning.ts && tsx scripts/check-foundry-parity.ts",
@@ -271,6 +273,9 @@
     "files": [
       "dist/**/*",
       "electron/**/*",
+      "packages/kpack-tools/package.json",
+      "packages/kpack-tools/index.cjs",
+      "packages/kpack-tools/cli.cjs",
       "sounds/**/*",
       "shared/**/*",
       "games/packs/**/*",

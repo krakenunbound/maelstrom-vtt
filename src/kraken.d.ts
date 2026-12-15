@@ -91,7 +91,7 @@ export type KrakenPacksApi = {
   foundry?: () => Promise<{ folder: string; modules: { id: string; title: string; packs: string[]; system: string; made: boolean; state: string; notes?: string[] }[] }>;
   makeFoundry?: (ids: string[]) => Promise<{ queued: string[]; waiting: number }>;
   openFolder: () => Promise<string>;
-  onEvent: (handler: (event: { id: string; ok: boolean }) => void) => () => void;
+  onEvent: (handler: (event: { id: string; ok: boolean; name?: string; title?: string; ruleset?: string; status?: string; skipped?: boolean; file?: string; warnings?: string[]; error?: string }) => void) => () => void;
 };
 export type KrakenApi = {
   assistant?: KrakenAssistantApi;

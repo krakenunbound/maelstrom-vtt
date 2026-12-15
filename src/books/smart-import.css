@@ -201,6 +201,10 @@
   color: #86efac;
 }
 
+.smart-import-row-state.warn {
+  color: #fcd34d;
+}
+
 .smart-import-row-state.err {
   color: #fca5a5;
 }

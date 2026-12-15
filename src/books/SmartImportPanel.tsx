@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { BookInfo, Session } from "../session/useSession";
 import { Icon } from "../ui/icons";
 import "./smart-import.css";
 
@@ -52,12 +53,18 @@ function itemsFromScan(result: ScanResult | null): ScannedItem[] {
 }
 
 export function SmartImportPanel({
+  session,
+  campaignRuleset = "",
+  onOpenBook,
   onDone,
   onCampaignImported,
   initialResult,
   showDropzone = true,
   showQuickScans = true,
 }: {
+  session?: Session;
+  campaignRuleset?: string;
+  onOpenBook?: (bookId: string, title: string) => void;
   onDone?: () => void;
   onCampaignImported?: (campaignId: string) => void;
   initialResult?: ScanResult | null;
@@ -68,10 +75,13 @@ export function SmartImportPanel({
   const packsApi = window.kraken?.packs;
   const [scan, setScan] = useState<ScanResult | null>(initialResult ?? null);
   const [selected, setSelected] = useState<Record<string, boolean>>({});
-  const [rowStatus, setRowStatus] = useState<Record<string, { tone: "ok" | "err"; text: string }>>({});
+  const [rowStatus, setRowStatus] = useState<Record<string, { tone: "ok" | "warn" | "err"; text: string; title?: string; bookId?: string; bookTitle?: string; hasBook?: boolean; active?: boolean }>>({});
   const [filter, setFilter] = useState("");
   const [rulesetFilter, setRulesetFilter] = useState("");
   const [hideInstalled, setHideInstalled] = useState(false);
+  const [autoActivate, setAutoActivate] = useState(Boolean(session));
+  const autoActivateRef = useRef(autoActivate);
+  autoActivateRef.current = autoActivate;
   const [scanning, setScanning] = useState(false);
   const [importing, setImporting] = useState(false);
   const [progressText, setProgressText] = useState("");
@@ -107,6 +117,41 @@ export function SmartImportPanel({
     };
   }, [api, showQuickScans]);
 
+  const syncBookActivation = async (rowKey: string, bookName: string, bookTitle: string, baseTone: "ok" | "warn", baseText: string, warnTitle?: string) => {
+    if (!session) return;
+    try {
+      const res = await session.bookFetch<{ books: BookInfo[]; ruleset: string }>("list", { refresh: "1" });
+      const needleName = bookName.trim().toLowerCase();
+      const needleTitle = bookTitle.trim().toLowerCase();
+      const hit = res.books.find(
+        (b) =>
+          (needleName && (b.name?.toLowerCase() === needleName || b.id?.toLowerCase() === needleName)) ||
+          (needleTitle && b.title?.toLowerCase() === needleTitle),
+      );
+      if (!hit) return;
+      let isActive = Boolean(hit.active);
+      if (autoActivateRef.current && !isActive) {
+        session.activateBook(hit.id, true);
+        isActive = true;
+      }
+      setRowStatus((prev) => ({
+        ...prev,
+        [rowKey]: {
+          tone: baseTone,
+          text: isActive ? `${baseText} · Active` : baseText,
+          title: warnTitle,
+          bookId: hit.id,
+          bookTitle: hit.title || hit.name,
+          hasBook: Boolean(hit.hasBook),
+          active: isActive,
+        },
+      }));
+      onDone?.();
+    } catch {
+      /* shelf refresh optional */
+    }
+  };
+
   useEffect(() => {
     if (!packsApi) return;
     let live = true;
@@ -122,18 +167,33 @@ export function SmartImportPanel({
           /* ignore */
         });
     };
-    const off = packsApi.onEvent((ev?: { id?: string; ok?: boolean }) => {
+    const off = packsApi.onEvent((ev) => {
       if (ev?.id) {
         const rawPath = ev.id.startsWith("fgpath:") ? ev.id.slice(7) : ev.id.startsWith("foundry:") ? ev.id.slice(8) : "";
         if (rawPath) {
+          let matchedKey = "";
+          const baseTone: "ok" | "warn" | "err" = !ev.ok ? "err" : ev.status === "Review" ? "warn" : "ok";
+          const baseText = !ev.ok
+            ? ev.error || "Blocked / Failed"
+            : ev.skipped
+              ? "✓ Up to date"
+              : ev.status === "Review"
+                ? "⚠ Review"
+                : "✓ Pass";
+          const warnTitle = ev.warnings?.length ? ev.warnings.join("\n") : ev.error;
           setRowStatus((prev) => {
             const matchKey = Object.keys(prev).find((k) => k.toLowerCase() === rawPath.toLowerCase());
             if (!matchKey) return prev;
+            matchedKey = matchKey;
             return {
               ...prev,
-              [matchKey]: ev.ok ? { tone: "ok", text: "✓ Converted" } : { tone: "err", text: "Conversion failed" },
+              [matchKey]: { tone: baseTone, text: baseText, title: warnTitle },
             };
           });
+          if (ev.ok && (ev.name || ev.title)) {
+            const keyToSync = matchedKey || rawPath;
+            void syncBookActivation(keyToSync, ev.name || "", ev.title || "", baseTone === "warn" ? "warn" : "ok", baseText, warnTitle);
+          }
         }
       }
       poll();
@@ -146,7 +206,8 @@ export function SmartImportPanel({
       off();
       window.clearInterval(timer);
     };
-  }, [packsApi, making, onDone]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [packsApi, making, onDone, session]);
 
   const applyScanResult = (res: ScanResult | null) => {
     setScan(res);
@@ -229,12 +290,17 @@ export function SmartImportPanel({
         if (res.campaign?.id) onCampaignImported?.(res.campaign.id);
       } else {
         const res = await api.importPack({ path: item.path });
+        const tone: "ok" | "warn" = res.status === "Review" ? "warn" : "ok";
         const label = res.installed
-          ? res.note || "Installed"
+          ? res.note || (res.status === "Review" ? "⚠ Review" : "✓ Pass")
           : res.queued?.length
             ? "Converting…"
             : "Queued";
-        setRowStatus((prev) => ({ ...prev, [item.path]: { tone: "ok", text: label } }));
+        const warnTitle = res.warnings?.length ? res.warnings.join("\n") : undefined;
+        setRowStatus((prev) => ({ ...prev, [item.path]: { tone, text: label, title: warnTitle } }));
+        if (res.installed && item.kind === "kpack") {
+          void syncBookActivation(item.path, res.name || item.title || "", res.title || item.title || "", tone, label, warnTitle);
+        }
         if (res.queued?.length && packsApi) {
           void packsApi.view({ ruleset: "" }).then((v) => setMaking(v?.making ?? null));
         }
@@ -400,6 +466,14 @@ export function SmartImportPanel({
             ) : null}
             {allItems.some((item) => item.importable) ? (
               <div className="smart-import-actions">
+                {session ? (
+                  <label
+                    style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: "0.8rem", cursor: "pointer" }}
+                    title={`Automatically activate imported books that fit ${campaignRuleset || "this campaign"} so they are ready to use right away`}
+                  >
+                    <input type="checkbox" checked={autoActivate} data-smart-auto-activate onChange={(e) => setAutoActivate(e.target.checked)} /> Auto-activate
+                  </label>
+                ) : null}
                 <button type="button" className="ghost" onClick={() => setAll("new")} disabled={importing}>
                   Select new
                 </button>
@@ -457,7 +531,38 @@ export function SmartImportPanel({
                         </small>
                       </div>
                       {st ? (
-                        <span className={`smart-import-row-state ${st.tone}`}>{st.text}</span>
+                        <div className="smart-import-actions">
+                          <span className={`smart-import-row-state ${st.tone}`} title={st.title || ""}>
+                            {st.text}
+                          </span>
+                          {st.bookId && !st.active && session ? (
+                            <button
+                              type="button"
+                              className="ghost"
+                              data-action="smart-import-activate"
+                              onClick={() => {
+                                session.activateBook(st.bookId!, true);
+                                setRowStatus((prev) => ({
+                                  ...prev,
+                                  [item.path]: { ...prev[item.path], active: true, text: `${prev[item.path].text} · Active` },
+                                }));
+                                onDone?.();
+                              }}
+                            >
+                              Activate
+                            </button>
+                          ) : null}
+                          {st.bookId && st.active && st.hasBook && onOpenBook ? (
+                            <button
+                              type="button"
+                              className="ghost"
+                              data-action="smart-import-open-book"
+                              onClick={() => onOpenBook(st.bookId!, st.bookTitle || title)}
+                            >
+                              Open
+                            </button>
+                          ) : null}
+                        </div>
                       ) : item.importable ? (
                         <button
                           type="button"

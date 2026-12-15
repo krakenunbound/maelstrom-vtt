@@ -97,6 +97,7 @@ export const CHECK_CATEGORY_MAP = {
   "campaign-migration": ["campaign", "recovery"],
   "migration-tools": ["agent", "campaign"],
   "migration-torture": ["campaign", "ruleset", "recovery"],
+  "stage5b": ["campaign", "ruleset", "recovery"],
 
   // Multiplayer Synchronization
   "ready-check": ["multiplayer"],

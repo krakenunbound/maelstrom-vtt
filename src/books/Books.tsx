@@ -128,7 +128,14 @@ export function BooksWindow({ session, onOpenAdventure, start = "books" }: { ses
           </div>
         </div>
       ) : null}
-      {gm && tab === "import" && canImport ? <SmartImportPanel onDone={() => void loadBooks(true)} /> : null}
+      {gm && tab === "import" && canImport ? (
+        <SmartImportPanel
+          session={session}
+          campaignRuleset={ruleset}
+          onOpenBook={openBook}
+          onDone={() => void loadBooks(true)}
+        />
+      ) : null}
       {gm && tab === "packs" && canPack ? <PacksPanel ruleset={ruleset} /> : null}
       {gm && tab === "export" ? <ModuleExport session={session} /> : null}
       {activation ? <ModuleSets session={session} /> : null}
