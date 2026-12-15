@@ -164,6 +164,13 @@ try {
   assert.equal(sidePackRead.records.every((r) => r.data.scene?.sceneVersion === 1 && r.data.scene?.coordSpace === "top-left-px"), true);
   assert.deepEqual(sidePackRead.records[0].data.scene.walls[0].c, [500, 350, 700, 350]);
 
+  // Verify Sidecar .mod ZIP ALSO projects data.scene identically (and legacy file ext never leaks @Sidecar!)
+  const sideZipRead = packs.readPack(resSidecarZip.file);
+  assert.equal(sideZipRead.records.every((r) => r.data.scene?.sceneVersion === 1 && r.data.scene?.coordSpace === "top-left-px"), true, "Sidecar .mod ZIP must project data.scene for all 3 maps");
+  assert.deepEqual(sideZipRead.records[0].data.scene.walls[0].c, [500, 350, 700, 350]);
+  const sideZipLegacy = fgMaps.imageScene(sideZipRead.records[0], resSidecarZip.file, "hall", resSidecarZip.file, new Map(), () => null, { skipProjection: true });
+  assert.equal(sideZipLegacy.file, "hall.png", "Legacy fgMaps file extension must strip @Book qualifier");
+
   // =========================================================================
   // 2. Fixture A: Full Synthetic "The Lantern Inn" + Companion + Missing Media Variant
   // =========================================================================
@@ -429,17 +436,64 @@ try {
   assert.ok(vNegAmbig.findings.some((f) => f.code === "MEDIA_AMBIGUOUS_CASE"));
 
   // =========================================================================
+  // 4b. Clean-Room Distributed Artifact Gate (extracted kpack-tools ZIP with ONLY fflate + @xmldom/xmldom)
+  // =========================================================================
+  execFileSync(process.execPath, [path.join(repoRoot, "packages", "kpack-tools", "build-artifact.mjs")], { stdio: "inherit" });
+  const artifactZip = path.join(repoRoot, "packages", "kpack-tools", "dist", `kpack-tools-${tools.VERSION}.zip`);
+  const cleanDir = fs.mkdtempSync(path.join(os.tmpdir(), "mvtt-kpack-tools-cleanroom-"));
+  let cleanRoomEvidence;
+  try {
+    const toolDir = path.join(cleanDir, "tool");
+    const unzipped = unzipSync(new Uint8Array(fs.readFileSync(artifactZip)));
+    for (const [rel, data] of Object.entries(unzipped)) {
+      const dest = path.join(toolDir, rel);
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.writeFileSync(dest, data);
+    }
+    fs.cpSync(path.join(repoRoot, "node_modules", "fflate"), path.join(toolDir, "node_modules", "fflate"), { recursive: true });
+    fs.cpSync(path.join(repoRoot, "node_modules", "@xmldom", "xmldom"), path.join(toolDir, "node_modules", "@xmldom", "xmldom"), { recursive: true });
+    const fixtureCopy = path.join(cleanDir, "Fixture-C-Core.kpack");
+    const zipCopy = path.join(cleanDir, "Probe-Sidecar-Zip.kpack");
+    fs.copyFileSync(fixCCoreFile, fixtureCopy);
+    fs.copyFileSync(resSidecarZip.file, zipCopy);
+
+    const cli = path.join(toolDir, "cli.cjs");
+    const runClean = (args) => JSON.parse(execFileSync(process.execPath, [cli, ...args], { cwd: cleanDir, encoding: "utf8" }));
+    const cleanValidate = runClean(["ruleset", "validate", fixtureCopy]);
+    const cleanSmoke = runClean(["ruleset", "smoke", fixtureCopy]);
+    const cleanVerify = runClean(["verify", zipCopy]);
+
+    assert.equal(cleanValidate.ok, true, "Clean-room CLI ruleset validate must pass");
+    assert.equal(cleanValidate.id, "packlantern2d6");
+    assert.equal(cleanSmoke.ok, true, "Clean-room CLI ruleset smoke must pass");
+    assert.equal(cleanSmoke.smoke.tabCount, 1);
+    assert.equal(cleanVerify.status, "Pass", "Clean-room CLI verify on Probe-Sidecar-Zip must Pass");
+
+    cleanRoomEvidence = {
+      artifact: path.basename(artifactZip),
+      artifactSha256: sha256(artifactZip),
+      deps: ["fflate", "@xmldom/xmldom"],
+      rulesetValidate: cleanValidate,
+      rulesetSmoke: cleanSmoke,
+      sidecarZipVerifyStatus: cleanVerify.status,
+    };
+  } finally {
+    fs.rmSync(cleanDir, { recursive: true, force: true });
+  }
+
+  // =========================================================================
   // 5. Optional: Emit Redistributable Handoff Bundle for Codex/Core
   // =========================================================================
   const summaryReport = {
     generatedAt: new Date().toISOString(),
     converterVersion: tools.VERSION,
     contractVersion: tools.CONTRACT_VERSION,
+    cleanRoom: cleanRoomEvidence,
     probes: {
       innWithBrokenLink: { file: path.basename(resInn.file), status: resInn.status, records: resInn.verification.records, navigation: resInn.verification.navigation, brokenInternalLinks: resInn.verification.brokenInternalLinks, packDigest: resInn.packDigest, semanticDigest: resInn.semanticDigest },
       innClean: { file: path.basename(resInnClean.file), status: resInnClean.status, records: resInnClean.verification.records, navigation: resInnClean.verification.navigation, brokenInternalLinks: resInnClean.verification.brokenInternalLinks, packDigest: resInnClean.packDigest, semanticDigest: resInnClean.semanticDigest },
-      sidecarFolder: { file: path.basename(resSidecarFolder.file), status: resSidecarFolder.status, records: resSidecarFolder.verification.records, repeatSemanticMatch: resSidecarFolder.semanticDigest === resSidecarFolder2.semanticDigest, packDigest: resSidecarFolder.packDigest, semanticDigest: resSidecarFolder.semanticDigest },
-      sidecarZip: { file: path.basename(resSidecarZip.file), status: resSidecarZip.status, records: resSidecarZip.verification.records, packDigest: resSidecarZip.packDigest, semanticDigest: resSidecarZip.semanticDigest },
+      sidecarFolder: { file: path.basename(resSidecarFolder.file), status: resSidecarFolder.status, records: resSidecarFolder.verification.records, projectedScenes: sidePackRead.records.filter((r) => Boolean(r.data.scene)).length, repeatSemanticMatch: resSidecarFolder.semanticDigest === resSidecarFolder2.semanticDigest, packDigest: resSidecarFolder.packDigest, semanticDigest: resSidecarFolder.semanticDigest },
+      sidecarZip: { file: path.basename(resSidecarZip.file), status: resSidecarZip.status, records: resSidecarZip.verification.records, projectedScenes: sideZipRead.records.filter((r) => Boolean(r.data.scene)).length, packDigest: resSidecarZip.packDigest, semanticDigest: resSidecarZip.semanticDigest },
     },
     fixtures: {
       fixtureACompanion: { file: path.basename(resFixAComp.file), status: resFixAComp.status, records: resFixAComp.verification.records, packDigest: resFixAComp.packDigest, semanticDigest: resFixAComp.semanticDigest },
@@ -458,9 +512,6 @@ try {
 
   if (handoffDir) {
     fs.mkdirSync(handoffDir, { recursive: true });
-    // Build fresh kpack-tools artifact first
-    execFileSync(process.execPath, [path.join(repoRoot, "packages", "kpack-tools", "build-artifact.mjs")], { stdio: "inherit" });
-    const artifactZip = path.join(repoRoot, "packages", "kpack-tools", "dist", `kpack-tools-${tools.VERSION}.zip`);
     const stageHandoff = path.join(tmp, "handoff-stage");
     fs.mkdirSync(stageHandoff, { recursive: true });
     fs.cpSync(srcRoot, path.join(stageHandoff, "sources"), { recursive: true });

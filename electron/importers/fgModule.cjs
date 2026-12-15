@@ -864,6 +864,17 @@ function isSameOwnModule(other, ownModule) {
         /* ignore */
       }
     }
+  } else if (/\.mod$/i.test(own)) {
+    try {
+      const found = packs.readEntries(own, (n) => n.replaceAll("\\", "/").toLowerCase() === "definition.xml");
+      const bytes = Object.values(found)[0];
+      if (bytes) {
+        const m = /<name[^>]*>([^<]+)<\/name>/i.exec(Buffer.from(bytes).toString("utf8").slice(0, 4096));
+        if (m && m[1].trim().toLowerCase() === o.toLowerCase()) return true;
+      }
+    } catch {
+      /* ignore */
+    }
   }
   return false;
 }

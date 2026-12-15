@@ -437,7 +437,8 @@ function imageScene(record, moduleName, sceneId, label = moduleName, names = new
   // Text is the players' to see (FG shares text layers); map keys and encounter pins stay the GM's.
   const groups = [...folders.values()].map((folder) => ({ ...folder, players: true }));
   if (texts.some((item) => item.group === "Text") && !groups.some((group) => group.name === "Text")) groups.push({ name: "Text", shown: true, players: true });
-  const file = `${sceneId}${base.bitmap.slice(base.bitmap.lastIndexOf(".")).toLowerCase()}`;
+  const cleanBitmap = String(base.bitmap).split("@")[0];
+  const file = `${sceneId}${cleanBitmap.includes(".") ? cleanBitmap.slice(cleanBitmap.lastIndexOf(".")).toLowerCase() : ".png"}`;
   return {
     scene: {
       _id: sceneId,
