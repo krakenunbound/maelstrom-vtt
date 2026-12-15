@@ -10,7 +10,7 @@ export function pointerDownHandlers(model: MapModel) {
   const { editorOpen, editTab, editTool, wallKind, buildRegionPayload, interiorRegionPayload, boxDrag, setWallDrag,
     setWallBox, picks, setPicks, setPickDrag, setPickBox, selectedWalls, setSelectedWalls, lightPreset,
     lightStartOff, pending, setPending, maskMode, labelStyle, setSelectedLabel, paintStyle, selectedFx,
-    paintStroke, setStroke, drawShape } = model.editor;
+    paintStroke, wallTraceRef, setWallTracePreview, setStroke, drawShape } = model.editor;
   const { setResizing, setHint, pan, measure, setMeasure, setSelected, setPicked, setBox } = model.gestures;
   const { setGridDrag, setTplDrag, setAim } = model.templates;
   const { setMenu, camera, setCamera, setPanning } = model.viewport;
@@ -214,6 +214,27 @@ export function pointerDownHandlers(model: MapModel) {
           if (!labelStyle.text.trim()) setHint("Type the text in the Text tab first.");
           else actions.label("add", { label: { ...labelStyle, x: Math.round(raw.x), y: Math.round(raw.y) } });
         }
+        return;
+      }
+      // Holding Alt + drag in the Map Editor enters Freehand Trace mode for walls, mask, and regions,
+      // disabling grid snap so the GM can smoothly trace rough cavern walls, cliffs, and irregular rooms.
+      if (
+        gm &&
+        editorOpen &&
+        event.altKey &&
+        ((editTab === "walls" && actions.wall && editTool !== "light") ||
+          (editTab === "mask" && actions.mask && (editTool === "poly" || editTool === "rect")) ||
+          ((editTab === "regions" || (editTab === "lights" && (editTool === "poly" || editTool === "rect"))) && actions.region))
+      ) {
+        const raw = worldAt(cssX(event.clientX), cssY(event.clientY));
+        if (!raw) return;
+        const start = [Math.round(raw.x), Math.round(raw.y)];
+        const tab = editTab as "walls" | "mask" | "regions" | "lights";
+        const closed = editTool === "poly" || tab !== "walls" || wallKind === "terrain";
+        capture(event.currentTarget, event.pointerId);
+        setPending([]);
+        wallTraceRef.current = { pointerId: event.pointerId, tab, closed, points: start };
+        setWallTracePreview({ tab, points: start });
         return;
       }
       if (gm && editorOpen && editTool && editTab === "mask" && actions.mask) {

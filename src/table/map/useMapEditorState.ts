@@ -91,6 +91,8 @@ export function useMapEditorState(startEditing: boolean, sceneIn: MapScene, map:
   const tileDrag = useRef<{ pointerId: number; id: string; mode: "move" | "resize"; start: Point; tile: MapTile } | null>(null);
   const [tileDraft, setTileDraft] = useState<MapTile | null>(null);
   const paintStroke = useRef<{ pointerId: number; points: number[]; fx?: string; mask?: boolean } | null>(null);
+  const wallTraceRef = useRef<{ pointerId: number; tab: "walls" | "mask" | "regions" | "lights"; closed: boolean; points: number[] } | null>(null);
+  const [wallTracePreview, setWallTracePreview] = useState<{ tab: "walls" | "mask" | "regions" | "lights"; points: number[] } | null>(null);
   const [hover, setHover] = useState<{ x: number; y: number } | null>(null);
   const [drawColor, setDrawColor] = useState<string | null>(null);
   const [stroke, setStroke] = useState<{ pointerId: number; points: number[]; shape?: DrawShape } | null>(null);
@@ -114,7 +116,7 @@ export function useMapEditorState(startEditing: boolean, sceneIn: MapScene, map:
     setMaskBrush, labelStyle, setLabelStyle, selectedLabel, setSelectedLabel, labelDrag, setLabelDrag, hoveredPin,
     setHoveredPin, labelDragged, paintStyle, setPaintStyle, selectedFx, setSelectedFx, selectedVfxProp,
     setSelectedVfxProp, vfxPropDrag, fxBrush, setFxBrush, selectedTile, setSelectedTile, tileDrag, tileDraft,
-    setTileDraft, paintStroke, hover, setHover, drawColor, setDrawColor, stroke, setStroke, fadeMode, setFadeMode,
+    setTileDraft, paintStroke, wallTraceRef, wallTracePreview, setWallTracePreview, hover, setHover, drawColor, setDrawColor, stroke, setStroke, fadeMode, setFadeMode,
     drawShape, setDrawShape,
   };
 }

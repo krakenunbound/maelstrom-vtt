@@ -1,14 +1,14 @@
 import { cssX, cssY } from "../../ui/pageZoom";
 import { altHeld } from "../../dice/diceStore";
-import { gridFromSquare, gridOrigin } from "../../../shared/map/geometry.mjs";
+import { gridFromSquare, gridOrigin, simplifyPolyline } from "../../../shared/map/geometry.mjs";
 import type { MapModel } from "./useMapModel";
 import { NO_PICKS, mergePicks } from "./selection";
 
 export function pointerMotionHandlers(model: MapModel) {
   const { gm, map, actions, templateAsk, scene } = model.table;
-  const { editorOpen, editTab, editTool, wallKind, tplMove, setTplMove, gridSnap, boxDrag, wallDrag, setWallDrag, wallBox,
+  const { editorOpen, editTab, editTool, wallKind, buildRegionPayload, interiorRegionPayload, tplMove, setTplMove, gridSnap, boxDrag, wallDrag, setWallDrag, wallBox,
     setWallBox, picks, setPicks, pickDrag, setPickDrag, pickBox, setPickBox, setSelectedWalls, pending, setPending,
-    maskMode, maskBrush, paintStyle, fxBrush, tileDrag, tileDraft, setTileDraft, paintStroke, setHover, drawColor,
+    maskMode, maskBrush, paintStyle, fxBrush, tileDrag, tileDraft, setTileDraft, paintStroke, wallTraceRef, setWallTracePreview, setHover, drawColor,
     stroke, setStroke, fadeMode } = model.editor;
   const { canMove, resizing, setResizing, setHint, pan, drag, setDrag, measure, setMeasure, setSelected, setPicked, box,
     setBox } = model.gestures;
@@ -80,6 +80,16 @@ export function pointerMotionHandlers(model: MapModel) {
             height = Math.max(sizeY / 2, Math.round(height / (sizeY / 2)) * (sizeY / 2));
           }
           setTileDraft({ ...tile, width: Math.round(width), height: Math.round(height) });
+        }
+        return;
+      }
+      if (wallTraceRef.current && wallTraceRef.current.pointerId === event.pointerId) {
+        const point = worldAt(cssX(event.clientX), cssY(event.clientY));
+        const trace = wallTraceRef.current;
+        const [lastX, lastY] = trace.points.slice(-2);
+        if (point && Math.hypot(point.x - lastX, point.y - lastY) >= Math.max(4, 6 / camera.scale) && trace.points.length < 2000) {
+          trace.points.push(Math.round(point.x), Math.round(point.y));
+          setWallTracePreview({ tab: trace.tab, points: [...trace.points] });
         }
         return;
       }
@@ -279,6 +289,31 @@ export function pointerMotionHandlers(model: MapModel) {
         setTileDraft(null);
         return;
       }
+      if (wallTraceRef.current && wallTraceRef.current.pointerId === event.pointerId) {
+        const trace = wallTraceRef.current;
+        wallTraceRef.current = null;
+        setWallTracePreview(null);
+        const rawEnd = worldAt(cssX(event.clientX), cssY(event.clientY));
+        if (rawEnd) {
+          const [lastX, lastY] = trace.points.slice(-2);
+          if (Math.hypot(rawEnd.x - lastX, rawEnd.y - lastY) >= 2) trace.points.push(Math.round(rawEnd.x), Math.round(rawEnd.y));
+        }
+        const eps = Math.max(4, Math.min(8, (size || 70) * 0.08));
+        const simplified = simplifyPolyline(trace.points, eps);
+        if (simplified.length >= 4) {
+          const nearStart = simplified.length >= 6 && Math.hypot(simplified[0] - simplified[simplified.length - 2], simplified[1] - simplified[simplified.length - 1]) <= Math.max(14, 18 / camera.scale);
+          const closeLoop = (trace.closed || nearStart) && simplified.length >= 6;
+          if (nearStart && simplified.length >= 8) simplified.splice(-2, 2);
+          if (trace.tab === "walls" && actions.wall) {
+            actions.wall("add", { wall: { points: simplified, closed: closeLoop, kind: wallKind, ...doorGroupFor(wallKind) } });
+          } else if (trace.tab === "mask" && actions.mask && simplified.length >= 6) {
+            actions.mask(maskMode, { points: simplified });
+          } else if ((trace.tab === "regions" || trace.tab === "lights") && actions.region && simplified.length >= 6) {
+            actions.region("add", { region: (trace.tab === "lights" ? interiorRegionPayload : buildRegionPayload)(simplified) });
+          }
+        }
+        return;
+      }
       if (paintStroke.current && paintStroke.current.pointerId === event.pointerId && paintStroke.current.mask) {
         actions.mask?.(maskMode, { points: paintStroke.current.points, width: maskBrush });
         paintStroke.current = null;
@@ -289,6 +324,16 @@ export function pointerMotionHandlers(model: MapModel) {
         paintFxArea({ stroke: { width: fxBrush, points: paintStroke.current.points } });
         paintStroke.current = null;
         setStroke(null);
+        return;
+      }
+      if (wallTraceRef.current && wallTraceRef.current.pointerId === event.pointerId) {
+        const point = worldAt(cssX(event.clientX), cssY(event.clientY));
+        const trace = wallTraceRef.current;
+        const [lastX, lastY] = trace.points.slice(-2);
+        if (point && Math.hypot(point.x - lastX, point.y - lastY) >= Math.max(4, 6 / camera.scale) && trace.points.length < 2000) {
+          trace.points.push(Math.round(point.x), Math.round(point.y));
+          setWallTracePreview({ tab: trace.tab, points: [...trace.points] });
+        }
         return;
       }
       if (paintStroke.current && paintStroke.current.pointerId === event.pointerId) {

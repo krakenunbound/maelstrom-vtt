@@ -90,9 +90,9 @@ export function WallTab(props: MapEditorProps & { options: ReturnType<typeof use
             None
           </button>
         ) : null}
-        {toolButton("line", "╱", "Draw walls: click point to point; double-click or Enter ends, Esc cancels")}
-        {toolButton("rect", "▭", "Draw a rectangle of walls: click two corners")}
-        {toolButton("poly", "⬠", "Draw a closed shape: click its corners, double-click to close")}
+        {toolButton("line", "╱", "Draw walls: click point to point (double-click or Enter ends, Esc cancels), or hold Alt + drag to freehand-trace rough shapes")}
+        {toolButton("rect", "▭", "Draw a rectangle of walls: click or drag two corners")}
+        {toolButton("poly", "⬠", "Draw a closed shape: click its corners (double-click to close), or hold Alt + drag to freehand-trace")}
         <span className="me-spacer" />
         <button type="button" className="me-tool" title="Undo the last wall or overlay edit" aria-label="Undo" data-action="map-undo" onClick={actions.mapUndo}>
           ↶
@@ -129,6 +129,7 @@ export function WallTab(props: MapEditorProps & { options: ReturnType<typeof use
             <input type="checkbox" checked={props.pointSnap} onChange={(event) => props.setPointSnap(event.target.checked)} /> Point snap
           </label>
         </div>
+        <p className="me-caption">Hold <strong>Alt + drag</strong> anywhere on the map to freehand-trace rough walls (release near start to close).</p>
         {walls.length > 0 || (map.sceneLights?.length ?? 0) > 0 || (map.regions?.length ?? 0) > 0 || (map.labels?.length ?? 0) > 0 ? (
           <div className="me-align-box" data-wall-align>
             <div className="me-align-head">

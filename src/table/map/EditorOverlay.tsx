@@ -4,7 +4,7 @@ import type { MapModel } from "./useMapModel";
 export function EditorOverlay({ model }: { model: MapModel }) {
   const { gm, map } = model.table;
   const { editorOpen, editTab, editTool, wallKind, wallDrag, wallBox, selectedWalls, pending, maskMode, maskBrush,
-    selectedFx, fxBrush, hover, stroke } = model.editor;
+    selectedFx, fxBrush, wallTracePreview, hover, stroke } = model.editor;
   const { gridLinked } = model.templates;
   const { camera } = model.viewport;
   const { frame, gridPreview } = model.grid;
@@ -118,6 +118,20 @@ export function EditorOverlay({ model }: { model: MapModel }) {
                   <circle cx={hover.x} cy={hover.y} r={2 / camera.scale} fill={editTab === "lights" ? "#8ab4ff" : kindColor(wallKind)} />
                 </g>
               ) : null
+            : null}
+          {wallTracePreview && wallTracePreview.points.length >= 2
+            ? (() => {
+                const pts = wallTracePreview.points;
+                const strokeColor = wallTracePreview.tab === "lights" ? "#8ab4ff" : wallTracePreview.tab === "mask" ? "#c084fc" : wallTracePreview.tab === "regions" ? "#ffb02e" : kindColor(wallKind);
+                const nearStart = pts.length >= 6 && Math.hypot(pts[0] - pts[pts.length - 2], pts[1] - pts[pts.length - 1]) <= Math.max(14, 18 / camera.scale);
+                return (
+                  <g className="wall-freehand-trace" data-wall-freehand>
+                    <polyline points={pts.join(" ")} fill="none" stroke="rgba(0, 0, 0, 0.7)" strokeWidth={6 / camera.scale} strokeLinecap="round" strokeLinejoin="round" />
+                    <polyline points={pts.join(" ")} fill="none" stroke={strokeColor} strokeWidth={3.5 / camera.scale} strokeDasharray={`${8 / camera.scale} ${4 / camera.scale}`} strokeLinecap="round" strokeLinejoin="round" />
+                    <circle cx={pts[0]} cy={pts[1]} r={Math.max(8, 11 / camera.scale)} fill={nearStart ? "rgba(121, 230, 207, 0.28)" : "rgba(255, 210, 120, 0.16)"} stroke={nearStart ? "#79e6cf" : "#ffb02e"} strokeWidth={2 / camera.scale} />
+                  </g>
+                );
+              })()
             : null}
           {pending.length >= 2 ? (
             <>

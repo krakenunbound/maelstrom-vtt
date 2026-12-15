@@ -328,6 +328,30 @@ window.KrakenWallArt = (() => {
     return q;
   }
 
+  function simplifyPts(list, eps) {
+    if (list.length < 3) return list;
+    const segDist = (p, a, b) => {
+      const dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy;
+      if (l < 1e-6) return Math.hypot(p.x - a.x, p.y - a.y);
+      const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l));
+      return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+    };
+    const keep = new Uint8Array(list.length);
+    keep[0] = 1; keep[list.length - 1] = 1;
+    const stack = [[0, list.length - 1]];
+    while (stack.length) {
+      const [i, j] = stack.pop();
+      if (j <= i + 1) continue;
+      let best = -1, at = -1;
+      for (let k = i + 1; k < j; k++) {
+        const d = segDist(list[k], list[i], list[j]);
+        if (d > best) { best = d; at = k; }
+      }
+      if (best > eps && at > i && at < j) { keep[at] = 1; stack.push([i, at], [at, j]); }
+    }
+    return list.filter((_, i) => keep[i]);
+  }
+
   function pointerDown(e) {
     if (!on() || S.tool === 'pan') return false;
     if (editMode) {
@@ -373,6 +397,14 @@ window.KrakenWallArt = (() => {
     }
     if (e.button !== 0) return false;
     if (!S.asset) { S.toast('Pick a path, cliff, road, coastline, or wall in the Art tray first.'); return true; }
+    // Holding Alt + drag enters smooth freehand trace mode for walls, cliffs, caves, and paths.
+    if (e.altKey) {
+      const raw = S.point(e);
+      drawing = {assetId: S.asset, points: [raw], cursor: raw, pressed: true, altTrace: true};
+      $('#mapCanvas').setPointerCapture(e.pointerId);
+      S.draw();
+      return true;
+    }
     const q = snapped(e);
     if (!drawing) drawing = {assetId: S.asset, points: [q], cursor: q};
     else if (drawing.points.length >= 3 && Math.hypot(q.x - drawing.points[0].x, q.y - drawing.points[0].y) < 10 / S.zoom) { finish(true); return true; }
@@ -388,15 +420,43 @@ window.KrakenWallArt = (() => {
       return true;
     }
     if (!drawing) return false;
+    if (drawing.altTrace) {
+      const raw = S.point(e);
+      const last = drawing.points.at(-1);
+      if (drawing.pressed && Math.hypot(raw.x - last.x, raw.y - last.y) >= Math.max(5, 8 / S.zoom)) {
+        drawing.points.push(raw);
+      }
+      drawing.cursor = raw;
+      S.draw();
+      return true;
+    }
     drawing.cursor = snapped(e); S.draw(); return true;
   }
 
-  function pointerUp() {
+  function pointerUp(e) {
     if (editDrag) {
       const {obj, points, wasVisible} = editDrag;
       editDrag = null;
       obj.visible = wasVisible;
       rebakeEdited(obj, points);
+      return true;
+    }
+    if (drawing?.altTrace) {
+      const d = drawing;
+      drawing = null;
+      const rawPts = d.points.slice();
+      if (e) {
+        const end = S.point(e);
+        if (Math.hypot(end.x - rawPts.at(-1).x, end.y - rawPts.at(-1).y) >= 2) rawPts.push(end);
+      }
+      S.draw();
+      if (rawPts.length >= 2) {
+        const eps = Math.max(4, Math.min(10, (S.project.grid || 50) * 0.1));
+        const simplified = simplifyPts(rawPts, eps);
+        const closeLoop = simplified.length >= 3 && Math.hypot(simplified[0].x - simplified.at(-1).x, simplified[0].y - simplified.at(-1).y) <= Math.max(14, 18 / S.zoom);
+        if (closeLoop) simplified.pop();
+        if (simplified.length >= 2) bake(d.assetId, simplified, closeLoop);
+      }
       return true;
     }
     return !!drawing;
@@ -420,6 +480,7 @@ window.KrakenWallArt = (() => {
   }
 
   function keyDown(e) {
+    if (on() && e.key === 'Alt') { e.preventDefault(); return false; }
     if (editMode && e.key === 'Escape') {
       if (editDrag) { editDrag.obj.visible = editDrag.wasVisible; editDrag = null; S.draw(); return true; }
       setEditMode(false); return true;
@@ -437,8 +498,9 @@ window.KrakenWallArt = (() => {
       hint.textContent = editMode
         ? 'Edit points: drag handles to reshape · Double-click an edge to add a point · Right-click a point to delete · Alt disables snap · Esc exits'
         : !S.asset ? 'Pick a path, cliff, road, coastline, or wall in the Art tray'
-        : drawing ? 'Click to add points · Double-click or Enter finishes · Click first point to close · Alt freehand · Esc cancels'
-        : 'Click to start a path or wall · Shift keeps 45° · Alt disables grid snap';
+        : drawing?.altTrace ? 'Alt freehand trace: drag around rough shapes · Release to place · Release near start to close'
+        : drawing ? 'Click to add points · Double-click or Enter finishes · Click first point to close · Hold Alt + drag for freehand · Esc cancels'
+        : 'Click to start a path or wall · Hold Alt + drag to freehand-trace rough shapes · Shift keeps 45°';
     }
     if (on() && editMode) {
       const cur = findEditTarget();

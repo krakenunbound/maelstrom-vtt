@@ -303,8 +303,15 @@
         <label>Composition <select id="layoutComposition"><option value="compact">Compact</option><option value="sprawling">Exploratory (long corridors)</option></select></label>
         <label>Loops <input id="layoutLoops" type="number" min="0" max="5" value="2"></label>
         <label>Dead ends <input id="layoutDeadEnds" type="number" min="0" max="4" value="0"></label>
-        <label>Room floor <select id="layoutRoomFloor"></select></label>
-        <label>Corridor floor <select id="layoutCorridorFloor"></select></label>
+        <label class="layout-art-field">Room floor
+          <span class="layout-art-pick"><img id="layoutRoomFloorPreview" class="layout-swatch" alt="" width="36" height="36"><select id="layoutRoomFloor"></select></span>
+        </label>
+        <label class="layout-art-field">Corridor floor
+          <span class="layout-art-pick"><img id="layoutCorridorFloorPreview" class="layout-swatch" alt="" width="36" height="36"><select id="layoutCorridorFloor"></select></span>
+        </label>
+        <label class="layout-art-field layout-art-span">Wall style
+          <span class="layout-art-pick"><img id="layoutWallArtPreview" class="layout-swatch" alt="" width="36" height="36"><select id="layoutWallArt"></select></span>
+        </label>
       </div>
       <label class="layout-check"><input id="layoutDoorsOpen" type="checkbox"> Doors start open</label>
       <label class="layout-check"><input id="layoutStairs" type="checkbox" checked> Place stairs where rooms change level</label>

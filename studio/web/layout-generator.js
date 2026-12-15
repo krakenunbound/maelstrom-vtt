@@ -8,17 +8,17 @@
 })(typeof window !== "undefined" ? window : globalThis, function (engine) {
   "use strict";
 
-  // Setting -> menu label and default floors (Shockbolt starter-pack names).
+  // Setting -> menu label, default floors (Shockbolt starter-pack names), and default wall art.
   const SETTINGS = [
-    { id: "ancient-stronghold", label: "Ancient stronghold", room: "stone_tiles_b_01", corridor: "stone_floor_b_01" },
-    { id: "buried-temple", label: "Buried temple", room: "stone_tiles_c_01", corridor: "darkgrey_floor_a_01" },
-    { id: "natural-cavern", label: "Natural cavern", room: "dirt_flat_a_01", corridor: "gravel_grey_a_01" },
-    { id: "dwarven-mine", label: "Dwarven mine", room: "stone_floor_b_02", corridor: "gravel_grey_a_02" },
-    { id: "crypt-catacomb", label: "Crypt or catacomb", room: "darkgrey_floor_a_02", corridor: "stone_floor_b_01" },
-    { id: "merchant-cellar", label: "Merchant cellar", room: "wooden_floor_a_01", corridor: "stone_floor_b_01" },
-    { id: "coastal-lighthouse", label: "Coastal lighthouse", room: "stone_tiles_b_02", corridor: "sandy_floor_a_01" },
-    { id: "wayside-tavern", label: "Wayside tavern", room: "wooden_floor_c_01", corridor: "wooden_floor_b_01" },
-    { id: "kobold-warren", label: "Kobold warren", room: "dirt_flat_a_02", corridor: "dirt_flat_a_01" },
+    { id: "ancient-stronghold", label: "Ancient stronghold", room: "stone_tiles_b_01", corridor: "stone_floor_b_01", wall: "Stone wall" },
+    { id: "buried-temple", label: "Buried temple", room: "stone_tiles_c_01", corridor: "darkgrey_floor_a_01", wall: "Stone wall, mossy" },
+    { id: "natural-cavern", label: "Natural cavern", room: "dirt_flat_a_01", corridor: "gravel_grey_a_01", wall: "Cave wall" },
+    { id: "dwarven-mine", label: "Dwarven mine", room: "stone_floor_b_02", corridor: "gravel_grey_a_02", wall: "Dungeon wall" },
+    { id: "crypt-catacomb", label: "Crypt or catacomb", room: "darkgrey_floor_a_02", corridor: "stone_floor_b_01", wall: "Dungeon wall, crumbling" },
+    { id: "merchant-cellar", label: "Merchant cellar", room: "wooden_floor_a_01", corridor: "stone_floor_b_01", wall: "Brick wall" },
+    { id: "coastal-lighthouse", label: "Coastal lighthouse", room: "stone_tiles_b_02", corridor: "sandy_floor_a_01", wall: "Fieldstone wall" },
+    { id: "wayside-tavern", label: "Wayside tavern", room: "wooden_floor_c_01", corridor: "wooden_floor_b_01", wall: "Oak plank wall" },
+    { id: "kobold-warren", label: "Kobold warren", room: "dirt_flat_a_02", corridor: "dirt_flat_a_01", wall: "Cave wall, narrow" },
   ];
   // Natural caverns join rooms through open rock clefts, not doors.
   const OPEN_THRESHOLDS = new Set(["natural-cavern"]);

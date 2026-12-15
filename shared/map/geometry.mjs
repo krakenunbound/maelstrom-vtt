@@ -966,3 +966,48 @@ export function lit(x, y, lights) {
   }
   return false;
 }
+
+// Ramer-Douglas-Peucker simplification for flat [x1, y1, x2, y2, ...] polylines (used by Alt freehand wall tracing).
+export function simplifyPolyline(flat, epsilon = 5) {
+  if (!Array.isArray(flat) || flat.length < 6) return Array.isArray(flat) ? [...flat] : [];
+  const count = Math.floor(flat.length / 2);
+  const keep = new Uint8Array(count);
+  keep[0] = 1;
+  keep[count - 1] = 1;
+  const eps = Math.max(0.5, Number(epsilon) || 5);
+  const segDist = (px, py, ax, ay, bx, by) => {
+    const dx = bx - ax;
+    const dy = by - ay;
+    const len2 = dx * dx + dy * dy;
+    if (len2 < 1e-6) return Math.hypot(px - ax, py - ay);
+    const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2));
+    return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+  };
+  const stack = [[0, count - 1]];
+  while (stack.length) {
+    const [i, j] = stack.pop();
+    if (j <= i + 1) continue;
+    const ax = flat[i * 2];
+    const ay = flat[i * 2 + 1];
+    const bx = flat[j * 2];
+    const by = flat[j * 2 + 1];
+    let best = -1;
+    let at = -1;
+    for (let k = i + 1; k < j; k += 1) {
+      const d = segDist(flat[k * 2], flat[k * 2 + 1], ax, ay, bx, by);
+      if (d > best) {
+        best = d;
+        at = k;
+      }
+    }
+    if (best > eps && at > i && at < j) {
+      keep[at] = 1;
+      stack.push([i, at], [at, j]);
+    }
+  }
+  const out = [];
+  for (let i = 0; i < count; i += 1) {
+    if (keep[i]) out.push(Math.round(flat[i * 2]), Math.round(flat[i * 2 + 1]));
+  }
+  return out;
+}

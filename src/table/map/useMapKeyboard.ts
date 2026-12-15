@@ -114,6 +114,10 @@ export function useMapKeyboard({
       }
       const mod = event.ctrlKey || event.metaKey;
       const key = event.key.toLowerCase();
+      if (gm && editorOpen && event.key === "Alt" && (editTab === "walls" || editTab === "mask" || editTab === "regions" || editTab === "lights")) {
+        event.preventDefault();
+        return;
+      }
       if (gm && mod && editorOpen && editTab === "walls" && pointerOver.current && key === "a") {
         event.preventDefault();
         const allIds = (map.walls ?? []).map((wall) => wall.id);

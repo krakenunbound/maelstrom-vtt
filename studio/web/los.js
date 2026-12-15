@@ -446,6 +446,17 @@ window.KrakenLOS = (() => {
     }
     if (!active() || e.button !== 0 || S().tool === 'pan') return false;
     const raw = S().point(e), canvas = $('#mapCanvas');
+    // Holding Alt enters Freehand Trace mode directly from any wall tool (even Select on empty space),
+    // disabling grid snap so the GM can smoothly trace around rough cavern walls, cliffs, and irregular rooms.
+    if (e.altKey && (tool === 'line' || tool === 'select')) {
+      const hitSelected = tool === 'select' && (pointAt(raw) || wallAt(raw));
+      if (!hitSelected) {
+        drawing = {points: [raw], cursor: raw, down: raw, pressed: true, freehand: true, altTrace: true};
+        canvas.setPointerCapture(e.pointerId);
+        S().draw();
+        return true;
+      }
+    }
     if (tool === 'select') {
       const hit = pointAt(raw);
       if (hit) {
@@ -487,6 +498,14 @@ window.KrakenLOS = (() => {
     if (!active() && !(picking() && gesture)) return false;
     const raw = S().point(e);
     if (drawing) {
+      if (drawing.altTrace) {
+        if (drawing.pressed && dist(raw, drawing.points.at(-1)) >= Math.max(4, 6 / S().zoom)) {
+          drawing.points.push(raw);
+        }
+        drawing.cursor = raw;
+        S().draw();
+        return true;
+      }
       let q = snapPoint(raw, e);
       if (e.shiftKey && drawing.points.length) q = angle45(drawing.points.at(-1), q);
       if (drawing.pressed && dist(raw, drawing.down) > 6 / S().zoom) drawing.freehand = true;
@@ -515,6 +534,23 @@ window.KrakenLOS = (() => {
   function pointerUp(e) {
     if (!active() && !(picking() && gesture)) return false;
     if (drawing) {
+      if (drawing.altTrace) {
+        const rawPts = drawing.points.slice();
+        const endPt = S().point(e);
+        if (dist(endPt, rawPts.at(-1)) >= 2) rawPts.push(endPt);
+        drawing = null;
+        if (rawPts.length >= 2) {
+          const eps = Math.max(3, Math.min(8, (S().project.grid || 50) * 0.08));
+          const keep = simplify(rawPts, eps);
+          const reduced = keep.map(i => rawPts[i]);
+          const closeLoop = reduced.length >= 3 && dist(reduced[0], reduced.at(-1)) <= Math.max(14, 18 / S().zoom);
+          if (closeLoop) reduced.pop();
+          addShape(reduced, closeLoop);
+        } else {
+          S().draw();
+        }
+        return true;
+      }
       drawing.pressed = false;
       if (drawing.freehand) { drawing.freehand = false; }
       return true;
@@ -546,6 +582,7 @@ window.KrakenLOS = (() => {
     if (tool === 'select') { const hit = pointAt(S().point(e)) || null, w = hit ? hit.w : wallAt(S().point(e)); if (w) { selectWall(w, e.shiftKey); renderPanel(); S().draw(); } }
   }
   function keyDown(e) {
+    if (active() && e.key === 'Alt') { e.preventDefault(); return false; }
     if (!active() && !(picking() && (sel.size || artSel.size))) return false;
     if (drawing) {
       if (e.key === 'Enter') { drawing.points.push(drawing.cursor); finishLine(e.altKey); return true; }
@@ -609,7 +646,19 @@ window.KrakenLOS = (() => {
       ctx.beginPath(); ctx.arc(mark.x, mark.y, 5 / zoom, 0, 7); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(mark.x - 10 / zoom, mark.y); ctx.lineTo(mark.x + 10 / zoom, mark.y); ctx.moveTo(mark.x, mark.y - 10 / zoom); ctx.lineTo(mark.x, mark.y + 10 / zoom); ctx.stroke(); ctx.restore();
     }
-    if (drawing) strokeShape(ctx, [...drawing.points, drawing.cursor], false, t[2], [6, 4], 2.5, zoom);
+    if (drawing) {
+      strokeShape(ctx, [...drawing.points, drawing.cursor], false, t[2], [6, 4], drawing.altTrace ? 3.5 : 2.5, zoom);
+      if (drawing.altTrace && drawing.points.length >= 3) {
+        const first = drawing.points[0];
+        const nearStart = dist(first, drawing.cursor) <= Math.max(14, 18 / zoom);
+        ctx.save();
+        ctx.strokeStyle = nearStart ? '#79e6cf' : '#f1ca5b';
+        ctx.fillStyle = nearStart ? 'rgba(121, 230, 207, 0.25)' : 'rgba(241, 202, 91, 0.18)';
+        ctx.lineWidth = 2 / zoom;
+        ctx.beginPath(); ctx.arc(first.x, first.y, Math.max(8, 12 / zoom), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+    }
     if (gesture && (gesture.kind === 'rect' || gesture.kind === 'ellipse')) {
       const list = gesture.kind === 'rect' ? rect(gesture.start, gesture.end, gesture.alt, gesture.shift) : ellipse(gesture.start, gesture.end, gesture.alt, gesture.shift);
       strokeShape(ctx, list, true, t[2], [6, 4], 2.5, zoom);
@@ -628,7 +677,7 @@ window.KrakenLOS = (() => {
     box.innerHTML = `
       <div class="los-title">Tools</div>
       <div class="los-tools">${[['select', 'Select', 'Drag to select points. Click a wall to select it; double-click a point to select its whole shape. Shift adds, Ctrl toggles. Drag selected points to move them, or use the arrow keys. Delete removes them. Wall art (pieces of wall from the library, or walls drawn with the Wall tool) is selected the same way and Delete removes it.'],
-        ['line', 'Line', 'Click to add points, or drag to draw freehand. Double-click or Enter finishes; Space adds a point and keeps going; Esc stops at the last point. Shift keeps 45° angles, Ctrl flips grid snap, Alt (or clicking the first point) closes the shape.'],
+        ['line', 'Line', 'Click point-to-point, or hold Alt + drag to freehand-trace rough shapes (release to finish; release near start to close). Double-click or Enter finishes click mode; Shift keeps 45°, Ctrl flips grid snap.'],
         ['rect', 'Rectangle', 'Drag a rectangle. Alt draws from the centre, Shift makes a square.'],
         ['ellipse', 'Ellipse', 'Drag an ellipse. Alt draws from the centre, Shift makes a circle.']].map(([id, label, help]) =>
           `<button data-los-tool="${id}" class="${tool === id ? 'on' : ''}" title="${esc(help)}">${label}</button>`).join('')}
@@ -661,7 +710,7 @@ window.KrakenLOS = (() => {
       <div class="los-snaps"><label title="Snap points to the grid's corners, edge middles and square centres (Ctrl flips it while held). Line the grid up with the picture first under Grid &amp; map size."><input type="checkbox" id="losGridSnap" ${p.gridType === 'gridless' ? 'disabled' : p.wallGridSnap !== false ? 'checked' : ''}> Grid snap</label>
         <label title="Snap to existing wall points within 10% of a grid square."><input type="checkbox" id="losPointSnap" ${pointSnap ? 'checked' : ''}> Point snap</label>
         <label title="How far players see past a wall, in grid squares (0.1 = a tenth of a square). Lets them see the wall's own artwork.">Peek <input type="number" id="losPeek" min="0" max="10" step="0.05" value="${Number(p.peek) || 0}"></label></div>
-      <p class="los-help">${p.walls.length} wall${p.walls.length === 1 ? '' : 's'} on this map. Hover any button for how it works.</p>`;
+      <p class="los-help">${p.walls.length} wall${p.walls.length === 1 ? '' : 's'} on this map. Hold <b>Alt + drag</b> to freehand-trace rough shapes.</p>`;
     box.querySelectorAll('[data-los-tool]').forEach(b => b.onclick = () => { tool = b.dataset.losTool; drawing = null; renderPanel(); hint(); S().draw(); });
     box.querySelectorAll('[data-los-type]').forEach(b => b.onclick = () => { type = b.dataset.losType; draft = [...TYPES[type][1]]; if (tool === 'select' && !sel.size) tool = 'line'; renderPanel(); hint(); });
     box.querySelector('.los-change').onclick = changeType;
