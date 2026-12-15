@@ -6,6 +6,33 @@ full log of the work is in [PLAN.md](PLAN.md).
 
 ## Unreleased
 
+## 1.4.3: Security, Stability, Importer & Ruleset Polish + Shared KPACK v3 Tools
+
+- **Security, Cloud Relay & Persistence Hardening:** Exposed `window.kraken.getPathForFile` (`webUtils`) for Electron drag-and-drop imports; closed player `/table/record-art` and `/book/link` permission bypasses; added per-seat `reconnectToken` verification against session hijack; added symmetric 192 KB WebSocket chunking and HTTP reconnect/abort fixes in Maelstrom Cloud Relay; added ZIP64, Snappy, and zip-slip archive guards across pack, Foundry, and LevelDB readers; and hardened atomic campaign saves, host lifecycle isolation, and Campaign Health Check protection of active `_recordsFile` stores.
+- **Windowing, Fog of War & Map Editor Fixes:** Collapsed `.window-layer` to a single unstacked layer so battle maps never remount on z-order changes; preserved `pinned` and `onTop` across close and reopen with clean z-index tiers; restricted player pathfinding (`routeOf`) against unexplored fog and unrevealed secret doors, blocked custom player token light/dimension overrides, and guarded hidden combatant float scans and attached templates; fixed `SmartImportPanel` async scan cleanup and Map Editor focus/tool/Alt-trace/label-drag edge cases.
+- **Shared `@maelstrom/kpack-tools` v0.1.2 & Importer Fidelity:** Extracted the standalone deterministic headless converter & verifier (`@maelstrom/kpack-tools` v0.1.2) and wired desktop pack imports to staged verification, skip-unchanged, auto-activate, and 1-click open; preserved `navigation.json` trees, overlay tile bitmaps/regions, WebP map dimensions, full FG Unity occluder flags, and `data.scene` v1 parity; improved Foundry partial embedded packs, cross-pack `_id` deduplication, fractional CR parsing, and 5E world reuse; fixed Roll20 curve endpoints and D&D Beyond override/alignment/wounds parsing.
+- **Ruleset, Combat & 3D Dice Polish:** Aggregated multi-component D&D 5E hit damage (`landMany`) so per-type resistances apply separately while resolving a single concentration and death-save check per hit; fixed Pathfinder 1E packgame ID matching, `autoEditFromSheet` field mappings, expression depth/interpolation/`||` validation, AD&D 2E dual-size damage splits, 5E medium-armor DEX cap and multiclass level-up, 3.5E skill misc import, Forged in the Dark overflow XP, `1d66` manual dice input, and WebGL context-restored PMREM rebuild in `DiceLayer`.
+- **Release Qualification:** Expanded and verified at **115/115 QUALIFIED** gates.
+
+## 1.4.2: Effortless VTT Migration Hub, Live Campaign Importers & Map Studio Polish
+
+- **Smart Folder Importer (`Library > Modules > Import`) & Unified Migration Hub (`My Campaigns > Migrate from FG / Foundry…`):** Recursively scans any folder or dropped files for Fantasy Grounds `.mod`/unpacked books/campaigns, Foundry modules/`.zip`/worlds, Roll20 exports, Universal VTT maps, Dungeondraft packs, and `.kpack` books/dice/sound/art packs with game filters, already-installed detection, and 1-click conversion.
+- **Live Campaign & World Migration:** Imports Fantasy Grounds `campaigns/<name>`, Foundry VTT `worlds/<id>` (v11+ LevelDB and v10 NeDB, read-only), and Roll20/VTTES `.json` exports directly into playable Maelstrom campaigns with PCs, Party Sheets, NPCs, stories, maps with walls/doors/lights, and an initial verified backup.
+- **Self-Healing FG Converter & Multi-System Foundry Stat Adapters:** Repairs common dirty FG XML and case-mismatched media paths with embedded conversion health reports; adds mechanical Foundry stat adapters across 11 systems plus a D&D Beyond 5E character JSON importer.
+- **Map Studio & Map Editor Polish:** Pre-select Wall style, Room floor, and Corridor floor swatches before generating random dungeons; hold `Alt` + drag to freehand-trace organic caves and rough wall shapes with automatic simplification.
+- **Agent Migration MCP Toolkit:** Added `kraken_migrate_scan`, `kraken_migrate_campaign`, `kraken_pack_import`, `kraken_pack_verify`, and `kraken_ruleset_tools` (140 verified MCP tools total).
+
+## 1.4.1: Window Z-Order & Prep-Map Party Drop Fix
+
+- **Every spawned/clicked window opens strictly on top:** Fixed stale same-monitor pop-out OS windows trapping newly opened docked windows behind them; auto-docks overlapping same-monitor pop-outs on raise while leaving second-monitor pop-outs untouched; drag-to-popout requires dragging ≥24 px past `mainWindow`'s outer screen edge.
+- **Place party / Combat Tracker drops on Book prep maps:** Fixed `Place party on map`, Combat Tracker token drops, and GM spell templates when a battle map opened from a Book is in private prep view.
+
+## 1.4.0: Architecture, Ruleset Independence, FG Book & Image Polish, Resilience & Disaster Recovery
+
+- **Image & Reference Book Polish:** Clean titlebars and collapsible `.image-strip` tool rows on prep images and maps, aspect-preserving auto-fit, Fantasy Grounds Reference Manual book layout (unified header, breadcrumbs, top index search, collapsible chapters), unclipped draggable top-left window link anchors, and sibling pop-out OS windows.
+- **Architecture & True Ruleset Independence:** Decomposed `tableServer.cjs` and `mapState.cjs` into cohesive host subsystems (`electron/table/` and `electron/map/`) and verified zero-engine-edit external ruleset packages.
+- **Competitive Feature Parity, Performance & Disaster Recovery:** Theater of the Mind Stage, 1-click Blank Tactical Grid maps, interactive `Ctrl+K` Quick Search, multi-line macros, hardened Cloud Relay & reconnect-storm recovery, atomic fsync saves, write-ahead journal replay, SHA-256 backup verification, Campaign Health Check & Repair wizard, and the automated Release Qualification suite.
+
 ## 1.3.9 release candidate
 
 - Setup checks whether the content folder points inside the installation, including through an NTFS junction. It also preserves accented characters in the selected folder name.

@@ -142,7 +142,17 @@ Maelstrom styles record links with distinct jewel-toned icons so GMs and players
 
 ---
 
-## 3.5 Licensing & Sharing Guidelines
+## 3.5 Shared KPACK v3 Extensions & `@maelstrom/kpack-tools`
+
+Converted and authored `.kpack` v3 archives also support two structured metadata artifacts shared across the Maelstrom ecosystem:
+
+- **`navigation.json` (optional):** Preserves hierarchical library and category trees (including nested link targets) alongside `refindex` / `refpage` book chapters.
+- **`data.scene` v1 on `image` records:** Stores canonical map geometry (`grid`, `walls`, `doors`, `windows`, `terrain`, `lights`, `ambientLight`, `regions`, and `pins`) including explicit `lighting: false` flags and overlay tile bitmaps.
+- **Headless Converter & Verifier (`@maelstrom/kpack-tools` v0.1.2):** Maelstrom's desktop pack worker and standalone CLI share the same deterministic, ZIP-hardened conversion and verification engine (`npm run kpack-tools:pack` / `npm run stage5b`).
+
+---
+
+## 3.6 Licensing & Sharing Guidelines
 
 - **Your own original work** and **open-licensed rules** (CC0, CC-BY, OGL v1.0a, ORC, Cepheus Engine SRD) can be shared freely — always include the required license notice and copyright attribution page inside your `.kpack`.
 - **Personal conversions** of commercial PDFs or modules you own are for your personal `Documents/Maelstrom VTT/Packs/` library only — never redistribute copyrighted commercial text or art.

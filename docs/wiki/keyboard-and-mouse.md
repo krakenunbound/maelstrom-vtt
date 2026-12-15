@@ -31,6 +31,7 @@ Maelstrom is mostly driven by the mouse: click to use, drag to move or share, ri
 
 | Key | What it does |
 |---|---|
+| **Alt+drag** (Walls / Wall Art tools) | Freehand-trace irregular caverns and rough wall shapes with automatic smoothing. |
 | **Enter** | Finish the shape you are drawing. |
 | **Escape** | Drop the shape you are drawing. |
 | **Delete** or **Backspace** | Delete the selected walls or text. |
@@ -57,6 +58,7 @@ The twelve quick slots along the bottom keep things at hand: a book or a page, a
 ## Windows
 
 - Drag a window's title bar to move it, and its edges to resize it.
+- **Pin** locks a window's position and size; **Always on top** keeps it above normal windows (below the Quick Slots bar). Both settings are remembered when you close and reopen the window.
 - **Pop out** puts a window on its own, on another monitor. Its sidebar button closes it wherever it is.
 
 ## Not yet

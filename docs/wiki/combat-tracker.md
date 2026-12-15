@@ -18,7 +18,7 @@ The combat tracker runs a fight by the campaign's game rules. It rolls initiativ
 
 1. Press **Roll initiative**.
 2. Step through the turns with **Next turn**, and **Next round** to move the round on. Effects tick at each turn, and durations count down.
-3. On a creature's turn, roll its attacks and damage from its sheet or its tracker row against the targeted token. Saves, healing and conditions work the same way, by each game's rules.
+3. On a creature's turn, roll its attacks and damage from its sheet or its tracker row against the targeted token. Saves, healing and conditions work the same way, by each game's rules. In D&D 5E, hits with multiple damage types (such as weapon slashing plus bonus fire or radiant damage) apply resistances and immunities per damage type and resolve as a single hit for concentration checks, massive damage, and death saves.
 
 When a player's turn comes round, they get a banner and a soft chime (each can be turned off in their Settings). On every turn, everyone sees a card at the top of the screen with the portrait of whoever acts and, as a round begins, the round (Settings > Whose turn it is).
 

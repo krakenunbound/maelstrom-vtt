@@ -15,9 +15,9 @@ Press **Play**. *Addresses to give your players* lists the addresses to share, w
 
 ## Players on the internet
 
-With **Internet** on, leave *Open the port on my router by itself (UPnP)* ticked. Maelstrom asks your router to open the port while you host (UPnP, or NAT-PMP) and closes it again when you stop. The Players window says whether it worked.
+With **Internet** on, Maelstrom gives you a zero-port-forwarding **Maelstrom Cloud Relay** link (`https://maelstromvtt.com/t/.../`) so players can join immediately without touching router settings. Large map and pack updates are chunked automatically over the relay WebSocket, and each seated player receives a per-seat reconnect token so brief drops resume cleanly while protecting live seats from hijack.
 
-If your router has UPnP turned off, forward the port yourself in the router's settings: 47300 by default, TCP, to this PC.
+If you prefer direct connections instead of the relay, leave *Open the port on my router by itself (UPnP)* ticked (Maelstrom opens and closes TCP port 47300 automatically via UPnP / NAT-PMP), or forward TCP port 47300 manually to this PC.
 
 ## The firewall
 
