@@ -70,6 +70,12 @@ function cleanEffect(raw) {
     // it is put out for now (a snuffed torch keeps its time), and whether it
     // has warned that it is nearly out.
     ...(num(raw.total, 0) > 0 ? { total: Math.round(num(raw.total, 0)) } : {}),
+    ...(raw.preset ? { preset: text(raw.preset, "").slice(0, 40) } : {}),
+    ...(num(raw.burn, 0) > 0 ? { burn: Math.round(num(raw.burn, 0)) } : {}),
+    ...(num(raw.litAt, 0) > 0 ? { litAt: Math.round(num(raw.litAt, 0)) } : {}),
+    ...(raw.spent && typeof raw.spent === "object" && text(raw.spent.key, "")
+      ? { spent: { key: text(raw.spent.key, "").slice(0, 80), name: text(raw.spent.name, "").slice(0, 80), by: Math.max(1, Math.round(num(raw.spent.by, 1))) } }
+      : {}),
     ...(raw.paused ? { paused: true } : {}),
     ...(raw.warned ? { warned: true } : {}),
     // FG's effect state: inactive (kept, counting for nothing), or skipped once (counting from the next turn on).

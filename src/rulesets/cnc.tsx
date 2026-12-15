@@ -237,7 +237,7 @@ export function CncInventory() {
         const carried = num(item.carried);
         return (
           <div key={key} className={carried === 0 ? "cc-item left" : "cc-item"} data-item={key}>
-            <Field value={Math.max(1, num(item.count))} number editable={editable} label={`${String(item.name)} count`} onSave={(value) => change(`inventorylist.${key}.count`, Number(value) || 0)} />
+            <Field value={item.count === undefined || item.count === "" ? 1 : Math.max(0, num(item.count))} number editable={editable} label={`${String(item.name)} count`} onSave={(value) => change(`inventorylist.${key}.count`, Math.max(0, Number(value) || 0))} />
             <span className={item.location ? "cc-item-name inside" : "cc-item-name"} style={item.location ? ({ "--depth": Math.max(1, placed.get(key)?.depth ?? 1) } as React.CSSProperties) : undefined} title={plain(item.description).slice(0, 400)}>
               {String(item.name)}
             </span>

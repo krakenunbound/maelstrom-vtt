@@ -285,6 +285,38 @@ export function presetsFor(decl) {
 /** @param {number | null | undefined} minutes @param {number} roundSeconds */
 export const burnRounds = (minutes, roundSeconds) => (minutes && minutes > 0 ? Math.max(1, Math.round((minutes * 60) / (roundSeconds > 0 ? roundSeconds : 6))) : 0);
 
+// Ruleset-driven RAW burn duration in minutes for a light preset id or effect label.
+// Reads from the active ruleset's declaration (`actions.burn`, `actions.extra`, and optionally
+// `bookkeeping.light.<preset>.burn`), returning `null` for permanent lights (e.g. Glowing weapon),
+// a positive number of minutes for timed lights, or `undefined` if no ruleset preset matches.
+/** @param {{ conditions?: string[], customConditions?: any[], buffs?: string[], lights?: string[], burn?: Record<string, number | null>, extra?: Preset[] } | null | undefined} decl @param {string} presetOrLabel @param {Record<string, any> | null | undefined} [lightDecl] */
+export function burnMinutesFor(decl, presetOrLabel, lightDecl = null) {
+  const raw = String(presetOrLabel ?? "").trim();
+  if (!raw) return undefined;
+  const head = raw.split(";")[0].trim().toLowerCase();
+  const presets = presetsFor(decl).filter((item) => item.kind === "light");
+  const matched =
+    presets.find((item) => item.id.toLowerCase() === head) ??
+    presets.find((item) => item.label.split(";")[0].trim().toLowerCase() === head) ??
+    presets.find((item) => head.includes(item.id.toLowerCase()) && item.id.length >= 4);
+  if (matched) {
+    const bkSpec = lightDecl && typeof lightDecl === "object" ? lightDecl[matched.id] : null;
+    if (bkSpec && typeof bkSpec === "object" && "burn" in bkSpec) {
+      return bkSpec.burn === null ? null : Number(bkSpec.burn) > 0 ? Number(bkSpec.burn) : null;
+    }
+    return matched.burn === null ? null : Number(matched.burn) > 0 ? Number(matched.burn) : null;
+  }
+  if (lightDecl && typeof lightDecl === "object") {
+    for (const [id, spec] of Object.entries(lightDecl)) {
+      if (!spec || typeof spec !== "object" || !("burn" in spec)) continue;
+      if (id.toLowerCase() === head || (spec.item && new RegExp(spec.item, "i").test(head))) {
+        return spec.burn === null ? null : Number(spec.burn) > 0 ? Number(spec.burn) : null;
+      }
+    }
+  }
+  return undefined;
+}
+
 // When a burning light warns that it is nearly out: a tenth of its time,
 // at most 10 minutes, at least a round.
 /** @param {number} total rounds @param {number} roundSeconds */

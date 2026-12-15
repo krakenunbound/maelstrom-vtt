@@ -446,12 +446,47 @@ export function carriedLights(decl, data) {
 }
 // The light lit: one torch (or one flask of oil) out of the pack.
 export function spendLight(data, found) {
-  if (found.keep) return { data, name: nameOf(found.item[1]), left: quantity(found.item[1]), kept: true };
+  if (found.keep) return { data, key: found.item[0], name: nameOf(found.item[1]), left: quantity(found.item[1]), kept: true };
   const [key, row] = found.fuel ?? found.item;
   const list = { ...(data.inventorylist ?? {}) };
   const next = lessOne(unbundle(row));
   list[key] = next;
-  return { data: { ...data, inventorylist: list }, name: nameOf(row).replace(/\s*\(\d+\)\s*$/, ""), left: quantity(next) };
+  return { data: { ...data, inventorylist: list }, key, name: nameOf(row).replace(/\s*\(\d+\)\s*$/, ""), left: quantity(next) };
+}
+// Reverse spendLight when a light is extinguished immediately (quick-undo grace window):
+// restores the unit of oil / torch / candle back onto the exact inventory row that paid for it.
+export function refundLight(data, spent) {
+  if (!spent?.key) return { data, refunded: false, name: String(spent?.name ?? ""), left: 0 };
+  const list = { ...(data.inventorylist ?? {}) };
+  const row = list[spent.key];
+  if (!row || typeof row !== "object") return { data, refunded: false, name: String(spent.name ?? ""), left: 0 };
+  const by = Math.max(1, Math.round(num(spent.by, 1)));
+  let next;
+  if (row.uses !== undefined && row.uses !== "") next = { ...row, uses: num(row.uses, 0) + by };
+  else if (num(row.ammoperunit, 0) > 1) {
+    const per = num(row.ammoperunit, 0);
+    const total = quantity(row) + by;
+    const count = Math.ceil(total / per);
+    next = { ...row, count, ammoused: count * per - total };
+  } else next = { ...row, count: Math.max(0, num(row.count, 0)) + by };
+  list[spent.key] = next;
+  return { data: { ...data, inventorylist: list }, refunded: true, name: nameOf(row).replace(/\s*\(\d+\)\s*$/, "") || String(spent.name ?? ""), left: quantity(next) };
+}
+// Whether a placed effect represents a given light preset (by explicit effect.preset or matching label).
+export function lightPresetMatches(decl, effect, preset) {
+  if (!effect || !preset) return false;
+  const target = String(preset).trim().toLowerCase();
+  if (effect.preset && String(effect.preset).trim().toLowerCase() === target) return true;
+  const label = String(effect.label ?? "");
+  if (!/(^|;)\s*(?:LIGHT|DARK)\s*:/i.test(label)) return false;
+  const head = label.split(";")[0].trim();
+  if (!head) return false;
+  if (head.toLowerCase() === target) return true;
+  const spec = { ...(LIGHT_ITEMS[preset] ?? {}), ...(decl?.light && typeof decl.light === "object" ? decl.light[preset] ?? {} : {}) };
+  // Guard against "bullseye" matching generic "lantern" or vice versa when both exist:
+  if (target === "lantern" && /\bbullseye\b/i.test(head)) return false;
+  if (target === "bullseye") return /\bbullseye\b/i.test(head);
+  return Boolean(spec.item && test(spec.item, head));
 }
 
 // --- Encumbrance ---------------------------------------------------------------------------------

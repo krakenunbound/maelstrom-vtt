@@ -45,9 +45,27 @@ function createEffects(table) {
   // The effect an Effects list entry puts on: its words, its time in rounds
   // (a light's burn time in this game's rounds), its picture, who put it on.
   function fromPreset(item, extra = {}) {
-    const rounds = item.kind === "light" ? effectsLib.burnRounds(item.burn, roundSeconds()) : Math.max(0, Math.round(Number(extra.duration ?? item.duration) || 0));
+    const bkLight = registry?.rulesetFor(table.ruleset?.() ?? "").bookkeeping?.light;
+    const rawBurn =
+      item.kind === "light" && item.id && bkLight && typeof bkLight === "object" && bkLight[item.id] && typeof bkLight[item.id] === "object" && "burn" in bkLight[item.id]
+        ? bkLight[item.id].burn
+        : item.burn;
+    const rounds = item.kind === "light" ? effectsLib.burnRounds(rawBurn, roundSeconds()) : Math.max(0, Math.round(Number(extra.duration ?? item.duration) || 0));
     // FG's Apply and duration units (a custom effect's): the tracker counts the units in rounds.
-    return { label: item.label, duration: rounds, total: rounds, icon: item.icon || undefined, gmOnly: Boolean(extra.gmOnly ?? item.gmOnly), source: extra.source, ...(item.apply ? { apply: item.apply } : {}), ...(item.kind !== "light" && item.units ? { units: item.units } : {}) };
+    return {
+      label: item.label,
+      duration: rounds,
+      total: rounds,
+      icon: item.icon || undefined,
+      gmOnly: Boolean(extra.gmOnly ?? item.gmOnly),
+      source: extra.source,
+      ...(item.kind === "light" && item.id ? { preset: item.id } : {}),
+      ...(item.kind === "light" && Number(rawBurn) > 0 ? { burn: Math.round(Number(rawBurn)) } : {}),
+      ...(item.kind === "light" ? { litAt: Date.now() } : {}),
+      ...(extra.spent ? { spent: extra.spent } : {}),
+      ...(item.apply ? { apply: item.apply } : {}),
+      ...(item.kind !== "light" && item.units ? { units: item.units } : {}),
+    };
   }
 
   // Where it goes: { entryId } | { tokenId } | { recordId }. Returns
@@ -132,7 +150,12 @@ function createEffects(table) {
       // A light lit from the pack (bookkeeping): a torch, or a flask of oil for a lantern; a player with none is refused.
       const lit = item.kind === "light" && item.id ? (table.bookkeeping?.light(where, item.id, seat) ?? null) : null;
       if (lit?.note) say(lit.note, where, false);
-      const made = fromPreset(item, { duration, gmOnly: seat.role === "dm" ? gmOnly : false, source: seat.role === "dm" ? "" : seat.name });
+      const made = fromPreset(item, {
+        duration,
+        gmOnly: seat.role === "dm" ? gmOnly : false,
+        source: seat.role === "dm" ? "" : seat.name,
+        ...(lit?.spent && lit?.key ? { spent: { key: lit.key, name: lit.spent, by: 1 } } : {}),
+      });
       const { inRounds } = require("./combat.cjs");
       const timed = inRounds(made, table.combat?.roundSeconds?.() ?? 6);
       let placed;

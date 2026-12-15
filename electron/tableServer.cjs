@@ -642,7 +642,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     working.place({ name: "Test player", owner: TEST_SEAT.name, faction: "friend", ...(Number.isFinite(x) && Number.isFinite(y) ? { x, y } : {}) }, seat);
   }
   const { torchClocks, torchListFor, sendTorches, syncTorches, advanceTorches, torchAction, lightPresetOf } = createTorchTimers({
-    saved, hiddenFor, clients, map, prep, combat, bookkeeping, sendCombat, sendMaps, addChat, send, getOptions,
+    saved, hiddenFor, clients, map, prep, combat, effects, records, bookkeeping, sendCombat, sendMaps, addChat, send, getOptions,
   });
   const torchInterval = setInterval(() => {
     if (clients.size === 0 && torchClocks.size === 0) return;

@@ -395,7 +395,38 @@ function createBookkeeping(table) {
       table.records.update(record.id, { data: spent.data }, table.seat, { replace: true });
       void save(table.records.get(record.id), spent.data).catch(() => undefined);
     }
-    return { ok: true, spent: spent.kept ? null : spent.name, left: spent.left };
+    return { ok: true, key: spent.kept ? null : spent.key, spent: spent.kept ? null : spent.name, left: spent.left };
+  }
+  // Quick-extinguish grace window (60 seconds real time, 0 combat rounds elapsed):
+  // stopping a light right after lighting it does not waste a flask of oil or torch.
+  const LIGHT_REFUND_GRACE_MS = 60_000;
+  function withinLightGrace(effect) {
+    if (!effect || effect.paused) return false;
+    const litAt = num(effect.litAt, 0);
+    if (litAt <= 0 || Date.now() - litAt > LIGHT_REFUND_GRACE_MS) return false;
+    if (num(effect.total, 0) > 0 && num(effect.duration, 0) < num(effect.total, 0)) return false;
+    return true;
+  }
+  async function extinguishLight(to, effect, record, seat) {
+    const labelName = String(effect?.label ?? "light").split(";")[0].trim().toLowerCase() || "light";
+    if (withinLightGrace(effect)) {
+      if (to.entryId) table.combat.takeOff(to.entryId, effect.id);
+      else if (to.tokenId) mapOf().setTokenEffects(to.tokenId, mapOf().tokenEffects(to.tokenId).filter((item) => item.id !== effect.id));
+      let note = "";
+      if (record && effect.spent?.key && switches().light) {
+        const fresh = table.records.get(record.id) ?? record;
+        const refunded = lib.bk.refundLight(fresh.data, effect.spent);
+        if (refunded.refunded) {
+          table.records.update(fresh.id, { data: refunded.data }, table.seat, { replace: true });
+          await save(table.records.get(fresh.id) ?? fresh, refunded.data).catch(() => undefined);
+          note = ` (${refunded.name} not spent, ${refunded.left} left)`;
+        }
+      }
+      const who = record?.name || (to.entryId ? table.combat.entries().find((e) => e.id === to.entryId)?.name : mapOf().tokens().find((t) => t.id === to.tokenId)?.name) || "Character";
+      table.say(`${who} puts out the ${labelName} right away${note}.`, "Combat", Boolean(effect.gmOnly));
+      return { extinguished: true, refunded: Boolean(note), label: labelName };
+    }
+    return table.effects.update({ to, effectId: effect.id, patch: { paused: true } }, seat);
   }
   // A lantern (or lamp) that burns out is filled again from its bearer's oil and lit (game time passing:
   // tableServer passGameTime). burningOut(rounds), before the time is counted: the oil-fed lights on
@@ -876,6 +907,7 @@ function createBookkeeping(table) {
       case "light": {
         mine(record, seat);
         const preset = String(args.preset ?? "torch");
+        const mode = String(args.mode ?? "toggle");
         const token = (() => {
           try {
             return mapOf().scene() ? mapOf().tokens().find((item) => item.recordId === record.id) : null;
@@ -886,7 +918,20 @@ function createBookkeeping(table) {
         const entry = table.combat.entries().find((item) => item.recordId === record.id);
         if (!entry && !token) throw new Error(`${record.name} is neither on the map nor on the combat tracker: put their token on the map first.`);
         await table.effects.ready;
-        return table.effects.apply({ to: entry ? { entryId: entry.id } : { tokenId: token.id }, preset }, seat);
+        const to = entry ? { entryId: entry.id } : { tokenId: token.id };
+        const currentEffects = entry ? (entry.effects ?? []) : mapOf().tokenEffects(token.id);
+        const decl = declOf(record);
+        const matches = currentEffects.filter((eff) => lib.bk.lightPresetMatches(decl, eff, preset));
+        const active = matches.find((eff) => !eff.paused);
+        const paused = matches.find((eff) => eff.paused);
+        if (mode === "extinguish" || (mode === "toggle" && active)) {
+          if (!active) return { extinguished: false };
+          return extinguishLight(to, active, record, seat);
+        }
+        if (mode === "relight" || (mode === "toggle" && paused)) {
+          if (paused) return table.effects.update({ to, effectId: paused.id, patch: { paused: false } }, seat);
+        }
+        return table.effects.apply({ to, preset }, seat);
       }
       default:
         throw new Error("What should bookkeeping do? view, recover, use, eat, refill, unpack, pack, exhaustion or light.");
@@ -904,6 +949,8 @@ function createBookkeeping(table) {
     eat: eatNow,
     refill: refillWater,
     light,
+    extinguishLight,
+    withinLightGrace,
     burningOut,
     relight,
     unpack,

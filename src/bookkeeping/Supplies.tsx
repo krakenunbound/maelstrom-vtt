@@ -1,7 +1,7 @@
 import { useState } from "react";
 import * as bk from "../../shared/bookkeeping/bookkeeping.mjs";
 import { parseSpell } from "../../shared/actions/parse.mjs";
-import { bookkeepingGameOf } from "../../shared/rulesets/registry.mjs";
+import { bookkeepingGameOf, rulesetFor } from "../../shared/rulesets/registry.mjs";
 import type { BookkeepingSpec } from "../../shared/rulesets/types";
 import { useSheet, type Row } from "../core/sheet/context";
 import { ACTION_DRAG } from "../effects/drops";
@@ -18,15 +18,26 @@ import { GM } from "../ui/gmTitle";
 // Every button goes to the host (electron/bookkeeping.cjs), as kraken_bookkeeping and kraken_rest do.
 
 type Item = { name?: string; count?: number; magazine?: number; loaded?: number; damage?: string; type?: string; location?: string };
-const LIGHTS: [string, string, string][] = [
-  ["torch", "Light a torch", "torch"],
-  ["lantern", "Light the lantern (a flask of oil)", "lantern"],
-  ["lamp", "Light the lamp (a flask of oil)", "lamp"],
-  ["candle", "Light a candle", "candle"],
-  ["flare", "Light a flare", "flare"],
-  ["glowstick", "Crack a glowstick", "glowstick"],
-  ["flashlight", "Switch on the hand torch", "flashlight"],
+const LIGHTS: [string, string, string, string][] = [
+  ["torch", "Light a torch", "torch", "torch"],
+  ["lantern", "Light the lantern (a flask of oil)", "lantern", "lantern"],
+  ["bullseye", "Light the bullseye lantern (a flask of oil)", "lantern", "bullseye lantern"],
+  ["lamp", "Light the lamp (a flask of oil)", "lamp", "lamp"],
+  ["candle", "Light a candle", "candle", "candle"],
+  ["flare", "Light a flare", "flare", "flare"],
+  ["glowstick", "Crack a glowstick", "glowstick", "glowstick"],
+  ["flashlight", "Switch on the hand torch", "flashlight", "hand torch"],
 ];
+
+function formatDurationLeft(rounds: number, roundSeconds: number): string {
+  const mins = Math.max(1, Math.round((rounds * Math.max(1, roundSeconds)) / 60));
+  if (mins >= 60) {
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return m > 0 ? `${h}h ${m}m` : `${h}h`;
+  }
+  return `${mins}m`;
+}
 
 export function Supplies() {
   const sheet = useSheet();
@@ -58,7 +69,37 @@ export function Supplies() {
     return info ? [{ key, name: String(row.name ?? ""), info }] : [];
   }) : [];
   const food = decl.rations && switches.rations ? bk.supplies(decl, data) : null;
-  const lights = decl.light && switches.light ? LIGHTS.map(([preset, label, icon]) => ({ preset, label, icon, found: bk.lightFrom(decl, data, preset) })).filter((item) => item.found && !item.found.missing) : [];
+  const roundSeconds = rulesetFor(String(data.ruleset || session.ruleset || "")).actions?.roundSeconds ?? 6;
+  const liveEffects = (() => {
+    const entry = session.combat.entries.find((item) => item.recordId === record.id);
+    if (entry) return entry.effects ?? [];
+    const token = session.map?.tokens?.find((item) => item.recordId === record.id);
+    return token?.effects?.list ?? [];
+  })();
+  // Include standard lights plus any custom light keys declared by a drop-in ruleset pack (game.json bookkeeping.light).
+  const lightCatalog: [string, string, string, string][] = (() => {
+    const known = new Set(LIGHTS.map(([id]) => id));
+    const extras: [string, string, string, string][] = [];
+    if (decl.light && typeof decl.light === "object") {
+      for (const [id, spec] of Object.entries(decl.light as Record<string, unknown>)) {
+        if (known.has(id) || spec === false || !spec || typeof spec !== "object") continue;
+        const pretty = String((spec as { label?: string }).label || id.replace(/[_-]+/g, " ")).trim();
+        extras.push([id, `Light ${pretty}`, "flame", pretty]);
+      }
+    }
+    return [...LIGHTS, ...extras];
+  })();
+  const lights = decl.light && switches.light
+    ? lightCatalog
+        .map(([preset, label, icon, shortName]) => {
+          const found = bk.lightFrom(decl, data, preset);
+          const matching = liveEffects.filter((eff) => bk.lightPresetMatches(decl, eff, preset));
+          const active = matching.find((eff) => !eff.paused) ?? null;
+          const paused = matching.find((eff) => eff.paused) ?? null;
+          return { preset, label, icon, shortName, found, active, paused };
+        })
+        .filter((item) => (item.found && !item.found.missing) || item.active || item.paused)
+    : [];
   const packs = rows.filter(([, row]) => bk.packContents(row).length > 0);
   const customRests = ((decl as unknown as { rests?: CustomRestDecl[] }).rests ?? []) as CustomRestDecl[];
   const exhaustion = decl.exhaustion ? Math.max(0, Number(data[decl.exhaustion.path]) || 0) : 0;
@@ -164,11 +205,36 @@ export function Supplies() {
       {lights.length && editable ? (
         <div className="supplies-row" aria-label="Light">
           <Icon name="flame" size={14} title="Light from the pack" />
-          {lights.map((item) => (
-            <button key={item.preset} type="button" className="supplies-act" data-action={`light-${item.preset}`} onClick={() => act("light", { preset: item.preset })} title={`${item.label}: on this character's token`}>
-              {item.label.replace(/ \(.*\)$/, "")}
-            </button>
-          ))}
+          {lights.map((item) => {
+            const state = item.active ? "lit" : item.paused ? "paused" : "off";
+            const rem = item.paused && item.paused.duration > 0 ? ` (${formatDurationLeft(item.paused.duration, roundSeconds)})` : "";
+            const buttonText =
+              state === "lit"
+                ? `Extinguish ${item.shortName}`
+                : state === "paused"
+                  ? `Relight ${item.shortName}${rem}`
+                  : item.label.replace(/ \(.*\)$/, "");
+            const tip =
+              state === "lit"
+                ? `Extinguish ${item.shortName}: pauses burn time without using extra fuel (stopping within 1 min refunds the unit)`
+                : state === "paused"
+                  ? `Relight ${item.shortName} with its remaining fuel (uses no new unit)`
+                  : `${item.label}: on this character's token`;
+            return (
+              <button
+                key={item.preset}
+                type="button"
+                className={`supplies-act${state === "lit" ? " lit" : state === "paused" ? " paused" : ""}`}
+                data-action={`light-${item.preset}`}
+                data-light-state={state}
+                aria-pressed={state === "lit"}
+                onClick={() => act("light", { preset: item.preset })}
+                title={tip}
+              >
+                {buttonText}
+              </button>
+            );
+          })}
         </div>
       ) : null}
       {packs.length && editable ? (

@@ -1,12 +1,13 @@
 // Timers belong to the hosted campaign. The server owns the interval and stops it on close.
 
-function createTorchTimers({ saved, hiddenFor, clients, map, prep, combat, bookkeeping, sendCombat, sendMaps, addChat, send, getOptions }) {
-  // Torch timer (defaults to 60 min per torch, 4x per lantern; set options.torchTimer = 0 to disable):
+function createTorchTimers({ saved, hiddenFor, clients, map, prep, combat, effects, records, bookkeeping, sendCombat, sendMaps, addChat, send, getOptions }) {
+  // Torch timer (ruleset-driven RAW durations via active ruleset actions.burn / bookkeeping.light;
+  // set options.torchTimer = 0 to disable, or adjust options.torchTimer away from 60 to scale all lights):
   // Automatically starts when someone lights a torch/lantern/candle via ANY path (dragging a Torch effect onto a
   // token, Inventory -> "Light a torch", Effects window, or Token HUD -> Light). Tracks EVERY lit flame independently
   // across token lights, token effects (out of combat), and combat tracker effects (preserving exact remaining time
-  // when a token enters or leaves combat!), consumes torches/oil from inventory, warns when flickering low, and
-  // auto-extinguishes at zero. Stops and hides completely when no lights are lit.
+  // when a token enters/leaves combat or when a light is snuffed/paused!), consumes torches/oil from inventory,
+  // warns when flickering low, and auto-extinguishes at zero. Stops and hides completely when no lights are lit.
   const torchClocks = new Map();
   // Saved torch timers from the campaign file: restored seamlessly when the scene/tokens reopen.
   const savedTorches = new Map();
@@ -25,7 +26,31 @@ function createTorchTimers({ saved, hiddenFor, clients, map, prep, combat, bookk
     const raw = getOptions().torchTimer === undefined ? 60 : Number(getOptions().torchTimer);
     return Number.isFinite(raw) && raw >= 1 ? Math.min(480, Math.round(raw)) : 0;
   }
-  function lightPresetOf(name) {
+  function rulesetLightPreset(lightName, effect = null) {
+    let presets = [];
+    try {
+      presets = effects?.()?.list?.({ role: "dm", name: "GM" }) ?? [];
+    } catch {
+      presets = [];
+    }
+    const lights = presets.filter((item) => item.kind === "light");
+    if (effect?.preset) {
+      const exact = lights.find((item) => item.id.toLowerCase() === String(effect.preset).toLowerCase());
+      if (exact) return exact;
+    }
+    const head = String(lightName ?? "").split(";")[0].trim().toLowerCase();
+    if (!head) return null;
+    return (
+      lights.find((item) => item.id.toLowerCase() === head) ??
+      lights.find((item) => item.label.split(";")[0].trim().toLowerCase() === head) ??
+      lights.find((item) => head.includes(item.id.toLowerCase()) && item.id.length >= 4) ??
+      null
+    );
+  }
+  function lightPresetOf(name, effect = null) {
+    if (effect?.preset) return String(effect.preset).trim().toLowerCase();
+    const matched = rulesetLightPreset(name, effect);
+    if (matched?.id) return matched.id;
     const clean = String(name ?? "").trim().toLowerCase();
     if (!clean) return "";
     if (clean === "bullseye" || /\bbullseye\b/.test(clean)) return "bullseye";
@@ -39,18 +64,27 @@ function createTorchTimers({ saved, hiddenFor, clients, map, prep, combat, bookk
     if (clean === "candle" || /\bcandle\b/.test(clean)) return "candle";
     return "";
   }
-  function torchDurationMs(lightName) {
+  function torchDurationMs(lightName, effect = null) {
     const baseMin = effectiveTorchTimerMin();
     if (baseMin <= 0) return 0;
+    const scale = baseMin / 60;
+    // 1. Ruleset-computed burn duration attached to the effect itself (from game.json / actions.burn / bookkeeping.light).
+    if (Number(effect?.burn) > 0) return Math.round(Number(effect.burn) * scale * 60 * 1000);
+    // 2. Effect's total rounds converted via the active ruleset's roundSeconds (e.g. 10s C&C, 6s 5E/3.5E, 60s 2E).
+    if (Number(effect?.total) > 0) {
+      const roundSec = combat.roundSeconds?.() ?? 6;
+      return Math.round(Number(effect.total) * roundSec * scale * 1000);
+    }
+    // 3. Look up the light in the active ruleset's preset list (covers built-in games AND drop-in .kpack rulesets).
+    const preset = rulesetLightPreset(lightName, effect);
+    if (preset) {
+      if (preset.burn === null) return 0;
+      if (Number(preset.burn) > 0) return Math.round(Number(preset.burn) * scale * 60 * 1000);
+    }
     const label = String(lightName ?? "");
-    // Permanent magic glows (e.g. Glowing weapon) never burn out on the torch timer.
+    // Permanent magic glows never burn out on the torch timer.
     if (/glowing weapon/i.test(label)) return 0;
-    if (/\bfaerie fire\b/i.test(label)) return 1 * 60 * 1000;
-    if (/\bflare\b/i.test(label)) return 10 * 60 * 1000;
-    if (/\b(flashlight|head ?lamp)\b/i.test(label)) return 600 * 60 * 1000;
-    if (/\bglow ?stick\b/i.test(label)) return 720 * 60 * 1000;
-    const mult = /\b(lantern|bullseye|lamp)\b/i.test(label) ? 4 : 1;
-    return baseMin * mult * 60 * 1000;
+    return Math.round(baseMin * 60 * 1000);
   }
   function effectLightName(effect) {
     if (!effect || effect.enabled === false || effect.paused || effect.inactive) return "";
@@ -90,6 +124,7 @@ function createTorchTimers({ saved, hiddenFor, clients, map, prep, combat, bookk
     }
     const sources = [];
     const seenTokens = new Set();
+    const pausedEffects = new Set();
     // Only live table-map tokens tick and appear in the torch clock (private GM prep maps stay frozen and hidden).
     const allMapTokens = map.tokens();
     for (const token of allMapTokens) {
@@ -112,13 +147,18 @@ function createTorchTimers({ saved, hiddenFor, clients, map, prep, combat, bookk
       }
       // Track LIGHT: effects placed directly on a map token (dragged from Effects or lit from Inventory out of combat).
       for (const eff of token.effects ?? []) {
+        if (eff?.paused && /\bLIGHT\s*:/i.test(String(eff.label ?? ""))) {
+          pausedEffects.add(`eff:${eff.id}`);
+          continue;
+        }
         const lightName = effectLightName(eff);
-        if (!lightName || torchDurationMs(lightName) <= 0) continue;
+        if (!lightName || torchDurationMs(lightName, eff) <= 0) continue;
         sources.push({
           key: `eff:${eff.id}`,
           kind: "token-effect",
           tokenId: token.id,
           effectId: eff.id,
+          effect: eff,
           recordId: token.recordId || "",
           name: token.name || "Token",
           lightName,
@@ -129,13 +169,18 @@ function createTorchTimers({ saved, hiddenFor, clients, map, prep, combat, bookk
     }
     for (const entry of combat.entries()) {
       for (const eff of entry.effects ?? []) {
+        if (eff?.paused && /\bLIGHT\s*:/i.test(String(eff.label ?? ""))) {
+          pausedEffects.add(`eff:${eff.id}`);
+          continue;
+        }
         const lightName = effectLightName(eff);
-        if (!lightName || torchDurationMs(lightName) <= 0) continue;
+        if (!lightName || torchDurationMs(lightName, eff) <= 0) continue;
         sources.push({
           key: `eff:${eff.id}`,
           kind: "effect",
           entryId: entry.id,
           effectId: eff.id,
+          effect: eff,
           recordId: entry.recordId || "",
           name: entry.name || "Character",
           lightName,
@@ -151,7 +196,7 @@ function createTorchTimers({ saved, hiddenFor, clients, map, prep, combat, bookk
       seen.add(src.key);
       const existing = torchClocks.get(src.key);
       if (!existing || existing.lightName !== src.lightName) {
-        const totalMs = torchDurationMs(src.lightName);
+        const totalMs = torchDurationMs(src.lightName, src.effect);
         if (totalMs <= 0) continue;
         const kept = savedTorches.get(src.key);
         const restored = kept && kept.lightName === src.lightName && kept.leftMs > 0;
@@ -169,6 +214,7 @@ function createTorchTimers({ saved, hiddenFor, clients, map, prep, combat, bookk
         existing.tokenId = src.tokenId;
         existing.entryId = src.entryId;
         existing.effectId = src.effectId;
+        existing.effect = src.effect;
         existing.recordId = src.recordId || existing.recordId;
         existing.name = src.name || existing.name;
         existing.hidden = src.hidden;
@@ -204,6 +250,12 @@ function createTorchTimers({ saved, hiddenFor, clients, map, prep, combat, bookk
     }
     for (const id of [...torchClocks.keys()]) {
       if (!seen.has(id)) {
+        const old = torchClocks.get(id);
+        // If the light effect was paused/snuffed (rather than removed), preserve its exact remaining fuel time
+        // so relighting later resumes without losing the remaining oil or torch duration.
+        if (pausedEffects.has(id) && old && old.leftMs > 0) {
+          savedTorches.set(id, { lightName: old.lightName, totalMs: old.totalMs, leftMs: old.leftMs, warned: Boolean(old.warned) });
+        }
         torchClocks.delete(id);
         changed = true;
       }
@@ -219,9 +271,9 @@ function createTorchTimers({ saved, hiddenFor, clients, map, prep, combat, bookk
     const clock = torchClocks.get(key);
     if (!clock) return null;
     if (act === "relight") {
-      const totalMs = torchDurationMs(clock.lightName);
+      const totalMs = torchDurationMs(clock.lightName, clock.effect);
       if (totalMs <= 0) return null;
-      const preset = lightPresetOf(clock.lightName);
+      const preset = lightPresetOf(clock.lightName, clock.effect);
       let spentNote = "";
       if (preset && clock.recordId) {
         try {
@@ -244,14 +296,38 @@ function createTorchTimers({ saved, hiddenFor, clients, map, prep, combat, bookk
       if (clock.kind === "token") {
         const target = mapHolding(clock.tokenId);
         if (target) target.update(clock.tokenId, { light: null }, { role: "dm" });
-      } else if (clock.kind === "token-effect") {
-        const target = mapHolding(clock.tokenId);
-        if (target) target.setTokenEffects(clock.tokenId, target.tokenEffects(clock.tokenId).filter((e) => e.id !== clock.effectId));
+        addChat({ id: "table", from: "Light", text: `${clock.name}'s ${clock.lightName} is snuffed out.`, at: Date.now(), kind: "story", ...(clock.hidden ? { secret: true } : {}) });
       } else {
-        combat.removeEffect(clock.entryId, clock.effectId, { role: "dm", name: "GM" });
-        sendCombat();
+        // Effect-backed light: preserve remaining burn time in savedTorches and pause (or refund if stopped within grace window).
+        const to = clock.kind === "effect" ? { entryId: clock.entryId } : { tokenId: clock.tokenId };
+        const eff =
+          clock.kind === "effect"
+            ? combat.entries().find((e) => e.id === clock.entryId)?.effects?.find((e) => e.id === clock.effectId)
+            : mapHolding(clock.tokenId)?.tokenEffects?.(clock.tokenId)?.find((e) => e.id === clock.effectId);
+        const rec = clock.recordId ? records?.get?.(clock.recordId) ?? null : null;
+        if (eff && bookkeeping?.()?.extinguishLight) {
+          if (!bookkeeping().withinLightGrace?.(eff) && clock.leftMs > 0) {
+            savedTorches.set(key, { lightName: clock.lightName, totalMs: clock.totalMs, leftMs: clock.leftMs, warned: Boolean(clock.warned) });
+          }
+          void bookkeeping()
+            .extinguishLight(to, eff, rec, { role: "dm", name: "GM" })
+            .then(() => {
+              if (clock.kind === "effect") sendCombat();
+              sendMaps();
+              sendTorches();
+            })
+            .catch(() => undefined);
+          return { snuffed: key };
+        }
+        if (clock.kind === "token-effect") {
+          const target = mapHolding(clock.tokenId);
+          if (target) target.setTokenEffects(clock.tokenId, target.tokenEffects(clock.tokenId).filter((e) => e.id !== clock.effectId));
+        } else {
+          combat.removeEffect(clock.entryId, clock.effectId, { role: "dm", name: "GM" });
+          sendCombat();
+        }
+        addChat({ id: "table", from: "Light", text: `${clock.name}'s ${clock.lightName} is snuffed out.`, at: Date.now(), kind: "story", ...(clock.hidden ? { secret: true } : {}) });
       }
-      addChat({ id: "table", from: "Light", text: `${clock.name}'s ${clock.lightName} is snuffed out.`, at: Date.now(), kind: "story", ...(clock.hidden ? { secret: true } : {}) });
       sendMaps();
       sendTorches();
       return { snuffed: key };

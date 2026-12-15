@@ -301,6 +301,65 @@ try {
     for (const record of [lia, bo, cy, di]) await tool("kraken_token_remove", { id: tokenOf(record).id });
   }
 
+  // --- Stateful light toggle, quick-extinguish oil refund, pause/relight without double-spend, & ruleset burnMinutesFor ---
+  {
+    const { burnMinutesFor } = await import("../shared/actions/effects.mjs");
+    assert(burnMinutesFor({ lights: ["lantern", "torch"], burn: { lantern: 240, torch: 60 } }, "lantern") === 240, "burnMinutesFor reads ruleset actions.burn (C&C 240m)");
+    assert(burnMinutesFor({ lights: ["lantern"], burn: { lantern: 360 } }, "Lantern; LIGHT: 30/60") === 360, "burnMinutesFor reads 5E 360m lantern");
+    assert(burnMinutesFor({ extra: [{ id: "aether", kind: "light", label: "Aether Orb; LIGHT: 20/40", burn: 90 }] }, "aether") === 90, "burnMinutesFor reads custom packgame actions.extra light");
+    assert(burnMinutesFor({}, "lantern", { lantern: { item: "lantern", fuel: "oil", burn: 180 } }) === 180, "burnMinutesFor reads custom packgame bookkeeping.light.<id>.burn");
+
+    const nim = agent.records.create({
+      type: "character",
+      name: "Nim",
+      owner: "a test player",
+      visibility: "owner",
+      data: {
+        ...base,
+        inventorylist: {
+          "id-00001": { name: "Lantern, Hooded", count: 1, carried: 2 },
+          "id-00002": { name: "Oil, Flask", count: 1, carried: 1 },
+        },
+      },
+    }, agent.seat);
+    await tool("kraken_token_place", { recordId: nim.id, x: 400, y: 200 });
+    const oilOf = () => row(nim, "id-00002")?.count;
+    const nimEffects = async () => {
+      const res = await tool("kraken_effects", { action: "on", to: { tokenId: tokenOf(nim).id } });
+      return Array.isArray(res) ? res : (res?.effects ?? []);
+    };
+
+    // 1st click: lights the lantern, spends 1 flask (1 -> 0).
+    await books(nim.id, "light", { preset: "lantern" });
+    assert(oilOf() === 0, `lighting lantern spends 1 flask (1 -> 0), got ${oilOf()}`);
+    assert((await nimEffects()).filter((e) => /Lantern/i.test(e.label)).length === 1, "exactly one lantern effect placed");
+
+    // 2nd click right away (within 60s grace window, 0 rounds elapsed): extinguishes AND refunds the flask (0 -> 1)!
+    const quickOut = await books(nim.id, "light", { preset: "lantern" });
+    assert(quickOut.extinguished && quickOut.refunded, `quick extinguish should refund fuel: ${JSON.stringify(quickOut)}`);
+    assert(oilOf() === 1, `quick extinguish refunded oil back to 1, got ${oilOf()}`);
+    assert((await nimEffects()).filter((e) => /Lantern/i.test(e.label)).length === 0, "quick extinguish removed the light effect");
+
+    // Light again, burn 1 round (past grace), extinguish -> pauses & keeps remaining fuel (0 extra oil spent).
+    await books(nim.id, "light", { preset: "lantern" });
+    assert(oilOf() === 0, "re-lighting from unlit spends 1 flask (1 -> 0)");
+    const litEff = (await nimEffects()).find((e) => /Lantern/i.test(e.label));
+    assert(litEff && litEff.duration > 100, `lit lantern has full RAW rounds (${litEff?.duration})`);
+    await tool("kraken_effects", { action: "update", to: { tokenId: tokenOf(nim).id }, effectId: litEff.id, patch: { duration: litEff.duration - 10 } });
+    await books(nim.id, "light", { preset: "lantern" });
+    const pausedEff = (await nimEffects()).find((e) => e.id === litEff.id);
+    assert(pausedEff && pausedEff.paused === true && pausedEff.duration === litEff.duration - 10, `extinguish after burn pauses effect & keeps remaining duration: ${JSON.stringify(pausedEff)}`);
+    assert(oilOf() === 0, "extinguishing after burn does not consume or falsely refund oil");
+
+    // Relight paused lantern even with 0 spare oil in inventory -> resumes with 0 extra oil consumed!
+    await books(nim.id, "light", { preset: "lantern" });
+    const resumedEff = (await nimEffects()).find((e) => e.id === litEff.id);
+    assert(resumedEff && !resumedEff.paused && resumedEff.duration === litEff.duration - 10, `relighting paused lantern resumes remaining fuel: ${JSON.stringify(resumedEff)}`);
+    assert(oilOf() === 0 && (await nimEffects()).filter((e) => /Lantern/i.test(e.label)).length === 1, "relighting paused lantern did not stack duplicates or require extra oil");
+
+    await tool("kraken_token_remove", { id: tokenOf(nim).id });
+  }
+
   // --- Containers in containers at the table: a pack refused, a sheet's change refused, the record untouched ---
   {
     const ka = agent.records.create({ type: "character", name: "Ka", owner: "a test player", visibility: "owner", data: { ...base, inventorylist: { "id-00001": { name: "Backpack", weight: 5, carried: 1 }, "id-00002": { name: "Sack", weight: 1, carried: 1, location: "Backpack" }, "id-00003": { name: "Rope", weight: 10, carried: 1 } } } }, agent.seat);
