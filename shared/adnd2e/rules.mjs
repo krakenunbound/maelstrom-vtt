@@ -606,12 +606,17 @@ export function weaponDamage(item) {
     if (out.small) break;
   }
   if (!out.small && item?.damage) {
-    const parts = String(item.damage).split(";").map((part) => part.trim()).filter(Boolean);
+    const rawDamage = String(item.damage).trim();
+    const parts = rawDamage.split(";").map((part) => part.trim()).filter(Boolean);
     for (const part of parts) {
       if (/large/i.test(part)) out.large ||= diceOf(part);
-      else out.small ||= diceOf(part);
+      else if (part.includes("/") && !out.small && !out.large) {
+        const [sm, lg] = part.split("/").map(diceOf);
+        if (sm) out.small = sm;
+        if (lg) out.large = lg;
+      } else out.small ||= diceOf(part);
     }
-    if (!out.small && /\//.test(String(item.damage))) [out.small, out.large] = String(item.damage).split("/").map(diceOf);
+    if (!out.small && /\//.test(rawDamage)) [out.small, out.large] = rawDamage.split("/").map(diceOf);
   }
   if (!out.small) {
     const known = weaponByName(item?.name);
@@ -679,7 +684,7 @@ export function weaponAttack(data, item, key, hands = null) {
   const tohit = (missile ? dex.missileadj : str.hitadj) + magic + racial + penalty + special + profHit + num(item.attackbonus, 0);
   const dmg = (missile && fired ? 0 : str.dmgadj) + magic + 2 * special + profDmg;
   const add = (dice) => (dice ? `${dice}${dmg ? signed(dmg) : ""}`.replace(/([+-]\d+)([+-]\d+)$/, (_, a, b) => signed(Number(a) + Number(b))) : "");
-  const speedBase = num(item.speedfactor, known?.[3] ?? 0);
+  const speedBase = num(item.speedfactor ?? item.speed, known?.[3] ?? 0);
   const speed = isBastard && grip === 2 && speedBase === 6 ? 8 : speedBase;
   return {
     name: `${String(item.name ?? known?.[0] ?? "Weapon")}${grip === 3 ? " (off hand)" : ""}`,

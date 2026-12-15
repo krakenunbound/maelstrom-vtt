@@ -494,9 +494,9 @@ export function fromFoundry5eCharacter(actor, rules) {
       ...(isWep && rawDmg ? { damage: `${str(rawDmg).replace(/\s*\+\s*@mod/gi, "").trim()}${dmgType ? ` ${dmgType}` : ""}` } : {}),
       ...(isWep && props ? { properties: props } : {}),
       ...(isWep && num(d.magicalBonus ?? d.attackBonus, 0) ? { bonus: num(d.magicalBonus ?? d.attackBonus, 0) } : {}),
-      ...(isWep ? { prof: d.proficient === 0 || d.proficient === false ? 0 : 1 } : {}),
+      ...(isWep ? { prof: d.proficient === 0 || d.proficient === false || d.proficient === null ? 0 : 1 } : {}),
       ...(isArm && num(d.armor?.value, 0) ? { ac: num(d.armor.value, 0) } : {}),
-      ...(isArm && d.armor?.dex !== undefined && d.armor?.dex !== null ? { dexbonus: num(d.armor.dex, 0) === 0 ? "No" : `Max ${d.armor.dex}` } : {}),
+      ...(isArm && d.armor?.dex !== undefined && d.armor?.dex !== null && d.armor?.dex !== "" ? { dexbonus: num(d.armor.dex, 0) === 0 ? "No" : `Max ${d.armor.dex}` } : {}),
       description: stripHtml5e(d.description?.value ?? d.description ?? ""),
     };
   }

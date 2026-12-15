@@ -3,7 +3,7 @@ function create(services) {
   const {
     FROZEN, SHORT_TYPE, STATS, applyWounds, bleeds, changed, deathSaves, downStatus, dropHeld,
     dropMissed, effectAppliesTo, effectBonus, effectDice, find, frozen, gmSecret, hasCondition,
-    healBy, health, hostile, landOn, livePartsOf, markUsed, mustGM, natural, newCard, num, owner,
+    healBy, health, hostile, landOn, landMany, livePartsOf, markUsed, mustGM, natural, newCard, num, owner,
     pickTargets, postResult, publish, putEffect, record, resultsShown, rollD20, setDeathSaves,
     shipDistance, spendApplied, state, table, targetsOf, vitals,
   } = services;
@@ -247,21 +247,30 @@ function create(services) {
       const roll = table().roll(formula, `[DAMAGE]${kind} ${plan.name}${group.crit ? " [CRITICAL]" : ""}${fixedNpc ? " [FIXED]" : ""}${plan.dmgtype ? ` [TYPE: ${plan.dmgtype}]` : ""}`, from, gmSecret(plan.entry), { by: plan.actor, card: card.id });
       const amount = Math.max(0, roll.total);
       card.total = amount;
-      total = Math.max(total, amount);
       anyCrit ||= group.crit;
-      for (const target of group.targets) await landOn(card, target, amount, `[DAMAGE] ${plan.name}`, { ...opts, critical: group.crit });
-      if (!group.targets.length) publish(card);
-      // FG's other damage of the hit (a dragon's bite: 2d6 fire beside its piercing), each type on its own: rolled for
-      // the same targets (its dice doubled on a critical), resistances by its own type.
-      for (const part of plan.extra ?? []) {
-        const partCard = newCard("damage", part.type, plan.name);
-        const partFormula = group.crit ? (fixedNpc ? `${fixedOf(part.dice)}+${diceOnly(part.dice)}` : doubled(part.dice)) : fixedNpc ? fixedOf(part.dice) : part.dice;
-        const partRoll = table().roll(partFormula, `[DAMAGE]${kind} ${plan.name}${group.crit ? " [CRITICAL]" : ""} [TYPE: ${part.type}]`, from, gmSecret(plan.entry), { by: plan.actor, card: partCard.id });
-        const partAmount = Math.max(0, partRoll.total);
-        partCard.total = partAmount;
-        total = Math.max(total, amount + partAmount);
-        for (const target of group.targets) await landOn(partCard, target, partAmount, `[DAMAGE] ${plan.name}`, { ...opts, critical: group.crit });
-        if (!group.targets.length) publish(partCard);
+      const extras = plan.extra ?? [];
+      if (!extras.length) {
+        total = Math.max(total, amount);
+        for (const target of group.targets) await landOn(card, target, amount, `[DAMAGE] ${plan.name}`, { ...opts, critical: group.crit });
+        if (!group.targets.length) publish(card);
+      } else {
+        // FG's other damage of the hit (a dragon's bite: 2d6 fire beside its piercing): roll each component on its own
+        // card (with per-type resistances), then apply the combined hit ONCE per target so death saves, massive damage,
+        // and concentration checks resolve against the single hit total.
+        const parts = [{ card, amount }];
+        let hitTotal = amount;
+        for (const part of extras) {
+          const partCard = newCard("damage", part.type, plan.name);
+          const partFormula = group.crit ? (fixedNpc ? `${fixedOf(part.dice)}+${diceOnly(part.dice)}` : doubled(part.dice)) : fixedNpc ? fixedOf(part.dice) : part.dice;
+          const partRoll = table().roll(partFormula, `[DAMAGE]${kind} ${plan.name}${group.crit ? " [CRITICAL]" : ""} [TYPE: ${part.type}]`, from, gmSecret(plan.entry), { by: plan.actor, card: partCard.id });
+          const partAmount = Math.max(0, partRoll.total);
+          partCard.total = partAmount;
+          hitTotal += partAmount;
+          parts.push({ card: partCard, amount: partAmount });
+        }
+        total = Math.max(total, hitTotal);
+        for (const target of group.targets) await landMany(parts, target, `[DAMAGE] ${plan.name}`, { ...opts, critical: group.crit });
+        if (!group.targets.length) for (const p of parts) publish(p.card);
       }
     }
     if (plan.entry && table().options?.().clearTargets === "action") plan.entry.targets = [];

@@ -173,7 +173,7 @@ export function armorClass(data) {
       const ac = num(item.ac, 10) + num(item.bonus, 0);
       const dexbonus = String(item.dexbonus ?? "Yes");
       const capped = /max\s*(\d+)/i.exec(dexbonus);
-      const fromDex = /^no/i.test(dexbonus) || /heavy/i.test(subtype) ? 0 : capped ? Math.min(dex, Number(capped[1])) : dex;
+      const fromDex = /^no/i.test(dexbonus) || /heavy/i.test(subtype) ? 0 : capped ? Math.min(dex, Number(capped[1])) : /medium/i.test(subtype) ? Math.min(dex, 2) : dex;
       const value = ac + capDex(fromDex);
       if (!wearing || value > base) {
         base = value;
@@ -808,7 +808,8 @@ export function levelUp(input, rolled, choice = {}) {
     const n = classes.length ? Math.max(...rows(data.packages).map(([key]) => Number(key.replace(/\D/g, "")) || 0)) + 1 : 1;
     // The first class's levels stay as they were (one package or more, the level is their sum from now on).
     const firstKey = classes[0]?.[0];
-    next.packages = { ...data.packages, ...(firstKey ? { [firstKey]: { ...classes[0][1], level: Math.max(1, Math.round(num(classes[0][1].level, data.level))) } } : {}), [`id-${String(n).padStart(5, "0")}`]: { name: String(choice.className), packagetype: "Class", level: 1, hitdie: die, ...(choice.legacy ? { legacy: true } : {}) } };
+    const firstLevel = classes.length > 1 ? Math.max(1, Math.round(num(classes[0][1].level, 1))) : data.level;
+    next.packages = { ...data.packages, ...(firstKey ? { [firstKey]: { ...classes[0][1], level: firstLevel } } : {}), [`id-${String(n).padStart(5, "0")}`]: { name: String(choice.className), packagetype: "Class", level: 1, hitdie: die, ...(choice.legacy ? { legacy: true } : {}) } };
   } else if (pkg) next.packages = { ...data.packages, [pkg[0]]: { ...pkg[1], level: (classes.length > 1 ? Math.max(1, Math.round(num(pkg[1].level, 1))) : data.level) + 1 } };
   next.hitdice = { ...(data.hitdice ?? {}), die: classes.length > 1 || fresh ? data.hitdice?.die ?? die : die, total: data.level + 1, used: num(data.hitdice?.used, 0) };
   return { data: derive(next), gain, die, className: fresh ? String(choice.className) : String(pkg?.[1]?.name ?? "") };

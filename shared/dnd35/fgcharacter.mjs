@@ -275,7 +275,8 @@ export function fromFoundry35Character(actor, { rulesetId = "dnd35" } = {}) {
     const mapped = FOUNDRY_SKILLS[k.toLowerCase()] ?? skillKey(row.name || k);
     if (!mapped || !SKILLS[mapped]) continue;
     const ranks = Math.max(0, num(row.rank ?? row.ranks, 0));
-    const misc = num(row.mod, 0);
+    // In Foundry D35E/PF1, row.mod is the total skill bonus (ranks + ability + misc), not misc.
+    const misc = num(row.misc ?? row.bonus, 0);
     if (ranks > 0 || misc !== 0) skills[mapped] = { ranks, misc };
   }
 

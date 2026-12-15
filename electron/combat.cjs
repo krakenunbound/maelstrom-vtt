@@ -1136,6 +1136,49 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
     // What the roll dealt (the card keeps what actually landed, for its buttons).
     return card.kind === "heal" ? -row.taken : row.mult === 1 ? dealt.amount : 0;
   }
+  // Apply multiple damage-type components of a single hit (e.g. piercing + fire) as ONE combined
+  // wound/death-save/massive-damage/concentration resolution while publishing each type's card.
+  async function landMany(parts, target, why, opts = {}) {
+    const items = parts.map(({ card, amount }) => {
+      const base = Math.max(0, amount);
+      const dealt = damageTaken(target, base, card.type);
+      const row = { id: target.id, name: target.name, base, taken: 0, mult: null, note: dealt.note.trim(), ...(target.hidden ? { hidden: true } : {}) };
+      card.targets = [...card.targets.filter((item) => item.id !== target.id), row];
+      return { card, dealt, row };
+    });
+    const auto = items.some((p) => p.card.auto);
+    if (auto) {
+      let totalDealt = 0;
+      const notes = [];
+      for (const p of items) {
+        if (p.dealt.amount > 0) {
+          recordDamageTypes(target, p.card.type);
+          totalDealt += p.dealt.amount;
+        }
+        if (p.dealt.note.trim()) notes.push(p.dealt.note.trim());
+        p.row.mult = 1;
+      }
+      if (totalDealt > 0) {
+        const tempWas = vitals(target).temp;
+        const landedTotal = await woundsLanded(target, totalDealt, `${why}${notes.length ? ` ${notes.join(" ")}` : ""}`, opts);
+        const tempTotal = tempLost(target, tempWas);
+        let remTaken = landedTotal;
+        let remTemp = tempTotal;
+        for (const p of items) {
+          const share = Math.min(remTaken, p.dealt.amount);
+          p.row.taken = share;
+          remTaken -= share;
+          const tShare = Math.min(remTemp, p.dealt.amount);
+          p.row.temp = tShare;
+          remTemp -= tShare;
+        }
+      } else {
+        table().say(`${why} -> ${target.name}: no damage${notes.length ? ` ${notes.join(" ")}` : ""}`, "Combat", Boolean(target.hidden));
+      }
+    }
+    for (const p of items) publish(p.card);
+    return items.reduce((sum, p) => sum + (p.row.mult === 1 ? p.dealt.amount : 0), 0);
+  }
   // A card's button: what this creature takes now (mult 0, 0.5, 1, 2; "heal": the
   // roll heals it instead). A creature not on the card yet (the GM's chosen) joins it.
   async function applyCard(cardId, targetId, mult) {
@@ -1214,7 +1257,9 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
   // game's rounds; an effect that ends on damage (Sleep) is marked so.
   const CLASS_SHORT = { wizard: "wiz", sorcerer: "sor", cleric: "clr", druid: "drd", bard: "brd", paladin: "pal", ranger: "rgr", "magic-user": "magic-user", "magic user": "magic-user", illusionist: "ill" };
   function textSpellLevel(spellData, data) {
-    if (Number.isFinite(Number(spellData.level))) return Math.max(0, Math.round(Number(spellData.level)));
+    if (spellData.level !== "" && spellData.level !== null && spellData.level !== undefined && Number.isFinite(Number(spellData.level))) {
+      return Math.max(0, Math.round(Number(spellData.level)));
+    }
     const levels = [...String(spellData.level ?? "").matchAll(/([A-Za-z/ -]+?)\s+(\d)/g)].map(([, names, level]) => ({ names: names.toLowerCase(), level: Number(level) }));
     // Basic Fantasy keeps one class by name (className), and its spells say "Cleric 2" whole.
     const classes = (data.classes ?? (data.className ? [{ name: data.className }] : [])).map((item) => String(item.name ?? "").toLowerCase());
@@ -2384,7 +2429,7 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
     get effectsLib() { return effectsLib; },
     FACTIONS, FROZEN, SHORT_TYPE, STATS, applyKrit, applyWounds, bleeds, changed, cleanEffect,
     cleanEntry, deathSaves, downStatus, drawCard, dropHeld, dropMissed, effectAppliesTo, effectBonus,
-    effectDice, find, frozen, gmSecret, hasCondition, healBy, health, hostile, krits, landOn,
+    effectDice, find, frozen, gmSecret, hasCondition, healBy, health, hostile, krits, landOn, landMany,
     livePartsOf, markUsed, mustGM, natural, newCard, num, options, owner, pickTargets, postResult,
     publish, putEffect, record, reshuffleDeck, resolveKrit, resultsShown, rollD20, rulesetActions, sayTurning,
     setDeathSaves, shipDistance, signedNum, spellResistance, spendApplied, spending, state, table,

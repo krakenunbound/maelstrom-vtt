@@ -322,8 +322,8 @@ function rowScope(row, key, ctx) {
   return { ...ctx, ...base, row: base, key };
 }
 
-/** @param {string} name @param {any[]} args @param {any} ctx @returns {any} */
-function callFn(name, args, ctx) {
+/** @param {string} name @param {any[]} args @param {any} ctx @param {number} [depth] @returns {any} */
+function callFn(name, args, ctx, depth = 0) {
   const a0 = args[0];
   const a1 = args[1];
   const a2 = args[2];
@@ -405,8 +405,8 @@ function callFn(name, args, ctx) {
       let total = 0;
       for (const [k, row] of list) {
         const scope = rowScope(row, k, ctx);
-        if (condExpr && !toBool(evalExpr(condExpr, scope))) continue;
-        total += toNum(evalExpr(valExpr, scope));
+        if (condExpr && !toBool(evalExprDepth(condExpr, scope, depth + 1))) continue;
+        total += toNum(evalExprDepth(valExpr, scope, depth + 1));
       }
       return total;
     }
@@ -416,7 +416,7 @@ function callFn(name, args, ctx) {
       const condExpr = a1 ? String(a1) : "";
       if (!condExpr) return list.length;
       let total = 0;
-      for (const [k, row] of list) if (toBool(evalExpr(condExpr, rowScope(row, k, ctx)))) total += 1;
+      for (const [k, row] of list) if (toBool(evalExprDepth(condExpr, rowScope(row, k, ctx), depth + 1))) total += 1;
       return total;
     }
     case "maxOf": {
@@ -426,8 +426,8 @@ function callFn(name, args, ctx) {
       let best = null;
       for (const [k, row] of list) {
         const scope = rowScope(row, k, ctx);
-        if (condExpr && !toBool(evalExpr(condExpr, scope))) continue;
-        const v = toNum(evalExpr(valExpr, scope));
+        if (condExpr && !toBool(evalExprDepth(condExpr, scope, depth + 1))) continue;
+        const v = toNum(evalExprDepth(valExpr, scope, depth + 1));
         if (best === null || v > best) best = v;
       }
       return best ?? 0;
@@ -439,8 +439,8 @@ function callFn(name, args, ctx) {
       let best = null;
       for (const [k, row] of list) {
         const scope = rowScope(row, k, ctx);
-        if (condExpr && !toBool(evalExpr(condExpr, scope))) continue;
-        const v = toNum(evalExpr(valExpr, scope));
+        if (condExpr && !toBool(evalExprDepth(condExpr, scope, depth + 1))) continue;
+        const v = toNum(evalExprDepth(valExpr, scope, depth + 1));
         if (best === null || v < best) best = v;
       }
       return best ?? 0;
@@ -451,8 +451,8 @@ function callFn(name, args, ctx) {
       const condExpr = a2 ? String(a2) : "";
       for (const [k, row] of list) {
         const scope = rowScope(row, k, ctx);
-        if (condExpr && !toBool(evalExpr(condExpr, scope))) continue;
-        return evalExpr(valExpr, scope);
+        if (condExpr && !toBool(evalExprDepth(condExpr, scope, depth + 1))) continue;
+        return evalExprDepth(valExpr, scope, depth + 1);
       }
       return "";
     }
@@ -534,11 +534,24 @@ function runAst(node, ctx, depth = 0) {
     }
     case "call": {
       const vals = node.args.map((/** @type {any} */ arg) => runAst(arg, ctx, depth + 1));
-      return callFn(node.name, vals, ctx);
+      return callFn(node.name, vals, ctx, depth + 1);
     }
     default:
       return undefined;
   }
+}
+
+/**
+ * @param {unknown} expr
+ * @param {Record<string, any>} ctx
+ * @param {number} depth
+ * @returns {any}
+ */
+function evalExprDepth(expr, ctx, depth) {
+  if (typeof expr === "number" || typeof expr === "boolean" || expr === null || expr === undefined) return expr;
+  const text = String(expr).trim();
+  if (!text) return "";
+  return runAst(parseExpr(text), ctx, depth);
 }
 
 /**
@@ -548,21 +561,20 @@ function runAst(node, ctx, depth = 0) {
  * @returns {any}
  */
 export function evalExpr(expr, ctx) {
-  if (typeof expr === "number" || typeof expr === "boolean" || expr === null || expr === undefined) return expr;
-  const text = String(expr).trim();
-  if (!text) return "";
-  return runAst(parseExpr(text), ctx, 0);
+  return evalExprDepth(expr, ctx, 0);
 }
 
 /**
  * Interpolate `{expr}` placeholders inside a template string (e.g. `"{pool}d6"` or `"{row.name} check"`).
- * Supports `{path|signed}` and `{path|default}` shorthands as well as arbitrary expressions.
+ * Supports `{path|signed}` and `{path|default}` shorthands as well as arbitrary expressions (preserving `||`).
  * @param {string} template
  * @param {Record<string, any>} ctx
  */
 export function interpolate(template, ctx) {
   return String(template ?? "").replace(/\{([^{}]+)\}/g, (_, body) => {
-    const [exprPart, fmt] = String(body).split("|");
+    const m = /^(.*)(?<!\|)\|(?!\|)([^|]*)$/.exec(String(body));
+    const exprPart = m ? m[1] : String(body);
+    const fmt = m ? m[2] : undefined;
     let value;
     try {
       value = evalExpr(exprPart, ctx);

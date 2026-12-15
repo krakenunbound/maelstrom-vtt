@@ -116,7 +116,8 @@ export function deriveInvestigator(input, game) {
   }));
   const scores = Object.fromEntries(characteristics.map((key) => [key, abilities[key].score]));
   const combat = combatAttributes(scores, whole(input.age));
-  const hp = within(input.hp?.override ?? combat.hp, 0, 999);
+  const hasVal = (v) => v !== "" && v !== null && v !== undefined;
+  const hp = within(hasVal(input.hp?.override) ? input.hp.override : combat.hp, 0, 999);
   const skills = Object.fromEntries(Object.entries(input.skills ?? {}).map(([key, row]) => {
     const base = row.base === "half:dex" ? Math.floor(scores.dex / 2) : row.base === "edu" ? scores.edu : whole(row.base);
     const score = within(base + whole(row.points), 0, 999);
@@ -133,11 +134,11 @@ export function deriveInvestigator(input, game) {
   return {
     ...input, ruleset: game.id, abilities, skills, attacks, dodge: skills.dodge?.score ?? Math.floor(scores.dex / 2),
     hp: { ...input.hp, total: hp, wounds: within(input.hp?.wounds, 0, hp) },
-    sanity: within(input.sanity ?? scores.pow, 0, Math.max(0, 99 - (skills.cthulhumythos?.score ?? 0))),
+    sanity: within(hasVal(input.sanity) ? input.sanity : scores.pow, 0, Math.max(0, 99 - (skills.cthulhumythos?.score ?? 0))),
     luck: within(input.luck, 0, 99),
     magic: { total: combat.magic, used: within(input.magic?.used, 0, combat.magic) },
-    initiative: { total: scores.dex }, move: input.moveOverride ?? combat.move,
-    build: input.buildOverride ?? combat.build, damageBonus: input.damageBonusOverride ?? combat.damageBonus,
+    initiative: { total: scores.dex }, move: hasVal(input.moveOverride) ? input.moveOverride : combat.move,
+    build: hasVal(input.buildOverride) ? input.buildOverride : combat.build, damageBonus: hasVal(input.damageBonusOverride) ? input.damageBonusOverride : combat.damageBonus,
     credit, cash: input.cashOverride ?? money.cash, assets: input.assetsOverride ?? money.assets,
     spending: money.spending, unspentSkillPoints: Math.max(0, whole(input.occupationPoints) + whole(input.interests)
       - Object.values(skills).reduce((spent, skill) => spent + whole(skill.points), 0)),

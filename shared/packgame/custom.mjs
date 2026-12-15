@@ -108,7 +108,8 @@ function validateExpressions(raw) {
   const checkTemplate = (/** @type {unknown} */ tpl, /** @type {string} */ where) => {
     if (typeof tpl !== "string" || !tpl.trim()) return;
     for (const match of tpl.matchAll(/\{([^{}]+)\}/g)) {
-      const exprPart = match[1].split("|")[0];
+      const m = /^(.*)(?<!\|)\|(?!\|)([^|]*)$/.exec(match[1]);
+      const exprPart = m ? m[1] : match[1];
       check(exprPart, where);
     }
   };
@@ -392,7 +393,7 @@ export function autoEditFromSheet(sheet, explicit) {
   };
   const addField = (/** @type {string} */ path, /** @type {any} */ field) => {
     if (!path || !field || field.readonly) return;
-    if (field.kind === "number" || field.number) buckets.number.add(path);
+    if (field.kind === "number" || field.number || field.kind === "stepper" || field.kind === "grip" || field.kind === "xp") buckets.number.add(path);
     else if (field.kind === "checkbox" || field.kind === "check") buckets.number.add(path);
     else if (field.kind === "textarea" && field.lines) buckets.list.add(path);
     else if (field.kind === "select") buckets.string.add(path);
@@ -410,7 +411,7 @@ export function autoEditFromSheet(sheet, explicit) {
       if (part.part === "row") walk(part.parts);
       else if (part.part === "strip") {
         for (const item of list(part.items)) {
-          if (item?.kind === "field" && item.path) addField(item.path, item.field ?? item);
+          if ((item?.kind === "field" || item?.kind === "xp") && item.path) addField(item.path, item.field ?? item);
         }
       } else if (part.part === "statBlock") {
         for (let block = part; block; block = block.inner) {
@@ -426,13 +427,13 @@ export function autoEditFromSheet(sheet, explicit) {
           if (box?.field && box.path) addField(box.path, box.field);
           if (box?.extra?.field && box.extra.path) addField(box.extra.path, box.extra.field);
           for (const f of list(box?.fields)) if (f?.path) addField(f.path, f);
-          for (const l of list(box?.lines)) if (l?.field && l.path) addField(l.path, l.field);
+          for (const l of list(box?.lines)) if (l?.path) addField(l.path, l.field ?? l);
         }
       } else if (part.part === "skills") {
         const base = String(part.path ?? "skills");
         if (part.field?.path) addField(`${base}.&.${part.field.path}`, part.field);
         if (part.extra?.path) addField(`${base}.&.${part.extra.path}`, part.extra);
-        if (part.after?.field && part.after.path) addField(`${base}.&.${part.after.path}`, part.after.field);
+        if (part.after?.path) addField(`${base}.&.${part.after.path}`, part.after.field ?? part.after);
         for (const f of list(part.fields)) if (f?.path) addField(`${base}.&.${f.path}`, f);
       } else if (part.part === "list") {
         const base = String(part.path ?? "");
@@ -443,19 +444,25 @@ export function autoEditFromSheet(sheet, explicit) {
         if (part.name?.field && part.name.path) addField(`${base}.*.${part.name.path}`, part.name.field);
         if (part.remove) buckets.remove.add(base);
       } else if (part.part === "track") {
-        if (part.used) buckets.number.add(`${part.used}.#`);
-        if (part.path) buckets.number.add(part.path);
-        if (part.each?.used) buckets.number.add(`${part.each.used}.#`);
-        if (part.each?.path) buckets.number.add(`${part.each.path}.*`);
+        if (typeof part.used === "string" && part.used) {
+          buckets.number.add(part.used);
+          buckets.number.add(`${part.used}.#`);
+        }
+        if (typeof part.path === "string" && part.path) buckets.number.add(part.path);
+        if (typeof part.each?.used === "string" && part.each.used) {
+          buckets.number.add(part.each.used);
+          buckets.number.add(`${part.each.used}.#`);
+        }
+        if (typeof part.each?.path === "string" && part.each.path) buckets.number.add(`${part.each.path}.*`);
       } else if (part.part === "rating" || part.part === "clock") {
-        if (part.path) buckets.number.add(part.path);
+        if (typeof part.path === "string" && part.path) buckets.number.add(part.path);
       } else if (part.part === "coins") {
-        if (part.path) buckets.number.add(`${part.path}.*.amount`);
+        if (typeof part.path === "string" && part.path) buckets.number.add(`${part.path}.*.amount`);
       } else if (part.part === "notes") {
         for (const f of list(part.fields)) if (f?.path) addField(f.path, f);
       } else if (part.part === "tags") {
-        if (part.path) buckets.list.add(part.path);
-        if (part.from) buckets.list.add(part.from);
+        if (typeof part.path === "string" && part.path) buckets.list.add(part.path);
+        if (typeof part.from === "string" && part.from) buckets.list.add(part.from);
       }
     }
   };
@@ -692,7 +699,7 @@ export function deriveCustom(input, lib) {
   }
 
   // Pathfinder 1E weapon proficiencies (-4 non-proficiency), ranged DEX, Weapon Finesse, Focus/Spec.
-  if (game.id === "pfrpg") pf1AdjustAttacks(data);
+  if (game.id === "packpfrpg" || game.id === "pfrpg") pf1AdjustAttacks(data);
 
   return data;
 }
@@ -893,13 +900,17 @@ export function resolveCustomRoll(plan, rolled) {
       }
     }
   } else if ((mode === "roll-over" || mode === "highest-term") && target !== undefined) {
-    const natPass = Number.isFinite(Number(rule.naturalSuccess)) && natural === Number(rule.naturalSuccess);
-    const natFail = (mode === "highest-term" && allTermOnes) || (Number.isFinite(Number(rule.naturalFail)) && natural === Number(rule.naturalFail));
+    const hasNatPass = rule.naturalSuccess !== null && rule.naturalSuccess !== undefined && rule.naturalSuccess !== "" && Number.isFinite(Number(rule.naturalSuccess));
+    const hasNatFail = rule.naturalFail !== null && rule.naturalFail !== undefined && rule.naturalFail !== "" && Number.isFinite(Number(rule.naturalFail));
+    const natPass = hasNatPass && natural === Number(rule.naturalSuccess);
+    const natFail = (mode === "highest-term" && allTermOnes) || (hasNatFail && natural === Number(rule.naturalFail));
     success = natPass || (!natFail && total >= target);
     verdict = natPass ? "CRITICAL SUCCESS" : natFail ? "CRITICAL FAILURE" : success ? "SUCCESS" : "FAILURE";
   } else if (mode === "roll-under" && target !== undefined) {
-    const natPass = Number.isFinite(Number(rule.naturalSuccess)) && natural === Number(rule.naturalSuccess);
-    const natFail = Number.isFinite(Number(rule.naturalFail)) && natural === Number(rule.naturalFail);
+    const hasNatPass = rule.naturalSuccess !== null && rule.naturalSuccess !== undefined && rule.naturalSuccess !== "" && Number.isFinite(Number(rule.naturalSuccess));
+    const hasNatFail = rule.naturalFail !== null && rule.naturalFail !== undefined && rule.naturalFail !== "" && Number.isFinite(Number(rule.naturalFail));
+    const natPass = hasNatPass && natural === Number(rule.naturalSuccess);
+    const natFail = hasNatFail && natural === Number(rule.naturalFail);
     success = natPass || (!natFail && total <= target);
     verdict = natPass ? "CRITICAL SUCCESS" : natFail ? "CRITICAL FAILURE" : success ? "SUCCESS" : "FAILURE";
   } else if (mode === "pool-count") {
@@ -1168,8 +1179,10 @@ export function buildCustomCharacter(spec, lib, rollFn) {
   if (game.coins.length && (!data.coins || !Object.keys(data.coins).length)) {
     /** @type {Record<string, any>} */
     const coins = {};
+    const gpIdx = game.coins.findIndex((c) => /^gp$/i.test(String(c.key ?? "")));
+    const goldIdx = gpIdx >= 0 ? gpIdx : 0;
     game.coins.forEach((c, idx) => {
-      coins[`id-${String(idx + 1).padStart(5, "0")}`] = { name: c.key, amount: idx === 0 && spec?.gold ? toNum(spec.gold, 0) : 0 };
+      coins[`id-${String(idx + 1).padStart(5, "0")}`] = { name: c.key, amount: idx === goldIdx && spec?.gold ? toNum(spec.gold, 0) : 0 };
     });
     data.coins = coins;
   }

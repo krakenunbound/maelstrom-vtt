@@ -294,10 +294,10 @@ export function markXp(data, track, amount = 1) {
   const xp = { playbook: 0, insight: 0, prowess: 0, resolve: 0, ...(data.xp ?? {}) };
   xp[track] = Math.max(0, num(xp[track]) + Math.round(num(amount, 1)));
   let advanced = 0;
-  while (xp[track] >= XP_TRACKS[track]) {
-    xp[track] = 0;
+  const trackSize = XP_TRACKS[track];
+  while (xp[track] >= trackSize) {
+    xp[track] -= trackSize;
     advanced += 1;
-    if (num(amount) > 0) break;
   }
   data.xp = xp;
   if (advanced) data.advances = { ...(data.advances ?? {}), [track]: num(data.advances?.[track]) + advanced };

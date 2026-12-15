@@ -76,22 +76,33 @@ function createEngine(host: HTMLDivElement, light: boolean) {
       }
     }
   };
-  const onContextRestored = () => {
-    contextLost = false;
-  };
-  renderer.domElement.addEventListener("webglcontextlost", onContextLost);
-  renderer.domElement.addEventListener("webglcontextrestored", onContextRestored);
   const scene = new THREE.Scene();
   let pmrem: THREE.PMREMGenerator | null = null;
   let lighting: THREE.WebGLRenderTarget | null = null;
   let fill: THREE.DirectionalLight | null = null;
-  if (!light) {
+  const rebuildPmrem = () => {
+    if (light) return;
+    try {
+      lighting?.dispose();
+      pmrem?.dispose();
+    } catch {
+      /* old GPU resources may already be lost */
+    }
     pmrem = new THREE.PMREMGenerator(renderer);
     const studio = studioScene();
     lighting = pmrem.fromScene(studio, 0.04);
     disposeStudio(studio);
     scene.environment = lighting.texture;
     scene.environmentIntensity = 1.2;
+  };
+  const onContextRestored = () => {
+    contextLost = false;
+    rebuildPmrem();
+  };
+  renderer.domElement.addEventListener("webglcontextlost", onContextLost);
+  renderer.domElement.addEventListener("webglcontextrestored", onContextRestored);
+  if (!light) {
+    rebuildPmrem();
     scene.add(new THREE.HemisphereLight("#f7e8cf", "#20232a", 1.5));
   } else {
     // Lightweight balanced rig without PMREM cube-map rendering or shadow pass.

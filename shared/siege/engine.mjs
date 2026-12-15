@@ -489,11 +489,15 @@ export function derive(input, game) {
   character.attributes = character.attributes ?? {};
   for (const stat of STATS) {
     const row = (character.attributes[stat] = character.attributes[stat] ?? {});
-    row.score = Number(row.score ?? 10);
+    const rawScore = row.score;
+    row.score = rawScore === "" || rawScore === null || rawScore === undefined || !Number.isFinite(Number(rawScore)) ? 10 : Number(rawScore);
     row.prime = Number(row.prime ?? 0) ? 1 : 0;
     row.bonus = abilityBonus(row.score, game);
   }
-  const scoreOf = (stat) => Number(character.attributes[stat]?.score ?? 10);
+  const scoreOf = (stat) => {
+    const rawScore = character.attributes[stat]?.score;
+    return rawScore === "" || rawScore === null || rawScore === undefined || !Number.isFinite(Number(rawScore)) ? 10 : Number(rawScore);
+  };
 
   const levels = [];
   const bths = [];

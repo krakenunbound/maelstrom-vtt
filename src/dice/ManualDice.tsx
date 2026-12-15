@@ -20,7 +20,14 @@ export function diceOf(formula: string): DieSlot[] {
     const count = Math.min(40, Math.max(1, Number(match[1]) || 1));
     const fate = /^F$/i.test(match[2]);
     const sides = fate ? 3 : match[2] === "%" ? 100 : Number(match[2]);
-    for (let i = 0; i < count; i++) out.push(fate ? { sides, fate: true } : { sides });
+    for (let i = 0; i < count; i++) {
+      if (!fate && sides === 66) {
+        // Traveller/YZE d66 is two d6 dice (tens and ones), not a 66-sided die.
+        out.push({ sides: 6 }, { sides: 6 });
+      } else {
+        out.push(fate ? { sides, fate: true } : { sides });
+      }
+    }
   }
   return out.slice(0, 40);
 }
