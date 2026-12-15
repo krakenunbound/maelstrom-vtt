@@ -33,12 +33,12 @@ export function openPopOuts(): Window[] {
   return list;
 }
 
-/** Returns the popped-out OS window the user is currently interacting with (or clicked a link in moments ago). */
+/** Returns the popped-out OS window the user clicked inside moments ago (only when positioned outside mainWindow, e.g. on another monitor). */
 export function activeCallerPopOut(): Window | null {
-  const focused = openPopOuts().find((w) => !w.closed && w.document.hasFocus());
-  if (focused) return focused;
-  if (recentPopOut && !recentPopOut.win.closed && Date.now() - recentPopOut.at < 2500) return recentPopOut.win;
-  return null;
+  if (!recentPopOut || recentPopOut.win.closed || Date.now() - recentPopOut.at >= 2500) return null;
+  const w = recentPopOut.win;
+  if (isInsideMainWindow({ sx: w.screenX, sy: w.screenY, w: w.outerWidth, h: w.outerHeight })) return null;
+  return w;
 }
 
 /** Compute screen bounds for a sibling pop-out window centered cleanly over the pop-out it was opened from. */
@@ -48,6 +48,36 @@ export function placeOverPopOut(caller: Window, width: number, height: number): 
   const sx = Math.round(caller.screenX + (caller.outerWidth - w) / 2);
   const sy = Math.round(caller.screenY + Math.max(36, (caller.outerHeight - h) / 2));
   return { sx, sy, w, h };
+}
+
+export type ScreenBox = { left: number; top: number; right: number; bottom: number };
+
+/** True when a pop-out's screen center sits over the main app window (same monitor) rather than on another monitor. */
+export function isInsideMainWindow(place: ScreenPlace): boolean {
+  const cx = place.sx + place.w / 2;
+  const cy = place.sy + place.h / 2;
+  return cx >= window.screenX && cx <= window.screenX + window.outerWidth && cy >= window.screenY && cy <= window.screenY + window.outerHeight;
+}
+
+/** Convert a docked CSS-pixel window box into OS screen DIP coordinates. */
+export function dockedScreenRect(box: { x: number; y: number; w: number; h: number }, scale: number): ScreenBox {
+  const origin = screenOffset(scale);
+  return {
+    left: origin.x + box.x * scale,
+    top: origin.y + box.y * scale,
+    right: origin.x + (box.x + box.w) * scale,
+    bottom: origin.y + (box.y + box.h) * scale,
+  };
+}
+
+/** OS screen DIP coordinates of a live popped-out child window. */
+export function popOutScreenRect(child: Window): ScreenBox {
+  return { left: child.screenX, top: child.screenY, right: child.screenX + child.outerWidth, bottom: child.screenY + child.outerHeight };
+}
+
+/** True when two screen-space rectangles overlap by more than `margin` DIPs in both axes. */
+export function boxesOverlap(a: ScreenBox, b: ScreenBox, margin = 12): boolean {
+  return Math.min(a.right, b.right) - Math.max(a.left, b.left) > margin && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > margin;
 }
 
 /** Screen-space top-left (in OS DIPs) of a window's web viewport, accounting for native titlebar/borders and Electron zoomFactor. */

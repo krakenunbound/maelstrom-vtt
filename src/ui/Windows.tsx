@@ -4,7 +4,7 @@ import type { QuickSlot } from "../session/useSession";
 import { slotDrag } from "./linkDrag";
 import { BRAND } from "../../shared/brand.mjs";
 import { Icon } from "./icons";
-import { activeCallerPopOut, markDocking, openPopOut, placeOverPopOut, PopOutResizeHandles, PopOutWindow, screenOffset, type ScreenPlace } from "./PopOut";
+import { activeCallerPopOut, boxesOverlap, dockedScreenRect, isInsideMainWindow, markDocking, openPopOut, placeOverPopOut, popOutScreenRect, PopOutResizeHandles, PopOutWindow, screenOffset, type ScreenBox, type ScreenPlace } from "./PopOut";
 import { cssRect, cssX, cssY, pageZoom } from "./pageZoom";
 import { getUiScale } from "./chatCommands";
 import { type WindowKind, type Placement, type OpenWindow, STAYS_IN, FIT_CONTENT, AT_BACK, firstPlace, readBackdrop, TITLE, remembered, remember, fitToScreen, type ResizeDir, clampResize } from "./windowPlacement";
@@ -56,6 +56,8 @@ export function useWindows(): Manager {
 
 export function WindowProvider({ children }: { children: ReactNode }) {
   const [windows, setWindows] = useState<OpenWindow[]>([]);
+  const windowsRef = useRef<OpenWindow[]>(windows);
+  windowsRef.current = windows;
   const top = useRef(10);
   const popups = useRef(new Map<string, Window>());
 
@@ -71,40 +73,118 @@ export function WindowProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // A kind last left in a window of its own opens there again, if the browser lets it.
-  const place = useCallback((key: string, title: string, placement: Placement): { popped: boolean } & Placement => {
-    if (placement.out) {
-      const existing = popups.current.get(key);
-      const child = existing && !existing.closed ? existing : openPopOut(title, placement.out);
-      if (child) {
-        popups.current.set(key, child);
-        return { ...placement, popped: true };
-      }
-    }
-    return { ...fitToScreen(placement), out: null, popped: false };
-  }, []);
-
-  const focus = useCallback((key: string) => {
-    setWindows((current) => {
-      const target = current.find((item) => item.key === key);
-      if (!target || (AT_BACK.includes(target.kind) && !target.onTop && target.z === 0)) return current;
-      const highest = current.reduce((max, item) => (item.z > max ? item.z : max), 0);
-      if (target.z >= highest) return current;
-      return current.map((item) => (item.key === key ? { ...item, z: ++top.current } : item));
+  // Convert a popped-out window's OS screen rect into docked CSS pixels inside mainWindow.
+  const screenToDocked = useCallback((place: ScreenPlace, fallback: Placement): Placement => {
+    const scale = window.kraken ? getUiScale() : pageZoom();
+    const offset = screenOffset(scale);
+    return fitToScreen({
+      ...fallback,
+      x: Math.round((place.sx - offset.x) / scale),
+      y: Math.round((place.sy - offset.y) / scale),
+      w: Math.max(320, Math.round(place.w / scale)),
+      h: Math.max(220, Math.round(place.h / scale) + TITLE),
+      out: null,
     });
   }, []);
+
+  // Dock any popped-out OS child windows sitting over `rect` on mainWindow's monitor so newly opened
+  // or clicked docked windows are NEVER trapped behind a popped-out OS window (Win32 owned windows
+  // always float above mainWindow). Pop-outs on another monitor do not overlap and stay untouched.
+  const dockOverlapping = useCallback((rect: ScreenBox, excludeKey?: string): Map<string, Placement> => {
+    const docked = new Map<string, Placement>();
+    const scale = window.kraken ? getUiScale() : pageZoom();
+    const offset = screenOffset(scale);
+    for (const item of windowsRef.current) {
+      if (!item.popped || item.key === excludeKey || item.onTop) continue;
+      const child = popups.current.get(item.key);
+      if (!child || child.closed) continue;
+      if (!boxesOverlap(popOutScreenRect(child), rect)) continue;
+      const at: Placement = fitToScreen({
+        ...item,
+        x: Math.round((child.screenX - offset.x) / scale),
+        y: Math.round((child.screenY - offset.y) / scale),
+        w: Math.max(320, Math.round(window.kraken ? child.innerWidth : child.innerWidth / scale)),
+        h: Math.max(220, Math.round((window.kraken ? child.innerHeight : child.innerHeight / scale) + TITLE)),
+        out: null,
+      });
+      markDocking(child);
+      popups.current.delete(item.key);
+      remember(item.kind, at, item.payload);
+      child.close();
+      docked.set(item.key, at);
+    }
+    return docked;
+  }, []);
+
+  const hasOverlappingPopOut = useCallback((box: { x: number; y: number; w: number; h: number }, excludeKey?: string): boolean => {
+    const scale = window.kraken ? getUiScale() : pageZoom();
+    const rect = dockedScreenRect(box, scale);
+    for (const item of windowsRef.current) {
+      if (!item.popped || item.key === excludeKey || item.onTop) continue;
+      const child = popups.current.get(item.key);
+      if (child && !child.closed && boxesOverlap(popOutScreenRect(child), rect)) return true;
+    }
+    return false;
+  }, []);
+
+  // A kind last left on ANOTHER monitor opens popped out there again. A stale `out` remembered inside
+  // mainWindow's own monitor opens docked at those exact coordinates so it never traps newly spawned
+  // mainWindow dialogs behind an OS child window.
+  const place = useCallback(
+    (key: string, title: string, placement: Placement, kind?: WindowKind, payload?: string, allowInsidePopOut = false): { popped: boolean } & Placement => {
+      if (placement.out) {
+        if (!allowInsidePopOut && isInsideMainWindow(placement.out)) {
+          const docked = screenToDocked(placement.out, placement);
+          if (kind) remember(kind, docked, payload);
+          return { ...docked, out: null, popped: false };
+        }
+        const existing = popups.current.get(key);
+        const child = existing && !existing.closed ? existing : openPopOut(title, placement.out);
+        if (child) {
+          popups.current.set(key, child);
+          return { ...placement, popped: true };
+        }
+      }
+      return { ...fitToScreen(placement), out: null, popped: false };
+    },
+    [screenToDocked],
+  );
+
+  const focus = useCallback(
+    (key: string) => {
+      const target = windowsRef.current.find((item) => item.key === key);
+      if (!target || (AT_BACK.includes(target.kind) && !target.onTop && target.z === 0)) return;
+      const scale = window.kraken ? getUiScale() : pageZoom();
+      const docked = !target.popped ? dockOverlapping(dockedScreenRect(target, scale), key) : new Map<string, Placement>();
+      setWindows((current) => {
+        const liveTarget = current.find((item) => item.key === key);
+        if (!liveTarget || (AT_BACK.includes(liveTarget.kind) && !liveTarget.onTop && liveTarget.z === 0)) return current;
+        const highest = current.reduce((max, item) => (item.z > max ? item.z : max), 0);
+        if (liveTarget.z >= highest && docked.size === 0) return current;
+        const underZ = docked.size ? ++top.current : 0;
+        const nextZ = ++top.current;
+        return current.map((item) => {
+          const d = docked.get(item.key);
+          if (d) return { ...item, ...d, popped: false, out: null, z: underZ };
+          return item.key === key ? { ...item, z: nextZ } : item;
+        });
+      });
+    },
+    [dockOverlapping],
+  );
   const zFor = (kind: WindowKind, raise = false) => (AT_BACK.includes(kind) && !raise ? 0 : ++top.current);
 
   const open = useCallback(
     (kind: WindowKind, title: string, payload?: string, raise = false) => {
       const key = payload ? `${kind}:${payload}` : kind;
-      const existing = windows.find((item) => item.key === key);
+      const existing = windowsRef.current.find((item) => item.key === key);
       const shouldRaise = raise || !AT_BACK.includes(kind);
-      // If the user clicked a link from inside a popped-out OS window (e.g. a popped-out Book),
+      // If the user clicked a link from inside a popped-out OS window (e.g. a popped-out Book on Monitor 2),
       // open the linked window as a sibling pop-out centered right on top of it so it is never
       // trapped behind the popped-out window inside mainWindow, and nothing disappears into the back.
       // Exclude the live tabletop "map" so dual-monitor DMs don't have their main battle map yanked off Monitor 1.
       const callerPop = shouldRaise && kind !== "map" && !STAYS_IN.includes(kind) ? activeCallerPopOut() : null;
+      const scale = window.kraken ? getUiScale() : pageZoom();
       if (existing?.popped) {
         const child = popups.current.get(key);
         if (child && !child.closed) {
@@ -113,7 +193,16 @@ export function WindowProvider({ children }: { children: ReactNode }) {
           return;
         }
         popups.current.delete(key);
-        setWindows((current) => current.map((item) => (item.key === key ? { ...item, title, popped: false, out: null, minimized: false, z: !shouldRaise && !item.onTop ? item.z : ++top.current } : item)));
+        const docked = shouldRaise ? dockOverlapping(dockedScreenRect(existing, scale), key) : new Map<string, Placement>();
+        const underZ = docked.size ? ++top.current : 0;
+        const nextZ = !shouldRaise && !existing.onTop ? existing.z : ++top.current;
+        setWindows((current) =>
+          current.map((item) => {
+            const d = docked.get(item.key);
+            if (d) return { ...item, ...d, popped: false, out: null, z: underZ };
+            return item.key === key ? { ...item, title, popped: false, out: null, minimized: false, z: nextZ } : item;
+          }),
+        );
         return;
       }
       if (existing) {
@@ -127,29 +216,47 @@ export function WindowProvider({ children }: { children: ReactNode }) {
             return;
           }
         }
-        setWindows((current) => current.map((item) => (item.key === key ? { ...item, title, minimized: false, z: !shouldRaise && !item.onTop ? item.z : ++top.current } : item)));
+        const docked = shouldRaise ? dockOverlapping(dockedScreenRect(existing, scale), key) : new Map<string, Placement>();
+        const underZ = docked.size ? ++top.current : 0;
+        const nextZ = !shouldRaise && !existing.onTop ? existing.z : ++top.current;
+        setWindows((current) =>
+          current.map((item) => {
+            const d = docked.get(item.key);
+            if (d) return { ...item, ...d, popped: false, out: null, z: underZ };
+            return item.key === key ? { ...item, title, minimized: false, z: nextZ } : item;
+          }),
+        );
         return;
       }
       // Opened here, not in a state update, so the browser sees the click that asked for it.
       const saved = remembered(kind, payload);
-      const offset = windows.filter((item) => item.kind === kind).length * 28;
+      const offset = windowsRef.current.filter((item) => item.kind === kind).length * 28;
       const out = saved.out
         ? { ...saved.out, sx: saved.out.sx + offset, sy: saved.out.sy + offset }
         : callerPop
           ? placeOverPopOut(callerPop, saved.w, saved.h)
           : null;
-      const placed = place(key, title, { ...saved, x: saved.x + offset, y: saved.y + offset, out });
-      setWindows((current) =>
-        current.some((item) => item.key === key)
-          ? current.map((item) => (item.key === key ? { ...item, title, minimized: false, z: !shouldRaise && !item.onTop ? item.z : ++top.current } : item))
-          : [...current, { key, kind, title, payload, z: zFor(kind, raise), ...placed }],
-      );
+      const placed = place(key, title, { ...saved, x: saved.x + offset, y: saved.y + offset, out }, kind, payload, Boolean(callerPop));
+      const docked = !placed.popped && shouldRaise ? dockOverlapping(dockedScreenRect(placed, scale), key) : new Map<string, Placement>();
+      const underZ = docked.size ? ++top.current : 0;
+      const nextZ = zFor(kind, raise);
+      setWindows((current) => {
+        const mapped = docked.size
+          ? current.map((item) => {
+              const d = docked.get(item.key);
+              return d ? { ...item, ...d, popped: false, out: null, z: underZ } : item;
+            })
+          : current;
+        return mapped.some((item) => item.key === key)
+          ? mapped.map((item) => (item.key === key ? { ...item, title, minimized: false, z: !shouldRaise && !item.onTop ? item.z : ++top.current } : item))
+          : [...mapped, { key, kind, title, payload, z: nextZ, ...placed }];
+      });
       if (placed.popped) {
         const child = popups.current.get(key);
         if (child && !child.closed) showPopOut(child);
       }
     },
-    [windows, place],
+    [place, dockOverlapping],
   );
 
   const close = useCallback((key: string) => {
@@ -161,17 +268,31 @@ export function WindowProvider({ children }: { children: ReactNode }) {
   const minimize = useCallback((key: string) => {
     setWindows((current) => current.map((item) => (item.key === key && !item.popped ? { ...item, minimized: true } : item)));
   }, []);
-  const restore = useCallback((key: string) => {
-    setWindows((current) => current.map((item) => (item.key === key ? { ...item, minimized: false, z: AT_BACK.includes(item.kind) && !item.onTop ? item.z : ++top.current } : item)));
-  }, []);
+  const restore = useCallback(
+    (key: string) => {
+      const target = windowsRef.current.find((item) => item.key === key);
+      const scale = window.kraken ? getUiScale() : pageZoom();
+      const docked = target && !target.popped && (!AT_BACK.includes(target.kind) || target.onTop) ? dockOverlapping(dockedScreenRect(target, scale), key) : new Map<string, Placement>();
+      const underZ = docked.size ? ++top.current : 0;
+      const nextZ = target && AT_BACK.includes(target.kind) && !target.onTop ? target.z : ++top.current;
+      setWindows((current) =>
+        current.map((item) => {
+          const d = docked.get(item.key);
+          if (d) return { ...item, ...d, popped: false, out: null, z: underZ };
+          return item.key === key ? { ...item, minimized: false, z: nextZ } : item;
+        }),
+      );
+    },
+    [dockOverlapping],
+  );
 
   const toggle = useCallback(
     (kind: WindowKind, title: string, payload?: string, from?: string) => {
       const key = payload ? `${kind}:${payload}` : kind;
-      const existing = windows.find((item) => item.key === key);
+      const existing = windowsRef.current.find((item) => item.key === key);
       const effZ = (item: OpenWindow) => (item.onTop ? 1000 : 100) + item.z;
       // On top: in front of every window but the one whose button this is (a click on it raised that one).
-      const highest = Math.max(0, ...windows.filter((item) => item.key !== from && !item.minimized && !item.popped).map(effZ));
+      const highest = Math.max(0, ...windowsRef.current.filter((item) => item.key !== from && !item.minimized && !item.popped).map(effZ));
       // Tucked away: its button brings it back, in front.
       if (existing?.minimized) {
         restore(key);
@@ -187,7 +308,8 @@ export function WindowProvider({ children }: { children: ReactNode }) {
         else close(key);
         return;
       }
-      if (existing && (effZ(existing) >= highest || (AT_BACK.includes(existing.kind) && !existing.onTop))) {
+      // If a popped-out window is covering this docked window on mainWindow, raise it on top instead of closing it.
+      if (existing && !hasOverlappingPopOut(existing, key) && (effZ(existing) >= highest || (AT_BACK.includes(existing.kind) && !existing.onTop))) {
         close(key);
         return;
       }
@@ -195,10 +317,26 @@ export function WindowProvider({ children }: { children: ReactNode }) {
         focus(key);
         return;
       }
-      const placed = place(key, title, remembered(kind, payload));
-      setWindows((current) => (current.some((item) => item.key === key) ? current : [...current, { key, kind, title, payload, z: zFor(kind), ...placed }]));
+      const placed = place(key, title, remembered(kind, payload), kind, payload);
+      const scale = window.kraken ? getUiScale() : pageZoom();
+      const docked = !placed.popped && !AT_BACK.includes(kind) ? dockOverlapping(dockedScreenRect(placed, scale), key) : new Map<string, Placement>();
+      const underZ = docked.size ? ++top.current : 0;
+      const nextZ = zFor(kind);
+      setWindows((current) => {
+        const mapped = docked.size
+          ? current.map((item) => {
+              const d = docked.get(item.key);
+              return d ? { ...item, ...d, popped: false, out: null, z: underZ } : item;
+            })
+          : current;
+        return mapped.some((item) => item.key === key) ? mapped : [...mapped, { key, kind, title, payload, z: nextZ, ...placed }];
+      });
+      if (placed.popped) {
+        const child = popups.current.get(key);
+        if (child && !child.closed) showPopOut(child);
+      }
     },
-    [windows, place, close, focus, restore],
+    [place, close, focus, restore, dockOverlapping, hasOverlappingPopOut],
   );
 
   const move = useCallback((key: string, placement: Partial<Placement>, keep = true) => {
@@ -456,7 +594,13 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
         child(now.key)?.moveTo(moveEvent.screenX - current.grabX, moveEvent.screenY - current.grabY);
         return;
       }
-      const outside = moveEvent.clientX <= 0 || moveEvent.clientY <= 0 || moveEvent.clientX >= window.innerWidth - 1 || moveEvent.clientY >= window.innerHeight - 1;
+      // Only auto-popout when genuinely dragged >= 24px outside mainWindow's outer screen bounds
+      // (e.g. onto a second monitor), never when merely bumping the edge of a maximized single monitor.
+      const outside =
+        moveEvent.screenX < window.screenX - 24 ||
+        moveEvent.screenX > window.screenX + window.outerWidth + 24 ||
+        moveEvent.screenY < window.screenY - 24 ||
+        moveEvent.screenY > window.screenY + window.outerHeight + 24;
       const scale = window.kraken ? getUiScale() : 1;
       if (outside && out(now.key, { sx: moveEvent.screenX - current.grabX, sy: moveEvent.screenY - current.grabY, w: Math.round(now.w * scale), h: Math.max(200, Math.round((now.h - TITLE) * scale)) })) return;
       // Keep the title bar below the menubar and wide enough inside the viewport that close/pin controls stay reachable.

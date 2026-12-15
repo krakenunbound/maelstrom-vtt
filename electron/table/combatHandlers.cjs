@@ -11,6 +11,7 @@ function createCombatHandlers(ctx) {
     records,
     prefs,
     getMap,
+    getGmMap,
     getCombat,
     getOptions,
     getStopped,
@@ -208,7 +209,7 @@ function createCombatHandlers(ctx) {
   }
 
   async function castWithTemplate(who, power, at, seat, from, slot = 0) {
-    const map = getMap();
+    const map = seat?.role === "dm" && getGmMap ? getGmMap() : getMap();
     const combat = getCombat();
     await Promise.all([map.ready, combat.ready]);
     const info = combat.spellInfo(who, power);
@@ -327,7 +328,8 @@ function createCombatHandlers(ctx) {
         return source.id;
       };
       // A creature is on the table map when its token is (no map shown: everyone counts).
-      const onTableMap = (entry) => !map.scene() || Boolean(tokenOfEntry(entry));
+      const activeMap = client.role === "dm" && getGmMap ? getGmMap() : map;
+      const onTableMap = (entry) => !activeMap.scene() || Boolean(tokenOfEntry(entry));
       const seat = seatOf(client);
       const run = async () => {
         switch (msg.action) {
@@ -336,8 +338,8 @@ function createCombatHandlers(ctx) {
               const payload = msg.entry ? { ...msg.entry, count: msg.count ?? msg.entry.count, hidden: msg.hidden ?? msg.entry.hidden } : { recordId: msg.recordId, count: msg.count, hidden: msg.hidden };
               const added = await combat.add(payload, seat);
               for (const entry of Array.isArray(added) ? added : [added]) {
-                if (entry.tokenId || !map.scene()) continue;
-                const token = map.place({ recordId: entry.recordId ?? null, name: entry.name, hidden: entry.hidden, faction: entry.faction }, seat);
+                if (entry.tokenId || !activeMap.scene()) continue;
+                const token = activeMap.place({ recordId: entry.recordId ?? null, name: entry.name, hidden: entry.hidden, faction: entry.faction }, seat);
                 combat.update(entry.id, { tokenId: token.id }, seat);
               }
             } else await combat.add(msg.entry ? { ...msg.entry, count: msg.count ?? msg.entry.count } : { recordId: msg.recordId, count: msg.count, tokenId: msg.tokenId, name: msg.name, faction: msg.faction }, seat);
@@ -358,10 +360,10 @@ function createCombatHandlers(ctx) {
             // FG's faction chip (or Party Sheet's "Place party" drag) dropped onto the map:
             // places/moves every creature of that side (or every Party Sheet member) in formation.
             if (client.role !== "dm") throw new Error("Only the GM places creatures.");
-            if (!map.scene()) throw new Error("Open a map first.");
+            if (!activeMap.scene()) throw new Error("Open a map first.");
             const isPartyDrop = msg.faction === "party";
             const faction = isPartyDrop ? "friend" : ["friend", "neutral", "foe"].includes(msg.faction) ? msg.faction : "foe";
-            const grid = Number(map.scene().grid?.size) || 100;
+            const grid = Number(activeMap.scene().grid?.size) || 100;
             if (isPartyDrop) {
               const members = (await party.partyView(agentHandle)).members;
               if (!members.length) throw new Error("The party sheet is empty: add characters to it first.");
@@ -387,14 +389,14 @@ function createCombatHandlers(ctx) {
               const index = slot ? 0 : loose++;
               const x = num(msg.x, NaN) + (slot ? Number(slot.x) * grid : (index % 3) * grid);
               const y = num(msg.y, NaN) + (slot ? Number(slot.y) * grid : (below + Math.floor(index / 3)) * grid);
-              const own = entry.tokenId ? map.tokens().find((token) => token.id === entry.tokenId) : null;
+              const own = entry.tokenId ? activeMap.tokens().find((token) => token.id === entry.tokenId) : null;
               const isCharacter = records.get(entry.recordId)?.type === "character";
-              const old = own ?? (isCharacter ? map.tokens().find((token) => token.recordId === entry.recordId) : null);
+              const old = own ?? (isCharacter ? activeMap.tokens().find((token) => token.recordId === entry.recordId) : null);
               if (old) {
                 if (!own) combat.update(entry.id, { tokenId: old.id }, seat);
-                map.move(old.id, { x, y }, seat, { snap: true });
+                activeMap.move(old.id, { x, y }, seat, { snap: true });
               } else {
-                const token = map.place({ recordId: entry.recordId, name: entry.name, x, y, hidden: entry.hidden, faction: entry.faction, allowSecond: true }, seat);
+                const token = activeMap.place({ recordId: entry.recordId, name: entry.name, x, y, hidden: entry.hidden, faction: entry.faction, allowSecond: true }, seat);
                 combat.update(entry.id, { tokenId: token.id }, seat);
               }
               placed.push(entry.name);
@@ -408,18 +410,18 @@ function createCombatHandlers(ctx) {
             if (client.role !== "dm") throw new Error("Only the GM places creatures.");
             const entry = combat.entries().find((item) => item.id === msg.id);
             if (!entry) throw new Error("No one like that is in the fight.");
-            if (!map.scene()) throw new Error("Open a map first.");
+            if (!activeMap.scene()) throw new Error("Open a map first.");
             // A character keeps its one token on the map (FG): the one already there is moved and tied, not a second made.
-            const own = entry.tokenId ? map.tokens().find((token) => token.id === entry.tokenId) : null;
+            const own = entry.tokenId ? activeMap.tokens().find((token) => token.id === entry.tokenId) : null;
             const isCharacter = records.get(entry.recordId)?.type === "character";
-            const old = own ?? (isCharacter ? map.tokens().find((token) => token.recordId === entry.recordId) : null);
+            const old = own ?? (isCharacter ? activeMap.tokens().find((token) => token.recordId === entry.recordId) : null);
             const x = num(msg.x, NaN);
             const y = num(msg.y, NaN);
             if (old) {
               if (!own) combat.update(entry.id, { tokenId: old.id }, seat);
-              return map.move(old.id, { x, y }, seat, { snap: true });
+              return activeMap.move(old.id, { x, y }, seat, { snap: true });
             }
-            const token = map.place({ recordId: entry.recordId, name: entry.name, x, y, hidden: entry.hidden, faction: entry.faction, allowSecond: true }, seat);
+            const token = activeMap.place({ recordId: entry.recordId, name: entry.name, x, y, hidden: entry.hidden, faction: entry.faction, allowSecond: true }, seat);
             return combat.update(entry.id, { tokenId: token.id }, seat);
           }
           case "init-clear":

@@ -2,6 +2,11 @@
 
 Maelstrom's releases, with their downloads, are on [GitHub Releases](https://github.com/krakenunbound/maelstrom-vtt/releases), and the full list of changes is in the [changelog](https://github.com/krakenunbound/maelstrom-vtt/blob/main/CHANGELOG.md). New builds reach the GM through the start screen's update (see [Installing and updates](installing-and-updates.md)). This page sums up the latest release and what came before it.
 
+## 1.4.1: Window Z-Order & Prep-Map Party Drop Fix
+
+- **Every spawned/clicked window opens strictly on top:** Fixed stale same-monitor pop-out OS windows (from accidental edge-bump drag pop-outs) trapping newly opened docked windows like Character Wizard, Party Sheet, and Combat Tracker behind them. Stale same-monitor pop-outs now reopen docked in-place; opening, toggling, restoring, or clicking any docked window auto-docks any overlapping same-monitor pop-out right behind it (leaving Monitor 2 pop-outs untouched); and drag-to-popout now requires dragging ≥24px past `mainWindow`'s outer screen edge.
+- **Place party / Combat Tracker drops on Book prep maps:** Fixed `Place party on map`, Combat Tracker faction/token drops, and GM spell templates returning `"Open a map first."` when a battle map opened from a Book was in private prep view (`gmMap()`).
+
 ## 1.4.0: Road to 100/100 — Architecture, Ruleset Independence, FG Book & Image Polish, Resilience & Disaster Recovery
 
 - **Image & Reference Book Polish:** Clean titlebars and collapsible `.image-strip` tool rows on prep images and maps (`Put on table`, `Share`, `Full screen`, `∨` tools, and Lock/Unlock editing); automatic aspect-preserving resize fit; Fantasy Grounds Reference Manual book layout with unified header bar, breadcrumbs, top index search, and collapsible chapters; unclipped draggable top-left window link anchors across every window with full Chat log drop support; sibling pop-out OS windows for links opened from popped-out Books so nothing ever gets trapped behind a Book or disappears into the background.

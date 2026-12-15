@@ -258,12 +258,91 @@ try {
   const hasAttached = await gm.evaluate(() => Boolean(document.querySelector('.chat-attached')));
   assert(droppedInChat && hasAttached, "dragging window link anchor onto chat log attaches the live link in Chat");
 
+  // 8. Regression test: Popped-out Book sitting over mainWindow + spawning Character Wizard from Characters sidebar.
+  // Character Wizard MUST open strictly ON TOP of the Book (auto-docking the overlapping same-monitor pop-out behind it),
+  // and clicking Book / Character Wizard must toggle cleanly without hiding anything.
+  await gm.click('.window[data-window="book"] [data-action="window-popout"]');
+  await settle(500);
+  // Book is now popped out as an OS child window over mainWindow (no docked .window[data-window="book"] in mainWindow).
+  const poppedOut = await gm.evaluate(() => !document.querySelector('.window[data-window="book"]'));
+  assert(poppedOut, "book popped out into OS window over mainWindow");
+  // Open Characters -> New character (Character Wizard) inside mainWindow.
+  await gm.click('.sidebar [data-launch="characters"]');
+  await gm.waitForSelector('.window[data-window="charselect"]');
+  await settle(250);
+  await gm.click('.window[data-window="charselect"] [data-action="new-character"], .window[data-window="charselect"] button:has-text("New character")');
+  await gm.waitForSelector('.window[data-window="characters"]');
+  await settle(500);
+
+  const wizOverBook = await gm.evaluate(() => {
+    const wiz = document.querySelector('.window[data-window="characters"]');
+    const book = document.querySelector('.window[data-window="book"]');
+    if (!wiz || !book) return { hasWiz: Boolean(wiz), hasBook: Boolean(book), wizZ: 0, bookZ: 0, overlapHitsWiz: false };
+    const wizZ = Number(getComputedStyle(wiz).zIndex);
+    const bookZ = Number(getComputedStyle(book).zIndex);
+    const wr = wiz.getBoundingClientRect();
+    const br = book.getBoundingClientRect();
+    const ox = Math.max(wr.left, br.left) + Math.min(wr.right, br.right);
+    const oy = Math.max(wr.top, br.top) + Math.min(wr.bottom, br.bottom);
+    const hit = document.elementFromPoint(ox / 2, oy / 2);
+    return {
+      hasWiz: true,
+      hasBook: true,
+      wizZ,
+      bookZ,
+      overlapHitsWiz: Boolean(hit?.closest('.window[data-window="characters"]')),
+    };
+  });
+  assert(wizOverBook.hasWiz && wizOverBook.hasBook, `overlapping popped-out book docked cleanly behind wizard without disappearing: ${JSON.stringify(wizOverBook)}`);
+  assert(wizOverBook.wizZ > wizOverBook.bookZ, `Character Wizard opened ON TOP of book (wiz z=${wizOverBook.wizZ}, book z=${wizOverBook.bookZ})`);
+  assert(wizOverBook.overlapHitsWiz, `hit-test in overlap region hits Character Wizard, not Book: ${JSON.stringify(wizOverBook)}`);
+  if (shotDir) await gm.screenshot({ path: path.join(shotDir, "04-wizard-over-book.png") });
+  await gm.click('.window[data-window="characters"] button[aria-label^="Close"]');
+  await gm.click('.window[data-window="charselect"] button[aria-label^="Close"]');
+  await settle(200);
+
+  // 9. Regression test: Dragging "Place party on map" from Party Sheet onto an open imageprep map (no live table map yet!)
+  // MUST place every party member token onto that prep map with ZERO "Open a map first." error.
+  const phb = books.find((b) => /Descending Darkness Player's Handbook/i.test(b.title || b.name || ""));
+  if (phb && !phb.active) await tool("kraken_books", { action: "activate", book: phb.id });
+  const built = await tool("kraken_build_character", { spec: { name: "Kaelen Vance", species: "Human", class: "Fighter", level: 1 } });
+  const charId = built.id ?? built.record?.id ?? built.character?.id;
+  assert(charId, "created test character for party drop");
+  await tool("kraken_party_edit", { members: [charId], name: "Test Party" });
+  await gm.click('.sidebar [data-launch="party"]');
+  await gm.waitForSelector('.window[data-window="party"] [data-action="drag-party-members"]');
+  await settle(300);
+
+  const partyDropOk = await gm.evaluate(() => {
+    const chip = document.querySelector('.window[data-window="party"] [data-action="drag-party-members"]');
+    const vp = document.querySelector('.window[data-window="imageprep"] .viewport');
+    if (!chip || !vp) return false;
+    const r = vp.getBoundingClientRect();
+    const dt = new DataTransfer();
+    chip.dispatchEvent(new DragEvent("dragstart", { bubbles: true, cancelable: true, dataTransfer: dt }));
+    vp.dispatchEvent(new DragEvent("dragover", { bubbles: true, cancelable: true, dataTransfer: dt, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
+    vp.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: dt, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
+    return true;
+  });
+  assert(partyDropOk, "dispatched Place party on map drop onto open imageprep map");
+  await settle(600);
+  const prepDropState = await gm.evaluate(() => {
+    const toasts = [...document.querySelectorAll('[role="alert"], .toast, .notice')].map((el) => el.textContent?.trim() || "").filter(Boolean);
+    const tokens = document.querySelectorAll('.window[data-window="imageprep"] .token, .window[data-window="imageprep"] [data-token]').length;
+    return { toasts, tokens };
+  });
+  assert(!prepDropState.toasts.some((t) => /open a map first/i.test(t)), `no "Open a map first." error when dropping party on prep map: ${JSON.stringify(prepDropState)}`);
+  assert(prepDropState.tokens >= 1, `party token placed directly onto open prep map: ${JSON.stringify(prepDropState)}`);
+  if (shotDir) await gm.screenshot({ path: path.join(shotDir, "05-party-dropped-on-prep-map.png") });
+
   assert.equal(pageErrors.length, 0, `zero page errors: ${pageErrors.join("; ")}`);
   console.log("ok window & book UX gate:");
   console.log(`  book FG layout verified (${chosenBook.name}); collapsible chapters & top search passed`);
   console.log(`  image link opened ON TOP of book (z ${zAfterOpen.iZ} > ${zAfterOpen.bZ}), click-to-top toggled cleanly both ways`);
   console.log(`  image auto-fit passed: initial ${initialFit.vpW}x${initialFit.vpH} @ ${Math.round(initialFit.scale * 100)}% -> resized ${smallerFit.vpW}x${smallerFit.vpH} @ ${Math.round(smallerFit.scale * 100)}% (centered, zero clipping)`);
   console.log(`  top-left link anchors verified strictly inside frame on ${anchorReport.length} windows & live drag-drop into Chat log passed`);
+  console.log(`  popped-out book over mainWindow auto-docked behind newly spawned Character Wizard (wiz z=${wizOverBook.wizZ} > book z=${wizOverBook.bookZ})`);
+  console.log(`  Place party on map dropped onto open imageprep map placed ${prepDropState.tokens} token(s) with zero errors`);
 } finally {
   await close();
 }
