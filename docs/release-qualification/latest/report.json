@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-15T18:35:23.548Z",
+  "generatedAt": "2026-12-15T21:38:41.826Z",
   "mode": "desktop",
   "verdict": "QUALIFIED",
   "env": {
-    "version": "1.4.1",
+    "version": "1.4.2",
     "electronVersion": "45.2.1",
     "nodeVersion": "v25.2.1",
-    "gitCommit": "093c24c9",
+    "gitCommit": "a6e8dad7",
     "gitBranch": "main",
     "gitDirty": true,
     "platform": "win32 10.0.26300 (x64)",
@@ -17,22 +17,22 @@
   },
   "bundle": {
     "present": true,
-    "totalJsBytes": 4060929,
-    "totalJsGzipBytes": 1367897,
-    "totalCssBytes": 604622,
+    "totalJsBytes": 4076107,
+    "totalJsGzipBytes": 1372387,
+    "totalCssBytes": 607687,
     "largestJs": {
-      "name": "tabletop-CUTG57C7.js",
-      "bytes": 1139408,
-      "gzipBytes": 342957
+      "name": "tabletop-D7LjiZCO.js",
+      "bytes": 1140993,
+      "gzipBytes": 343265
     },
     "chunks": 60
   },
-  "logsFolder": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC",
+  "logsFolder": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB",
   "totals": {
-    "passed": 114,
+    "passed": 115,
     "failed": 0,
-    "total": 114,
-    "durationMs": 404288
+    "total": 115,
+    "durationMs": 367598
   },
   "uncategorized": [],
   "categories": [
@@ -44,279 +44,279 @@
       "passed": 39,
       "failed": 0,
       "total": 39,
-      "durationMs": 99071,
+      "durationMs": 96173,
       "checks": [
         {
           "name": "attack",
           "ok": true,
-          "ms": 295,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\attack.log",
+          "ms": 309,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\attack.log",
           "error": ""
         },
         {
           "name": "bookkeeping",
           "ok": true,
-          "ms": 2012,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\bookkeeping.log",
+          "ms": 2063,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\bookkeeping.log",
           "error": ""
         },
         {
           "name": "cards",
           "ok": true,
-          "ms": 880,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\cards.log",
+          "ms": 932,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\cards.log",
           "error": ""
         },
         {
           "name": "cast-text",
           "ok": true,
-          "ms": 249,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\cast-text.log",
+          "ms": 282,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\cast-text.log",
           "error": ""
         },
         {
           "name": "chat",
           "ok": true,
-          "ms": 4668,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\chat.log",
+          "ms": 4823,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\chat.log",
           "error": ""
         },
         {
           "name": "combat-delay",
           "ok": true,
-          "ms": 183,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\combat-delay.log",
+          "ms": 225,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\combat-delay.log",
           "error": ""
         },
         {
           "name": "combat-display",
           "ok": true,
-          "ms": 203,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\combat-display.log",
+          "ms": 235,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\combat-display.log",
           "error": ""
         },
         {
           "name": "combat-fixes",
           "ok": true,
-          "ms": 463,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\combat-fixes.log",
+          "ms": 476,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\combat-fixes.log",
           "error": ""
         },
         {
           "name": "combat",
           "ok": true,
-          "ms": 301,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\combat.log",
+          "ms": 333,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\combat.log",
           "error": ""
         },
         {
           "name": "effects",
           "ok": true,
-          "ms": 1251,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\effects.log",
+          "ms": 1270,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\effects.log",
           "error": ""
         },
         {
           "name": "game-options",
           "ok": true,
-          "ms": 1052,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\game-options.log",
+          "ms": 1073,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\game-options.log",
           "error": ""
         },
         {
           "name": "hidden-combat",
           "ok": true,
-          "ms": 231,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\hidden-combat.log",
+          "ms": 270,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\hidden-combat.log",
           "error": ""
         },
         {
           "name": "krits",
           "ok": true,
-          "ms": 227,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\krits.log",
+          "ms": 263,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\krits.log",
           "error": ""
         },
         {
           "name": "map-play",
           "ok": true,
-          "ms": 2204,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\map-play.log",
+          "ms": 2222,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\map-play.log",
           "error": ""
         },
         {
           "name": "modifiers",
           "ok": true,
-          "ms": 4972,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\modifiers.log",
+          "ms": 5019,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\modifiers.log",
           "error": ""
         },
         {
           "name": "offscene-effects",
           "ok": true,
-          "ms": 1248,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\offscene-effects.log",
+          "ms": 1278,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\offscene-effects.log",
           "error": ""
         },
         {
           "name": "party",
           "ok": true,
-          "ms": 714,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\party.log",
+          "ms": 704,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\party.log",
           "error": ""
         },
         {
           "name": "play-updates",
           "ok": true,
-          "ms": 161,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\play-updates.log",
+          "ms": 68,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\play-updates.log",
           "error": ""
         },
         {
           "name": "spell-parse",
           "ok": true,
-          "ms": 91,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\spell-parse.log",
+          "ms": 220,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\spell-parse.log",
           "error": ""
         },
         {
           "name": "spell-uses",
           "ok": true,
-          "ms": 45,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\spell-uses.log",
+          "ms": 43,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\spell-uses.log",
           "error": ""
         },
         {
           "name": "spells",
           "ok": true,
-          "ms": 1305,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\spells.log",
+          "ms": 1302,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\spells.log",
           "error": ""
         },
         {
           "name": "starships",
           "ok": true,
-          "ms": 371,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\starships.log",
+          "ms": 258,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\starships.log",
           "error": ""
         },
         {
           "name": "targeting",
           "ok": true,
-          "ms": 318,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\targeting.log",
+          "ms": 331,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\targeting.log",
           "error": ""
         },
         {
           "name": "templates",
           "ok": true,
-          "ms": 480,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\templates.log",
+          "ms": 438,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\templates.log",
           "error": ""
         },
         {
           "name": "turn-timer",
           "ok": true,
-          "ms": 17861,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\turn-timer.log",
+          "ms": 17867,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\turn-timer.log",
           "error": ""
         },
         {
           "name": "map",
           "ok": true,
-          "ms": 819,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\map.log",
+          "ms": 783,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\map.log",
           "error": ""
         },
         {
           "name": "dice",
           "ok": true,
-          "ms": 4352,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\dice.log",
+          "ms": 4441,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\dice.log",
           "error": ""
         },
         {
           "name": "first-run",
           "ok": true,
-          "ms": 160,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\first-run.log",
+          "ms": 117,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\first-run.log",
           "error": ""
         },
         {
           "name": "dice-chat-fg",
           "ok": true,
-          "ms": 4816,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\dice-chat-fg.log",
+          "ms": 4747,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\dice-chat-fg.log",
           "error": ""
         },
         {
           "name": "books",
           "ok": true,
-          "ms": 3678,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\books.log",
+          "ms": 3613,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\books.log",
           "error": ""
         },
         {
           "name": "book-search",
           "ok": true,
-          "ms": 575,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\book-search.log",
+          "ms": 509,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\book-search.log",
           "error": ""
         },
         {
           "name": "character-owner",
           "ok": true,
-          "ms": 511,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\character-owner.log",
+          "ms": 524,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\character-owner.log",
           "error": ""
         },
         {
           "name": "sound",
           "ok": true,
-          "ms": 17429,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\sound.log",
+          "ms": 17348,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\sound.log",
           "error": ""
         },
         {
           "name": "table-audio",
           "ok": true,
-          "ms": 121,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\table-audio.log",
+          "ms": 40,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\table-audio.log",
           "error": ""
         },
         {
           "name": "feature-parity",
           "ok": true,
-          "ms": 860,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\feature-parity.log",
+          "ms": 835,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\feature-parity.log",
           "error": ""
         },
         {
           "name": "dice-rails",
           "ok": true,
-          "ms": 1015,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\dice-rails.log",
+          "ms": 768,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\dice-rails.log",
           "error": ""
         },
         {
           "name": "studio-editor-polish-ui",
           "ok": true,
-          "ms": 9129,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\studio-editor-polish-ui.log",
+          "ms": 8071,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\studio-editor-polish-ui.log",
           "error": ""
         },
         {
           "name": "window-book-ux-ui",
           "ok": true,
-          "ms": 9119,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\window-book-ux-ui.log",
+          "ms": 8387,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\window-book-ux-ui.log",
           "error": ""
         },
         {
           "name": "feature-parity-ui",
           "ok": true,
-          "ms": 4702,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\feature-parity-ui.log",
+          "ms": 3686,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\feature-parity-ui.log",
           "error": ""
         }
       ]
@@ -329,27 +329,27 @@
       "passed": 3,
       "failed": 0,
       "total": 3,
-      "durationMs": 39977,
+      "durationMs": 35063,
       "checks": [
         {
           "name": "build",
           "ok": true,
-          "ms": 16178,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\build.log",
+          "ms": 14649,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\build.log",
           "error": ""
         },
         {
           "name": "performance-scale",
           "ok": true,
-          "ms": 5852,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\performance-scale.log",
+          "ms": 5605,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\performance-scale.log",
           "error": ""
         },
         {
           "name": "performance-ui",
           "ok": true,
-          "ms": 17947,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\performance-ui.log",
+          "ms": 14809,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\performance-ui.log",
           "error": ""
         }
       ]
@@ -362,48 +362,48 @@
       "passed": 6,
       "failed": 0,
       "total": 6,
-      "durationMs": 14232,
+      "durationMs": 11031,
       "checks": [
         {
           "name": "media-memory",
           "ok": true,
-          "ms": 321,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\media-memory.log",
+          "ms": 161,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\media-memory.log",
           "error": ""
         },
         {
           "name": "map-memory",
           "ok": true,
-          "ms": 168,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\map-memory.log",
+          "ms": 160,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\map-memory.log",
           "error": ""
         },
         {
           "name": "undo-memory",
           "ok": true,
-          "ms": 739,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\undo-memory.log",
+          "ms": 521,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\undo-memory.log",
           "error": ""
         },
         {
           "name": "table-memory",
           "ok": true,
-          "ms": 624,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\table-memory.log",
+          "ms": 589,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\table-memory.log",
           "error": ""
         },
         {
           "name": "dice-memory",
           "ok": true,
-          "ms": 2847,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\dice-memory.log",
+          "ms": 2647,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\dice-memory.log",
           "error": ""
         },
         {
           "name": "memory-ui",
           "ok": true,
-          "ms": 9533,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\memory-ui.log",
+          "ms": 6953,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\memory-ui.log",
           "error": ""
         }
       ]
@@ -416,76 +416,76 @@
       "passed": 10,
       "failed": 0,
       "total": 10,
-      "durationMs": 78651,
+      "durationMs": 68735,
       "checks": [
         {
           "name": "startup-ui",
           "ok": true,
-          "ms": 10356,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\startup-ui.log",
+          "ms": 10001,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\startup-ui.log",
           "error": ""
         },
         {
           "name": "studio-tools",
           "ok": true,
-          "ms": 14920,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\studio-tools.log",
+          "ms": 12488,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\studio-tools.log",
           "error": ""
         },
         {
           "name": "studio-editor-polish-ui",
           "ok": true,
-          "ms": 9129,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\studio-editor-polish-ui.log",
+          "ms": 8071,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\studio-editor-polish-ui.log",
           "error": ""
         },
         {
           "name": "migrate-ui",
           "ok": true,
-          "ms": 3294,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\migrate-ui.log",
+          "ms": 2994,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\migrate-ui.log",
           "error": ""
         },
         {
           "name": "book-desktop",
           "ok": true,
-          "ms": 13269,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\book-desktop.log",
+          "ms": 12689,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\book-desktop.log",
           "error": ""
         },
         {
           "name": "desktop-layout",
           "ok": true,
-          "ms": 3239,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\desktop-layout.log",
+          "ms": 2459,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\desktop-layout.log",
           "error": ""
         },
         {
           "name": "visual-polish-ui",
           "ok": true,
-          "ms": 8015,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\visual-polish-ui.log",
+          "ms": 6244,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\visual-polish-ui.log",
           "error": ""
         },
         {
           "name": "window-book-ux-ui",
           "ok": true,
-          "ms": 9119,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\window-book-ux-ui.log",
+          "ms": 8387,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\window-book-ux-ui.log",
           "error": ""
         },
         {
           "name": "feature-parity-ui",
           "ok": true,
-          "ms": 4702,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\feature-parity-ui.log",
+          "ms": 3686,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\feature-parity-ui.log",
           "error": ""
         },
         {
           "name": "disaster-recovery-ui",
           "ok": true,
-          "ms": 2608,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\disaster-recovery-ui.log",
+          "ms": 1716,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\disaster-recovery-ui.log",
           "error": ""
         }
       ]
@@ -498,76 +498,76 @@
       "passed": 10,
       "failed": 0,
       "total": 10,
-      "durationMs": 36480,
+      "durationMs": 32759,
       "checks": [
         {
           "name": "item-rejoin",
           "ok": true,
-          "ms": 86,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\item-rejoin.log",
+          "ms": 67,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\item-rejoin.log",
           "error": ""
         },
         {
           "name": "ready-check",
           "ok": true,
-          "ms": 2494,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\ready-check.log",
+          "ms": 2535,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\ready-check.log",
           "error": ""
         },
         {
           "name": "session",
           "ok": true,
-          "ms": 886,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\session.log",
+          "ms": 877,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\session.log",
           "error": ""
         },
         {
           "name": "session-requests",
           "ok": true,
-          "ms": 86,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\session-requests.log",
+          "ms": 78,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\session-requests.log",
           "error": ""
         },
         {
           "name": "map-stream",
           "ok": true,
-          "ms": 63,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\map-stream.log",
+          "ms": 55,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\map-stream.log",
           "error": ""
         },
         {
           "name": "map-wire",
           "ok": true,
-          "ms": 696,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\map-wire.log",
+          "ms": 718,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\map-wire.log",
           "error": ""
         },
         {
           "name": "session-tools",
           "ok": true,
-          "ms": 2528,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\session-tools.log",
+          "ms": 2515,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\session-tools.log",
           "error": ""
         },
         {
           "name": "resilience",
           "ok": true,
-          "ms": 4793,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\resilience.log",
+          "ms": 4652,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\resilience.log",
           "error": ""
         },
         {
           "name": "resilience-ui",
           "ok": true,
-          "ms": 8546,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\resilience-ui.log",
+          "ms": 7340,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\resilience-ui.log",
           "error": ""
         },
         {
           "name": "item-rejoin-ui",
           "ok": true,
-          "ms": 16302,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\item-rejoin-ui.log",
+          "ms": 13922,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\item-rejoin-ui.log",
           "error": ""
         }
       ]
@@ -577,121 +577,128 @@
       "title": "Campaign Compatibility",
       "description": "Campaign files, hooks, assets, character sheets, wizards, saving schedules, and cross-session state.",
       "status": "PASS",
-      "passed": 16,
+      "passed": 17,
       "failed": 0,
-      "total": 16,
-      "durationMs": 85738,
+      "total": 17,
+      "durationMs": 74332,
       "checks": [
         {
           "name": "campaign-files",
           "ok": true,
-          "ms": 3611,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\campaign-files.log",
+          "ms": 3219,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\campaign-files.log",
           "error": ""
         },
         {
           "name": "saving",
           "ok": true,
-          "ms": 1049,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\saving.log",
+          "ms": 914,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\saving.log",
           "error": ""
         },
         {
           "name": "campaign-hooks",
           "ok": true,
-          "ms": 352,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\campaign-hooks.log",
+          "ms": 273,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\campaign-hooks.log",
           "error": ""
         },
         {
           "name": "campaign-assets",
           "ok": true,
-          "ms": 649,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\campaign-assets.log",
+          "ms": 608,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\campaign-assets.log",
           "error": ""
         },
         {
           "name": "studio-save",
           "ok": true,
-          "ms": 254,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\studio-save.log",
+          "ms": 367,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\studio-save.log",
           "error": ""
         },
         {
           "name": "5e-sheet",
           "ok": true,
-          "ms": 8047,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\5e-sheet.log",
+          "ms": 7930,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\5e-sheet.log",
           "error": ""
         },
         {
           "name": "5e-sheet-details",
           "ok": true,
-          "ms": 4935,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\5e-sheet-details.log",
+          "ms": 4775,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\5e-sheet-details.log",
           "error": ""
         },
         {
           "name": "migration-converters",
           "ok": true,
-          "ms": 158,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\migration-converters.log",
+          "ms": 139,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\migration-converters.log",
           "error": ""
         },
         {
           "name": "campaign-migration",
           "ok": true,
-          "ms": 197,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\campaign-migration.log",
+          "ms": 171,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\campaign-migration.log",
           "error": ""
         },
         {
           "name": "migration-tools",
           "ok": true,
-          "ms": 182,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\migration-tools.log",
+          "ms": 161,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\migration-tools.log",
           "error": ""
         },
         {
           "name": "migration-torture",
           "ok": true,
-          "ms": 303,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\migration-torture.log",
+          "ms": 214,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\migration-torture.log",
+          "error": ""
+        },
+        {
+          "name": "stage5b",
+          "ok": true,
+          "ms": 735,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\stage5b.log",
           "error": ""
         },
         {
           "name": "migrate-ui",
           "ok": true,
-          "ms": 3294,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\migrate-ui.log",
+          "ms": 2994,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\migrate-ui.log",
           "error": ""
         },
         {
           "name": "character",
           "ok": true,
-          "ms": 10363,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\character.log",
+          "ms": 8310,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\character.log",
           "error": ""
         },
         {
           "name": "wizard",
           "ok": true,
-          "ms": 41297,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\wizard.log",
+          "ms": 35276,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\wizard.log",
           "error": ""
         },
         {
           "name": "wizard-pages",
           "ok": true,
-          "ms": 7920,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\wizard-pages.log",
+          "ms": 5799,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\wizard-pages.log",
           "error": ""
         },
         {
           "name": "saving-ui",
           "ok": true,
-          "ms": 3127,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\saving-ui.log",
+          "ms": 2447,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\saving-ui.log",
           "error": ""
         }
       ]
@@ -701,191 +708,198 @@
       "title": "Ruleset Compatibility",
       "description": "All built-in rulesets, external pack-games, universal ruleset isolation, and combat/damage scales.",
       "status": "PASS",
-      "passed": 26,
+      "passed": 27,
       "failed": 0,
-      "total": 26,
-      "durationMs": 69164,
+      "total": 27,
+      "durationMs": 65968,
       "checks": [
         {
           "name": "adnd2e",
           "ok": true,
-          "ms": 319,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\adnd2e.log",
+          "ms": 323,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\adnd2e.log",
           "error": ""
         },
         {
           "name": "astra",
           "ok": true,
-          "ms": 143,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\astra.log",
+          "ms": 184,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\astra.log",
           "error": ""
         },
         {
           "name": "bfrpg-spells",
           "ok": true,
-          "ms": 474,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\bfrpg-spells.log",
+          "ms": 489,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\bfrpg-spells.log",
           "error": ""
         },
         {
           "name": "bfrpg",
           "ok": true,
-          "ms": 489,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\bfrpg.log",
+          "ms": 487,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\bfrpg.log",
           "error": ""
         },
         {
           "name": "cairn",
           "ok": true,
-          "ms": 562,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\cairn.log",
+          "ms": 661,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\cairn.log",
           "error": ""
         },
         {
           "name": "dnd35",
           "ok": true,
-          "ms": 291,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\dnd35.log",
+          "ms": 275,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\dnd35.log",
           "error": ""
         },
         {
           "name": "dnd5e-apply",
           "ok": true,
-          "ms": 453,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\dnd5e-apply.log",
+          "ms": 488,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\dnd5e-apply.log",
           "error": ""
         },
         {
           "name": "dnd5e",
           "ok": true,
-          "ms": 344,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\dnd5e.log",
+          "ms": 404,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\dnd5e.log",
           "error": ""
         },
         {
           "name": "fate",
           "ok": true,
-          "ms": 388,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\fate.log",
+          "ms": 412,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\fate.log",
           "error": ""
         },
         {
           "name": "forged",
           "ok": true,
-          "ms": 305,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\forged.log",
+          "ms": 359,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\forged.log",
           "error": ""
         },
         {
           "name": "ironsworn",
           "ok": true,
-          "ms": 814,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\ironsworn.log",
+          "ms": 863,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\ironsworn.log",
           "error": ""
         },
         {
           "name": "manifests",
           "ok": true,
-          "ms": 417,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\manifests.log",
+          "ms": 427,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\manifests.log",
           "error": ""
         },
         {
           "name": "mgt2",
           "ok": true,
-          "ms": 322,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\mgt2.log",
+          "ms": 248,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\mgt2.log",
           "error": ""
         },
         {
           "name": "pack-game",
           "ok": true,
-          "ms": 788,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\pack-game.log",
+          "ms": 860,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\pack-game.log",
           "error": ""
         },
         {
           "name": "srd5e",
           "ok": true,
-          "ms": 646,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\srd5e.log",
+          "ms": 606,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\srd5e.log",
           "error": ""
         },
         {
           "name": "universal-ruleset",
           "ok": true,
-          "ms": 891,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\universal-ruleset.log",
+          "ms": 820,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\universal-ruleset.log",
           "error": ""
         },
         {
           "name": "ruleset-independence",
           "ok": true,
-          "ms": 1002,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\ruleset-independence.log",
+          "ms": 930,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\ruleset-independence.log",
           "error": ""
         },
         {
           "name": "combat-rulesets",
           "ok": true,
-          "ms": 124,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\combat-rulesets.log",
+          "ms": 121,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\combat-rulesets.log",
           "error": ""
         },
         {
           "name": "damage-scales",
           "ok": true,
-          "ms": 549,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\damage-scales.log",
+          "ms": 589,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\damage-scales.log",
           "error": ""
         },
         {
           "name": "worldbuilding",
           "ok": true,
-          "ms": 606,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\worldbuilding.log",
+          "ms": 514,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\worldbuilding.log",
           "error": ""
         },
         {
           "name": "pack-play",
           "ok": true,
-          "ms": 516,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\pack-play.log",
+          "ms": 320,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\pack-play.log",
           "error": ""
         },
         {
           "name": "pack-gates",
           "ok": true,
-          "ms": 790,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\pack-gates.log",
+          "ms": 670,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\pack-gates.log",
           "error": ""
         },
         {
           "name": "migration-converters",
           "ok": true,
-          "ms": 158,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\migration-converters.log",
+          "ms": 139,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\migration-converters.log",
           "error": ""
         },
         {
           "name": "migration-torture",
           "ok": true,
-          "ms": 303,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\migration-torture.log",
+          "ms": 214,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\migration-torture.log",
+          "error": ""
+        },
+        {
+          "name": "stage5b",
+          "ok": true,
+          "ms": 735,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\stage5b.log",
           "error": ""
         },
         {
           "name": "damage-scales-ui",
           "ok": true,
-          "ms": 50449,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\damage-scales-ui.log",
+          "ms": 49045,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\damage-scales-ui.log",
           "error": ""
         },
         {
           "name": "ruleset-independence-ui",
           "ok": true,
-          "ms": 7021,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\ruleset-independence-ui.log",
+          "ms": 4785,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\ruleset-independence-ui.log",
           "error": ""
         }
       ]
@@ -898,48 +912,48 @@
       "passed": 6,
       "failed": 0,
       "total": 6,
-      "durationMs": 31710,
+      "durationMs": 30232,
       "checks": [
         {
           "name": "build",
           "ok": true,
-          "ms": 16178,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\build.log",
+          "ms": 14649,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\build.log",
           "error": ""
         },
         {
           "name": "upgrade",
           "ok": true,
-          "ms": 57,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\upgrade.log",
+          "ms": 61,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\upgrade.log",
           "error": ""
         },
         {
           "name": "desktop-modules",
           "ok": true,
-          "ms": 584,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\desktop-modules.log",
+          "ms": 640,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\desktop-modules.log",
           "error": ""
         },
         {
           "name": "host-architecture",
           "ok": true,
-          "ms": 3497,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\host-architecture.log",
+          "ms": 3871,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\host-architecture.log",
           "error": ""
         },
         {
           "name": "content",
           "ok": true,
-          "ms": 1038,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\content.log",
+          "ms": 1010,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\content.log",
           "error": ""
         },
         {
           "name": "startup-ui",
           "ok": true,
-          "ms": 10356,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\startup-ui.log",
+          "ms": 10001,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\startup-ui.log",
           "error": ""
         }
       ]
@@ -949,65 +963,72 @@
       "title": "Data Recovery",
       "description": "Atomic saves, journal replay, SHA-256 backup verification, corrupt-backup refusal, ENOSPC, and Health Check.",
       "status": "PASS",
-      "passed": 8,
+      "passed": 9,
       "failed": 0,
-      "total": 8,
-      "durationMs": 11697,
+      "total": 9,
+      "durationMs": 9932,
       "checks": [
         {
           "name": "campaign-files",
           "ok": true,
-          "ms": 3611,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\campaign-files.log",
+          "ms": 3219,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\campaign-files.log",
           "error": ""
         },
         {
           "name": "upgrade",
           "ok": true,
-          "ms": 57,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\upgrade.log",
+          "ms": 61,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\upgrade.log",
           "error": ""
         },
         {
           "name": "saving",
           "ok": true,
-          "ms": 1049,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\saving.log",
+          "ms": 914,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\saving.log",
           "error": ""
         },
         {
           "name": "disaster-recovery",
           "ok": true,
-          "ms": 745,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\disaster-recovery.log",
+          "ms": 455,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\disaster-recovery.log",
           "error": ""
         },
         {
           "name": "campaign-migration",
           "ok": true,
-          "ms": 197,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\campaign-migration.log",
+          "ms": 171,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\campaign-migration.log",
           "error": ""
         },
         {
           "name": "migration-torture",
           "ok": true,
-          "ms": 303,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\migration-torture.log",
+          "ms": 214,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\migration-torture.log",
+          "error": ""
+        },
+        {
+          "name": "stage5b",
+          "ok": true,
+          "ms": 735,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\stage5b.log",
           "error": ""
         },
         {
           "name": "disaster-recovery-ui",
           "ok": true,
-          "ms": 2608,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\disaster-recovery-ui.log",
+          "ms": 1716,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\disaster-recovery-ui.log",
           "error": ""
         },
         {
           "name": "saving-ui",
           "ok": true,
-          "ms": 3127,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\saving-ui.log",
+          "ms": 2447,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\saving-ui.log",
           "error": ""
         }
       ]
@@ -1020,48 +1041,48 @@
       "passed": 6,
       "failed": 0,
       "total": 6,
-      "durationMs": 1941,
+      "durationMs": 1887,
       "checks": [
         {
           "name": "coverage",
           "ok": true,
-          "ms": 86,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\coverage.log",
+          "ms": 101,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\coverage.log",
           "error": ""
         },
         {
           "name": "studio-grid",
           "ok": true,
-          "ms": 220,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\studio-grid.log",
+          "ms": 217,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\studio-grid.log",
           "error": ""
         },
         {
           "name": "studio-server",
           "ok": true,
-          "ms": 1318,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\studio-server.log",
+          "ms": 1320,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\studio-server.log",
           "error": ""
         },
         {
           "name": "studio-web",
           "ok": true,
-          "ms": 65,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\studio-web.log",
+          "ms": 44,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\studio-web.log",
           "error": ""
         },
         {
           "name": "release-qualification",
           "ok": true,
-          "ms": 70,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\release-qualification.log",
+          "ms": 44,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\release-qualification.log",
           "error": ""
         },
         {
           "name": "migration-tools",
           "ok": true,
-          "ms": 182,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\migration-tools.log",
+          "ms": 161,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\migration-tools.log",
           "error": ""
         }
       ]
@@ -1072,71 +1093,71 @@
     {
       "name": "damage-scales-ui",
       "ok": true,
-      "ms": 50449,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\damage-scales-ui.log",
+      "ms": 49045,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\damage-scales-ui.log",
       "code": 0
     },
     {
       "name": "wizard",
       "ok": true,
-      "ms": 41297,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\wizard.log",
-      "code": 0
-    },
-    {
-      "name": "performance-ui",
-      "ok": true,
-      "ms": 17947,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\performance-ui.log",
+      "ms": 35276,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\wizard.log",
       "code": 0
     },
     {
       "name": "turn-timer",
       "ok": true,
-      "ms": 17861,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\turn-timer.log",
+      "ms": 17867,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\turn-timer.log",
       "code": 0
     },
     {
       "name": "sound",
       "ok": true,
-      "ms": 17429,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\sound.log",
+      "ms": 17348,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\sound.log",
       "code": 0
     },
     {
-      "name": "item-rejoin-ui",
+      "name": "performance-ui",
       "ok": true,
-      "ms": 16302,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\item-rejoin-ui.log",
+      "ms": 14809,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\performance-ui.log",
       "code": 0
     },
     {
       "name": "build",
       "ok": true,
-      "ms": 16178,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\build.log",
+      "ms": 14649,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\build.log",
       "code": 0
     },
     {
-      "name": "studio-tools",
+      "name": "item-rejoin-ui",
       "ok": true,
-      "ms": 14920,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\studio-tools.log",
+      "ms": 13922,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\item-rejoin-ui.log",
       "code": 0
     },
     {
       "name": "book-desktop",
       "ok": true,
-      "ms": 13269,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\book-desktop.log",
+      "ms": 12689,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\book-desktop.log",
       "code": 0
     },
     {
-      "name": "character",
+      "name": "studio-tools",
       "ok": true,
-      "ms": 10363,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\character.log",
+      "ms": 12488,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\studio-tools.log",
+      "code": 0
+    },
+    {
+      "name": "startup-ui",
+      "ok": true,
+      "ms": 10001,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\startup-ui.log",
       "code": 0
     }
   ],
@@ -1144,811 +1165,818 @@
     {
       "name": "build",
       "ok": true,
-      "ms": 16178,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\build.log",
+      "ms": 14649,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\build.log",
       "code": 0
     },
     {
       "name": "adnd2e",
       "ok": true,
-      "ms": 319,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\adnd2e.log",
+      "ms": 323,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\adnd2e.log",
       "code": 0
     },
     {
       "name": "astra",
       "ok": true,
-      "ms": 143,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\astra.log",
+      "ms": 184,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\astra.log",
       "code": 0
     },
     {
       "name": "attack",
       "ok": true,
-      "ms": 295,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\attack.log",
+      "ms": 309,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\attack.log",
       "code": 0
     },
     {
       "name": "bfrpg-spells",
       "ok": true,
-      "ms": 474,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\bfrpg-spells.log",
+      "ms": 489,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\bfrpg-spells.log",
       "code": 0
     },
     {
       "name": "bfrpg",
       "ok": true,
-      "ms": 489,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\bfrpg.log",
+      "ms": 487,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\bfrpg.log",
       "code": 0
     },
     {
       "name": "bookkeeping",
       "ok": true,
-      "ms": 2012,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\bookkeeping.log",
+      "ms": 2063,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\bookkeeping.log",
       "code": 0
     },
     {
       "name": "cairn",
       "ok": true,
-      "ms": 562,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\cairn.log",
+      "ms": 661,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\cairn.log",
       "code": 0
     },
     {
       "name": "campaign-files",
       "ok": true,
-      "ms": 3611,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\campaign-files.log",
+      "ms": 3219,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\campaign-files.log",
       "code": 0
     },
     {
       "name": "upgrade",
       "ok": true,
-      "ms": 57,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\upgrade.log",
+      "ms": 61,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\upgrade.log",
       "code": 0
     },
     {
       "name": "cards",
       "ok": true,
-      "ms": 880,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\cards.log",
+      "ms": 932,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\cards.log",
       "code": 0
     },
     {
       "name": "cast-text",
       "ok": true,
-      "ms": 249,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\cast-text.log",
+      "ms": 282,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\cast-text.log",
       "code": 0
     },
     {
       "name": "chat",
       "ok": true,
-      "ms": 4668,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\chat.log",
+      "ms": 4823,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\chat.log",
       "code": 0
     },
     {
       "name": "combat-delay",
       "ok": true,
-      "ms": 183,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\combat-delay.log",
+      "ms": 225,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\combat-delay.log",
       "code": 0
     },
     {
       "name": "combat-display",
       "ok": true,
-      "ms": 203,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\combat-display.log",
+      "ms": 235,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\combat-display.log",
       "code": 0
     },
     {
       "name": "combat-fixes",
       "ok": true,
-      "ms": 463,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\combat-fixes.log",
+      "ms": 476,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\combat-fixes.log",
       "code": 0
     },
     {
       "name": "combat",
       "ok": true,
-      "ms": 301,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\combat.log",
+      "ms": 333,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\combat.log",
       "code": 0
     },
     {
       "name": "coverage",
       "ok": true,
-      "ms": 86,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\coverage.log",
+      "ms": 101,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\coverage.log",
       "code": 0
     },
     {
       "name": "desktop-modules",
       "ok": true,
-      "ms": 584,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\desktop-modules.log",
+      "ms": 640,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\desktop-modules.log",
       "code": 0
     },
     {
       "name": "host-architecture",
       "ok": true,
-      "ms": 3497,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\host-architecture.log",
+      "ms": 3871,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\host-architecture.log",
       "code": 0
     },
     {
       "name": "dnd35",
       "ok": true,
-      "ms": 291,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\dnd35.log",
+      "ms": 275,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\dnd35.log",
       "code": 0
     },
     {
       "name": "dnd5e-apply",
       "ok": true,
-      "ms": 453,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\dnd5e-apply.log",
+      "ms": 488,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\dnd5e-apply.log",
       "code": 0
     },
     {
       "name": "dnd5e",
       "ok": true,
-      "ms": 344,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\dnd5e.log",
+      "ms": 404,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\dnd5e.log",
       "code": 0
     },
     {
       "name": "effects",
       "ok": true,
-      "ms": 1251,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\effects.log",
+      "ms": 1270,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\effects.log",
       "code": 0
     },
     {
       "name": "fate",
       "ok": true,
-      "ms": 388,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\fate.log",
+      "ms": 412,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\fate.log",
       "code": 0
     },
     {
       "name": "forged",
       "ok": true,
-      "ms": 305,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\forged.log",
+      "ms": 359,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\forged.log",
       "code": 0
     },
     {
       "name": "game-options",
       "ok": true,
-      "ms": 1052,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\game-options.log",
+      "ms": 1073,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\game-options.log",
       "code": 0
     },
     {
       "name": "hidden-combat",
       "ok": true,
-      "ms": 231,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\hidden-combat.log",
+      "ms": 270,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\hidden-combat.log",
       "code": 0
     },
     {
       "name": "ironsworn",
       "ok": true,
-      "ms": 814,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\ironsworn.log",
+      "ms": 863,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\ironsworn.log",
       "code": 0
     },
     {
       "name": "item-rejoin",
       "ok": true,
-      "ms": 86,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\item-rejoin.log",
+      "ms": 67,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\item-rejoin.log",
       "code": 0
     },
     {
       "name": "krits",
       "ok": true,
-      "ms": 227,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\krits.log",
+      "ms": 263,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\krits.log",
       "code": 0
     },
     {
       "name": "manifests",
       "ok": true,
-      "ms": 417,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\manifests.log",
+      "ms": 427,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\manifests.log",
       "code": 0
     },
     {
       "name": "map-play",
       "ok": true,
-      "ms": 2204,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\map-play.log",
+      "ms": 2222,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\map-play.log",
       "code": 0
     },
     {
       "name": "mgt2",
       "ok": true,
-      "ms": 322,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\mgt2.log",
+      "ms": 248,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\mgt2.log",
       "code": 0
     },
     {
       "name": "modifiers",
       "ok": true,
-      "ms": 4972,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\modifiers.log",
+      "ms": 5019,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\modifiers.log",
       "code": 0
     },
     {
       "name": "offscene-effects",
       "ok": true,
-      "ms": 1248,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\offscene-effects.log",
+      "ms": 1278,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\offscene-effects.log",
       "code": 0
     },
     {
       "name": "pack-game",
       "ok": true,
-      "ms": 788,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\pack-game.log",
+      "ms": 860,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\pack-game.log",
       "code": 0
     },
     {
       "name": "party",
       "ok": true,
-      "ms": 714,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\party.log",
+      "ms": 704,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\party.log",
       "code": 0
     },
     {
       "name": "play-updates",
       "ok": true,
-      "ms": 161,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\play-updates.log",
+      "ms": 68,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\play-updates.log",
       "code": 0
     },
     {
       "name": "ready-check",
       "ok": true,
-      "ms": 2494,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\ready-check.log",
+      "ms": 2535,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\ready-check.log",
       "code": 0
     },
     {
       "name": "saving",
       "ok": true,
-      "ms": 1049,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\saving.log",
+      "ms": 914,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\saving.log",
       "code": 0
     },
     {
       "name": "session",
       "ok": true,
-      "ms": 886,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\session.log",
+      "ms": 877,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\session.log",
       "code": 0
     },
     {
       "name": "session-requests",
       "ok": true,
-      "ms": 86,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\session-requests.log",
+      "ms": 78,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\session-requests.log",
       "code": 0
     },
     {
       "name": "spell-parse",
       "ok": true,
-      "ms": 91,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\spell-parse.log",
+      "ms": 220,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\spell-parse.log",
       "code": 0
     },
     {
       "name": "spell-uses",
       "ok": true,
-      "ms": 45,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\spell-uses.log",
+      "ms": 43,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\spell-uses.log",
       "code": 0
     },
     {
       "name": "spells",
       "ok": true,
-      "ms": 1305,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\spells.log",
+      "ms": 1302,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\spells.log",
       "code": 0
     },
     {
       "name": "srd5e",
       "ok": true,
-      "ms": 646,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\srd5e.log",
+      "ms": 606,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\srd5e.log",
       "code": 0
     },
     {
       "name": "starships",
       "ok": true,
-      "ms": 371,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\starships.log",
+      "ms": 258,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\starships.log",
       "code": 0
     },
     {
       "name": "targeting",
       "ok": true,
-      "ms": 318,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\targeting.log",
+      "ms": 331,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\targeting.log",
       "code": 0
     },
     {
       "name": "templates",
       "ok": true,
-      "ms": 480,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\templates.log",
+      "ms": 438,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\templates.log",
       "code": 0
     },
     {
       "name": "turn-timer",
       "ok": true,
-      "ms": 17861,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\turn-timer.log",
+      "ms": 17867,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\turn-timer.log",
       "code": 0
     },
     {
       "name": "universal-ruleset",
       "ok": true,
-      "ms": 891,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\universal-ruleset.log",
+      "ms": 820,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\universal-ruleset.log",
       "code": 0
     },
     {
       "name": "ruleset-independence",
       "ok": true,
-      "ms": 1002,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\ruleset-independence.log",
+      "ms": 930,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\ruleset-independence.log",
       "code": 0
     },
     {
       "name": "combat-rulesets",
       "ok": true,
-      "ms": 124,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\combat-rulesets.log",
+      "ms": 121,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\combat-rulesets.log",
       "code": 0
     },
     {
       "name": "damage-scales",
       "ok": true,
-      "ms": 549,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\damage-scales.log",
+      "ms": 589,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\damage-scales.log",
       "code": 0
     },
     {
       "name": "map",
       "ok": true,
-      "ms": 819,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\map.log",
+      "ms": 783,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\map.log",
       "code": 0
     },
     {
       "name": "campaign-hooks",
       "ok": true,
-      "ms": 352,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\campaign-hooks.log",
+      "ms": 273,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\campaign-hooks.log",
       "code": 0
     },
     {
       "name": "map-stream",
       "ok": true,
-      "ms": 63,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\map-stream.log",
+      "ms": 55,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\map-stream.log",
       "code": 0
     },
     {
       "name": "map-wire",
       "ok": true,
-      "ms": 696,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\map-wire.log",
+      "ms": 718,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\map-wire.log",
       "code": 0
     },
     {
       "name": "worldbuilding",
       "ok": true,
-      "ms": 606,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\worldbuilding.log",
+      "ms": 514,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\worldbuilding.log",
       "code": 0
     },
     {
       "name": "dice",
       "ok": true,
-      "ms": 4352,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\dice.log",
+      "ms": 4441,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\dice.log",
       "code": 0
     },
     {
       "name": "first-run",
       "ok": true,
-      "ms": 160,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\first-run.log",
+      "ms": 117,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\first-run.log",
       "code": 0
     },
     {
       "name": "campaign-assets",
       "ok": true,
-      "ms": 649,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\campaign-assets.log",
+      "ms": 608,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\campaign-assets.log",
       "code": 0
     },
     {
       "name": "studio-save",
       "ok": true,
-      "ms": 254,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\studio-save.log",
+      "ms": 367,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\studio-save.log",
       "code": 0
     },
     {
       "name": "dice-chat-fg",
       "ok": true,
-      "ms": 4816,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\dice-chat-fg.log",
+      "ms": 4747,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\dice-chat-fg.log",
       "code": 0
     },
     {
       "name": "session-tools",
       "ok": true,
-      "ms": 2528,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\session-tools.log",
+      "ms": 2515,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\session-tools.log",
       "code": 0
     },
     {
       "name": "pack-play",
       "ok": true,
-      "ms": 516,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\pack-play.log",
+      "ms": 320,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\pack-play.log",
       "code": 0
     },
     {
       "name": "books",
       "ok": true,
-      "ms": 3678,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\books.log",
+      "ms": 3613,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\books.log",
       "code": 0
     },
     {
       "name": "book-search",
       "ok": true,
-      "ms": 575,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\book-search.log",
+      "ms": 509,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\book-search.log",
       "code": 0
     },
     {
       "name": "character-owner",
       "ok": true,
-      "ms": 511,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\character-owner.log",
+      "ms": 524,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\character-owner.log",
       "code": 0
     },
     {
       "name": "sound",
       "ok": true,
-      "ms": 17429,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\sound.log",
+      "ms": 17348,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\sound.log",
       "code": 0
     },
     {
       "name": "table-audio",
       "ok": true,
-      "ms": 121,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\table-audio.log",
+      "ms": 40,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\table-audio.log",
       "code": 0
     },
     {
       "name": "pack-gates",
       "ok": true,
-      "ms": 790,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\pack-gates.log",
+      "ms": 670,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\pack-gates.log",
       "code": 0
     },
     {
       "name": "studio-grid",
       "ok": true,
-      "ms": 220,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\studio-grid.log",
+      "ms": 217,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\studio-grid.log",
       "code": 0
     },
     {
       "name": "studio-server",
       "ok": true,
-      "ms": 1318,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\studio-server.log",
+      "ms": 1320,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\studio-server.log",
       "code": 0
     },
     {
       "name": "content",
       "ok": true,
-      "ms": 1038,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\content.log",
+      "ms": 1010,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\content.log",
       "code": 0
     },
     {
       "name": "studio-web",
       "ok": true,
-      "ms": 65,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\studio-web.log",
+      "ms": 44,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\studio-web.log",
       "code": 0
     },
     {
       "name": "5e-sheet",
       "ok": true,
-      "ms": 8047,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\5e-sheet.log",
+      "ms": 7930,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\5e-sheet.log",
       "code": 0
     },
     {
       "name": "5e-sheet-details",
       "ok": true,
-      "ms": 4935,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\5e-sheet-details.log",
+      "ms": 4775,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\5e-sheet-details.log",
       "code": 0
     },
     {
       "name": "performance-scale",
       "ok": true,
-      "ms": 5852,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\performance-scale.log",
+      "ms": 5605,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\performance-scale.log",
       "code": 0
     },
     {
       "name": "feature-parity",
       "ok": true,
-      "ms": 860,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\feature-parity.log",
+      "ms": 835,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\feature-parity.log",
       "code": 0
     },
     {
       "name": "resilience",
       "ok": true,
-      "ms": 4793,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\resilience.log",
+      "ms": 4652,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\resilience.log",
       "code": 0
     },
     {
       "name": "disaster-recovery",
       "ok": true,
-      "ms": 745,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\disaster-recovery.log",
+      "ms": 455,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\disaster-recovery.log",
       "code": 0
     },
     {
       "name": "release-qualification",
       "ok": true,
-      "ms": 70,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\release-qualification.log",
+      "ms": 44,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\release-qualification.log",
       "code": 0
     },
     {
       "name": "migration-converters",
       "ok": true,
-      "ms": 158,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\migration-converters.log",
+      "ms": 139,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\migration-converters.log",
       "code": 0
     },
     {
       "name": "campaign-migration",
       "ok": true,
-      "ms": 197,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\campaign-migration.log",
+      "ms": 171,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\campaign-migration.log",
       "code": 0
     },
     {
       "name": "migration-tools",
       "ok": true,
-      "ms": 182,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\migration-tools.log",
+      "ms": 161,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\migration-tools.log",
       "code": 0
     },
     {
       "name": "migration-torture",
       "ok": true,
-      "ms": 303,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\migration-torture.log",
+      "ms": 214,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\migration-torture.log",
+      "code": 0
+    },
+    {
+      "name": "stage5b",
+      "ok": true,
+      "ms": 735,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\stage5b.log",
       "code": 0
     },
     {
       "name": "dice-rails",
       "ok": true,
-      "ms": 1015,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\dice-rails.log",
+      "ms": 768,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\dice-rails.log",
       "code": 0
     },
     {
       "name": "media-memory",
       "ok": true,
-      "ms": 321,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\media-memory.log",
+      "ms": 161,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\media-memory.log",
       "code": 0
     },
     {
       "name": "map-memory",
       "ok": true,
-      "ms": 168,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\map-memory.log",
+      "ms": 160,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\map-memory.log",
       "code": 0
     },
     {
       "name": "undo-memory",
       "ok": true,
-      "ms": 739,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\undo-memory.log",
+      "ms": 521,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\undo-memory.log",
       "code": 0
     },
     {
       "name": "table-memory",
       "ok": true,
-      "ms": 624,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\table-memory.log",
+      "ms": 589,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\table-memory.log",
       "code": 0
     },
     {
       "name": "startup-ui",
       "ok": true,
-      "ms": 10356,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\startup-ui.log",
+      "ms": 10001,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\startup-ui.log",
       "code": 0
     },
     {
       "name": "studio-tools",
       "ok": true,
-      "ms": 14920,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\studio-tools.log",
+      "ms": 12488,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\studio-tools.log",
       "code": 0
     },
     {
       "name": "studio-editor-polish-ui",
       "ok": true,
-      "ms": 9129,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\studio-editor-polish-ui.log",
+      "ms": 8071,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\studio-editor-polish-ui.log",
       "code": 0
     },
     {
       "name": "migrate-ui",
       "ok": true,
-      "ms": 3294,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\migrate-ui.log",
+      "ms": 2994,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\migrate-ui.log",
       "code": 0
     },
     {
       "name": "book-desktop",
       "ok": true,
-      "ms": 13269,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\book-desktop.log",
+      "ms": 12689,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\book-desktop.log",
       "code": 0
     },
     {
       "name": "desktop-layout",
       "ok": true,
-      "ms": 3239,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\desktop-layout.log",
+      "ms": 2459,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\desktop-layout.log",
       "code": 0
     },
     {
       "name": "visual-polish-ui",
       "ok": true,
-      "ms": 8015,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\visual-polish-ui.log",
+      "ms": 6244,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\visual-polish-ui.log",
       "code": 0
     },
     {
       "name": "window-book-ux-ui",
       "ok": true,
-      "ms": 9119,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\window-book-ux-ui.log",
+      "ms": 8387,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\window-book-ux-ui.log",
       "code": 0
     },
     {
       "name": "performance-ui",
       "ok": true,
-      "ms": 17947,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\performance-ui.log",
+      "ms": 14809,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\performance-ui.log",
       "code": 0
     },
     {
       "name": "feature-parity-ui",
       "ok": true,
-      "ms": 4702,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\feature-parity-ui.log",
+      "ms": 3686,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\feature-parity-ui.log",
       "code": 0
     },
     {
       "name": "resilience-ui",
       "ok": true,
-      "ms": 8546,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\resilience-ui.log",
+      "ms": 7340,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\resilience-ui.log",
       "code": 0
     },
     {
       "name": "disaster-recovery-ui",
       "ok": true,
-      "ms": 2608,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\disaster-recovery-ui.log",
+      "ms": 1716,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\disaster-recovery-ui.log",
       "code": 0
     },
     {
       "name": "character",
       "ok": true,
-      "ms": 10363,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\character.log",
+      "ms": 8310,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\character.log",
       "code": 0
     },
     {
       "name": "wizard",
       "ok": true,
-      "ms": 41297,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\wizard.log",
+      "ms": 35276,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\wizard.log",
       "code": 0
     },
     {
       "name": "wizard-pages",
       "ok": true,
-      "ms": 7920,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\wizard-pages.log",
+      "ms": 5799,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\wizard-pages.log",
       "code": 0
     },
     {
       "name": "saving-ui",
       "ok": true,
-      "ms": 3127,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\saving-ui.log",
+      "ms": 2447,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\saving-ui.log",
       "code": 0
     },
     {
       "name": "item-rejoin-ui",
       "ok": true,
-      "ms": 16302,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\item-rejoin-ui.log",
+      "ms": 13922,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\item-rejoin-ui.log",
       "code": 0
     },
     {
       "name": "damage-scales-ui",
       "ok": true,
-      "ms": 50449,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\damage-scales-ui.log",
+      "ms": 49045,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\damage-scales-ui.log",
       "code": 0
     },
     {
       "name": "ruleset-independence-ui",
       "ok": true,
-      "ms": 7021,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\ruleset-independence-ui.log",
+      "ms": 4785,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\ruleset-independence-ui.log",
       "code": 0
     },
     {
       "name": "dice-memory",
       "ok": true,
-      "ms": 2847,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\dice-memory.log",
+      "ms": 2647,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\dice-memory.log",
       "code": 0
     },
     {
       "name": "memory-ui",
       "ok": true,
-      "ms": 9533,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\memory-ui.log",
+      "ms": 6953,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\memory-ui.log",
       "code": 0
     }
   ],
   "comparison": {
     "hasBaseline": true,
-    "baselineCommit": "70546214",
-    "baselineAt": "2026-12-15T18:00:16.607Z",
+    "baselineCommit": "093c24c9",
+    "baselineAt": "2026-12-15T18:35:23.548Z",
     "blockers": [],
     "warnings": [],
     "notes": [
-      "Total JS gzipped delta vs baseline: +0% (1335.8 KB vs 1335.8 KB).",
-      "Total suite duration vs baseline: +4.9% (404.3s vs 385.6s)."
+      "Total JS gzipped delta vs baseline: +0.3% (1340.2 KB vs 1335.8 KB).",
+      "Total suite duration vs baseline: -9.1% (367.6s vs 404.3s)."
     ]
   }
 }

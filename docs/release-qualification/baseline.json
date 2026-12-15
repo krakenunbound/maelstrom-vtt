@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-15T18:35:23.548Z",
+  "generatedAt": "2026-12-15T21:38:41.826Z",
   "mode": "desktop",
   "verdict": "QUALIFIED",
   "env": {
-    "version": "1.4.1",
+    "version": "1.4.2",
     "electronVersion": "45.2.1",
     "nodeVersion": "v25.2.1",
-    "gitCommit": "093c24c9",
+    "gitCommit": "a6e8dad7",
     "gitBranch": "main",
     "gitDirty": true,
     "platform": "win32 10.0.26300 (x64)",
@@ -17,22 +17,22 @@
   },
   "bundle": {
     "present": true,
-    "totalJsBytes": 4060929,
-    "totalJsGzipBytes": 1367897,
-    "totalCssBytes": 604622,
+    "totalJsBytes": 4076107,
+    "totalJsGzipBytes": 1372387,
+    "totalCssBytes": 607687,
     "largestJs": {
-      "name": "tabletop-CUTG57C7.js",
-      "bytes": 1139408,
-      "gzipBytes": 342957
+      "name": "tabletop-D7LjiZCO.js",
+      "bytes": 1140993,
+      "gzipBytes": 343265
     },
     "chunks": 60
   },
-  "logsFolder": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC",
+  "logsFolder": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB",
   "totals": {
-    "passed": 114,
+    "passed": 115,
     "failed": 0,
-    "total": 114,
-    "durationMs": 404288
+    "total": 115,
+    "durationMs": 367598
   },
   "uncategorized": [],
   "failedChecks": [],
@@ -40,83 +40,83 @@
     {
       "name": "damage-scales-ui",
       "ok": true,
-      "ms": 50449,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\damage-scales-ui.log",
+      "ms": 49045,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\damage-scales-ui.log",
       "code": 0
     },
     {
       "name": "wizard",
       "ok": true,
-      "ms": 41297,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\wizard.log",
-      "code": 0
-    },
-    {
-      "name": "performance-ui",
-      "ok": true,
-      "ms": 17947,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\performance-ui.log",
+      "ms": 35276,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\wizard.log",
       "code": 0
     },
     {
       "name": "turn-timer",
       "ok": true,
-      "ms": 17861,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\turn-timer.log",
+      "ms": 17867,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\turn-timer.log",
       "code": 0
     },
     {
       "name": "sound",
       "ok": true,
-      "ms": 17429,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\sound.log",
+      "ms": 17348,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\sound.log",
       "code": 0
     },
     {
-      "name": "item-rejoin-ui",
+      "name": "performance-ui",
       "ok": true,
-      "ms": 16302,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\item-rejoin-ui.log",
+      "ms": 14809,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\performance-ui.log",
       "code": 0
     },
     {
       "name": "build",
       "ok": true,
-      "ms": 16178,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\build.log",
+      "ms": 14649,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\build.log",
       "code": 0
     },
     {
-      "name": "studio-tools",
+      "name": "item-rejoin-ui",
       "ok": true,
-      "ms": 14920,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\studio-tools.log",
+      "ms": 13922,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\item-rejoin-ui.log",
       "code": 0
     },
     {
       "name": "book-desktop",
       "ok": true,
-      "ms": 13269,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\book-desktop.log",
+      "ms": 12689,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\book-desktop.log",
       "code": 0
     },
     {
-      "name": "character",
+      "name": "studio-tools",
       "ok": true,
-      "ms": 10363,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-s7sTCC\\character.log",
+      "ms": 12488,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\studio-tools.log",
+      "code": 0
+    },
+    {
+      "name": "startup-ui",
+      "ok": true,
+      "ms": 10001,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\startup-ui.log",
       "code": 0
     }
   ],
   "comparison": {
     "hasBaseline": true,
-    "baselineCommit": "70546214",
-    "baselineAt": "2026-12-15T18:00:16.607Z",
+    "baselineCommit": "093c24c9",
+    "baselineAt": "2026-12-15T18:35:23.548Z",
     "blockers": [],
     "warnings": [],
     "notes": [
-      "Total JS gzipped delta vs baseline: +0% (1335.8 KB vs 1335.8 KB).",
-      "Total suite duration vs baseline: +4.9% (404.3s vs 385.6s)."
+      "Total JS gzipped delta vs baseline: +0.3% (1340.2 KB vs 1335.8 KB).",
+      "Total suite duration vs baseline: -9.1% (367.6s vs 404.3s)."
     ]
   },
   "categories": [
@@ -127,7 +127,7 @@
       "passed": 39,
       "failed": 0,
       "total": 39,
-      "durationMs": 99071
+      "durationMs": 96173
     },
     {
       "id": "performance",
@@ -136,7 +136,7 @@
       "passed": 3,
       "failed": 0,
       "total": 3,
-      "durationMs": 39977
+      "durationMs": 35063
     },
     {
       "id": "memory",
@@ -145,7 +145,7 @@
       "passed": 6,
       "failed": 0,
       "total": 6,
-      "durationMs": 14232
+      "durationMs": 11031
     },
     {
       "id": "visual",
@@ -154,7 +154,7 @@
       "passed": 10,
       "failed": 0,
       "total": 10,
-      "durationMs": 78651
+      "durationMs": 68735
     },
     {
       "id": "multiplayer",
@@ -163,25 +163,25 @@
       "passed": 10,
       "failed": 0,
       "total": 10,
-      "durationMs": 36480
+      "durationMs": 32759
     },
     {
       "id": "campaign",
       "title": "Campaign Compatibility",
       "status": "PASS",
-      "passed": 16,
+      "passed": 17,
       "failed": 0,
-      "total": 16,
-      "durationMs": 85738
+      "total": 17,
+      "durationMs": 74332
     },
     {
       "id": "ruleset",
       "title": "Ruleset Compatibility",
       "status": "PASS",
-      "passed": 26,
+      "passed": 27,
       "failed": 0,
-      "total": 26,
-      "durationMs": 69164
+      "total": 27,
+      "durationMs": 65968
     },
     {
       "id": "install",
@@ -190,16 +190,16 @@
       "passed": 6,
       "failed": 0,
       "total": 6,
-      "durationMs": 31710
+      "durationMs": 30232
     },
     {
       "id": "recovery",
       "title": "Data Recovery",
       "status": "PASS",
-      "passed": 8,
+      "passed": 9,
       "failed": 0,
-      "total": 8,
-      "durationMs": 11697
+      "total": 9,
+      "durationMs": 9932
     },
     {
       "id": "agent",
@@ -208,7 +208,7 @@
       "passed": 6,
       "failed": 0,
       "total": 6,
-      "durationMs": 1941
+      "durationMs": 1887
     }
   ]
 }
