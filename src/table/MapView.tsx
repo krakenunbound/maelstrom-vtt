@@ -73,7 +73,14 @@ function MapViewInner(props: MapViewProps) {
               aria-pressed={expanded}
               aria-label={expanded ? "Restore window" : "Full screen"}
               title={expanded ? "Restore window (Esc)" : "Full screen"}
-              onClick={() => setExpanded(!expanded)}
+              onClick={() => {
+                const view = viewport.current?.ownerDocument.defaultView;
+                if (view && view !== window && window.kraken?.popOutMaximize) {
+                  void window.kraken.popOutMaximize(view.name).then((maximized) => setExpanded(Boolean(maximized)));
+                  return;
+                }
+                setExpanded(!expanded);
+              }}
             >
               <Icon name="fit" size={17} />
             </button>

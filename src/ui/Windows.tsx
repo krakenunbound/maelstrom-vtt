@@ -103,7 +103,8 @@ export function WindowProvider({ children }: { children: ReactNode }) {
       // If the user clicked a link from inside a popped-out OS window (e.g. a popped-out Book),
       // open the linked window as a sibling pop-out centered right on top of it so it is never
       // trapped behind the popped-out window inside mainWindow, and nothing disappears into the back.
-      const callerPop = shouldRaise && !STAYS_IN.includes(kind) ? activeCallerPopOut() : null;
+      // Exclude the live tabletop "map" so dual-monitor DMs don't have their main battle map yanked off Monitor 1.
+      const callerPop = shouldRaise && kind !== "map" && !STAYS_IN.includes(kind) ? activeCallerPopOut() : null;
       if (existing?.popped) {
         const child = popups.current.get(key);
         if (child && !child.closed) {

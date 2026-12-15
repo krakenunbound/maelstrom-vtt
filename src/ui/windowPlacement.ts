@@ -76,7 +76,17 @@ export const FIT_CONTENT: WindowKind[] = ["players", "folders", "campaign"];
 export const AT_BACK: WindowKind[] = ["map"];
 // Where a kind opens the first time: the map fills the desktop between the menu bar and the sidebar.
 export function firstPlace(kind: WindowKind, payload?: string): Placement {
-  if (kind === "imageprep" && payload === "map") return firstPlace("map");
+  if (kind === "imageprep" && payload === "map") {
+    if (typeof document !== "undefined") {
+      const surface = cssRect(document.querySelector(".desktop-surface"));
+      if (surface && surface.width > 420 && surface.height > 320) {
+        const w = Math.min(1180, Math.round(surface.width - 48));
+        const h = Math.min(760, Math.round(surface.height - 48));
+        return { x: Math.round(surface.left + (surface.width - w) / 2), y: Math.round(surface.top + (surface.height - h) / 2), w, h };
+      }
+    }
+    return { x: 180, y: 54, w: 1120, h: 740 };
+  }
   if (kind === "imageprep" && typeof document !== "undefined") {
     const surface = cssRect(document.querySelector(".desktop-surface"));
     if (surface && surface.width > 360 && surface.height > 280) {

@@ -7,8 +7,12 @@ their Windows or Linux PC and hosts the table; players join from their browser (
 Edge, Brave or Firefox) with nothing to install, or from Maelstrom on their own Windows or Linux PC. It aims for Foundry-level presentation with Fantasy Grounds-level ease
 of use, and a built-in AI agent that can do anything the GM can.
 
-> **1.0.** Maelstrom has reached its first full release (the version is in the
-> app's title bar). Please report what you find (see
+> **1.4.0.** Maelstrom VTT 1.4.0 is out (the version is in the
+> app's title bar) — featuring modular host architecture, zero-engine-edit ruleset
+> independence, Fantasy Grounds Reference Manual book layouts, clean collapsible
+> image windows with sibling pop-out support, Theater of the Mind Stage, hardened
+> Cloud Relay reconnects, Campaign Health Check & atomic disaster recovery, and a
+> 108-gate automated Release Qualification suite. Please report what you find (see
 > [Reporting problems](#reporting-problems)). Questions, help and tables looking
 > for players: the [Maelstrom VTT Discord](https://discord.gg/8jj4v8UdXr). Videos and
 > walkthroughs: the [Maelstrom VTT YouTube channel](https://www.youtube.com/@MaelstromVTT).

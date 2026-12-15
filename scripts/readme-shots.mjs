@@ -40,6 +40,17 @@ const SCREEN = await app.evaluate(async ({ BrowserWindow, screen }) => {
 });
 console.log("screen", SCREEN);
 await page.waitForSelector("text=My Campaigns");
+// Capture at native 100% zoom and full-table map backdrop so screenshots fill the entire 2560x1440 screen edge-to-edge.
+await page.evaluate(() => {
+  try {
+    window.localStorage.setItem("kraken-ui-scale", "1");
+    window.localStorage.setItem("kraken-map-backdrop", "1");
+  } catch {
+    /* ignore */
+  }
+  window.kraken?.setUiScale?.(1);
+});
+await new Promise((resolve) => setTimeout(resolve, 600));
 const child = spawn(process.execPath, ["electron/agent/mcp-stdio.cjs"], { env, stdio: ["pipe", "pipe", "inherit"] });
 const answers = new Map();
 readline.createInterface({ input: child.stdout }).on("line", (line) => {
@@ -141,6 +152,15 @@ try {
   await seat.fill('input[name="account-password"]', "test-pass");
   await seat.click('button[type="submit"]');
   await seat.waitForSelector(".sidebar", { timeout: 20000 });
+  await seat.evaluate(() => {
+    try {
+      window.localStorage.setItem("kraken-ui-scale", "1");
+      window.localStorage.setItem("kraken-map-backdrop", "1");
+      document.documentElement.style.removeProperty("zoom");
+    } catch {
+      /* ignore */
+    }
+  });
   await seat.locator('[data-action="getting-started-close"]').click().catch(() => {});
   const brenna = await tool("kraken_build_character", { owner: "Ann", spec: { name: "Brenna Stoneward", species: "Dwarf", class: "Fighter", background: "Soldier", level: 2, alignment: "Lawful good", scores: { strength: 17, dexterity: 12, constitution: 14, intelligence: 8, wisdom: 13, charisma: 10 }, skills: ["Athletics", "Perception"], gear: [["Chain Mail", 1], ["Shield", 1], ["Warhammer", 1], ["Handaxe", 2], ["Torch", 5], ["Rations (1 day)", 5], ["Rope, Hempen (50 feet)", 1]], gold: 24, notes: "Served twenty years on the Iron Road watch. Owes Mother Hesk a favour, and means to pay it." } });
   const brennaId = brenna.id ?? brenna.record?.id ?? brenna.character?.id;
@@ -251,15 +271,31 @@ try {
   await shot(page, "cards-gm");
   await tool("kraken_windows", { action: "close", kind: "cards" });
 
-  // A book: the Bestiary's Warden, and the handbook.
+  // A book: the full Reference Manual (two-pane TOC + article) alongside the Bestiary's Warden.
   await tool("kraken_windows", { action: "open", kind: "record", record: "Warden Saranth" });
-  await tool("kraken_quickslots", { slots: [{ kind: "book", book: handbook, page: globalThis.dreadPage?.page, label: globalThis.dreadPage?.label ?? "Handbook" }, { kind: "sheet", record: brennaId, label: "Brenna" }, { kind: "sheet", record: tomasId, label: "Tomas" }, { kind: "book", book: book("Bestiary"), label: "Bestiary" }, { kind: "picture", book: adventure, file: "images/handout-hollowmere.webp", label: "Hollowmere" }, { kind: "picture", book: adventure, file: "images/handout-journal.webp", label: "Journal" }, { kind: "picture", book: adventure, file: "images/handout-warden.webp", label: "The Warden" }, { kind: "picture", book: adventure, file: "images/watchtower-yard.webp", label: "Yard" }, { kind: "picture", book: adventure, file: "images/watchtower-upper.webp", label: "Upper floor" }, { kind: "picture", book: adventure, file: "images/watchtower-crypt.webp", label: "Crypt" }] });
+  await tool("kraken_windows", { action: "open", kind: "book", record: handbook });
+  await settle(1500);
+  await page.locator('.window[data-window="book"] button:has-text("Dread")').first().click().catch(() => undefined);
   await settle(800);
-  await page.locator(`[data-quick-slot="0"]`).first().click().catch((error) => console.log("slot", error.message));
-  await settle(3000);
+  // Drag the book wider and position the NPC record cleanly beside it to maximize screen real estate.
+  const bookResize = await page.locator('.window[data-window="book"] .window-resize').first().boundingBox().catch(() => null);
+  if (bookResize) {
+    await page.mouse.move(bookResize.x + bookResize.width / 2, bookResize.y + bookResize.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(Math.min(SCREEN.width - 780, 1580), Math.min(SCREEN.height - 96, 1180), { steps: 6 });
+    await page.mouse.up();
+  }
+  const npcHead = await page.locator('.window[data-window="record"] .window-bar').first().boundingBox().catch(() => null);
+  if (npcHead) {
+    await page.mouse.move(npcHead.x + npcHead.width / 2, npcHead.y + npcHead.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(Math.min(SCREEN.width - 520, 1860), 110, { steps: 6 });
+    await page.mouse.up();
+  }
+  await settle(1500);
   await shot(page, "books");
-  await tool("kraken_windows", { action: "close", kind: "record", record: "Warden Saranth" });
-  await tool("kraken_windows", { action: "close", kind: "book", book: handbook }).catch(() => undefined);
+  await tool("kraken_windows", { action: "close", kind: "record", record: "Warden Saranth" }).catch(() => undefined);
+  await tool("kraken_windows", { action: "close", kind: "book", record: handbook }).catch(() => undefined);
   await page.keyboard.press("Escape").catch(() => undefined);
   const mapBox = async (where) => where.locator('.window[data-window="map"] .viewport').boundingBox();
   const entries = async () => (await tool("kraken_combat")).entries;
@@ -295,7 +331,7 @@ try {
     await draw("arrow", [0.36, 0.62], [0.55, 0.47]);
     await draw("cone", [0.33, 0.58], [0.47, 0.4]);
     await draw("circle", [0.62, 0.42], [0.69, 0.47], true);
-    await settle(600);
+    await new Promise((resolve) => setTimeout(resolve, 600));
     await shot(seat, "player-shapes");
     await seat.mouse.up();
     await seat.click('.window[data-window="map"] [data-tool="pan"]').catch(() => undefined);
@@ -401,7 +437,7 @@ try {
     await page.click('.window[data-window="map"] [data-action="map-editor"]');
   });
 
-  // Map Studio, Kraken's map maker (opened directly on the Crypt map, maximized so the full editor shows).
+  // Map Studio, Kraken's map maker (opened directly on the Crypt map, stretched across the full desktop).
   await scene("studio", async () => {
     const openBtn = page.locator('.window[data-window="map"] button:has-text("Open in Map Studio")').first();
     if (await openBtn.isVisible().catch(() => false)) {
@@ -410,10 +446,23 @@ try {
       await tool("kraken_windows", { action: "open", kind: "studio" });
     }
     await settle(6000);
-    await page.locator('section.window[data-window="studio"] button[aria-label*="Maximize"]').first().click().catch(() => {});
-    await settle(3000);
+    const studioHead = await page.locator('section.window[data-window="studio"] .window-bar').first().boundingBox().catch(() => null);
+    if (studioHead) {
+      await page.mouse.move(studioHead.x + 120, studioHead.y + studioHead.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(128, 56, { steps: 6 });
+      await page.mouse.up();
+    }
+    const studioResize = await page.locator('section.window[data-window="studio"] .window-resize').first().boundingBox().catch(() => null);
+    if (studioResize) {
+      await page.mouse.move(studioResize.x + studioResize.width / 2, studioResize.y + studioResize.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(SCREEN.width - 216, SCREEN.height - 54, { steps: 8 });
+      await page.mouse.up();
+    }
+    await settle(2500);
     await shot(page, "map-studio");
-    await tool("kraken_windows", { action: "close", kind: "studio" });
+    await tool("kraken_windows", { action: "close", kind: "studio" }).catch(() => undefined);
   });
 
   // The desktop with no map up: the hex grid on black, the Kraken decal, the tower.
@@ -448,7 +497,7 @@ try {
     await settle(1500);
     await page.click(`.portrait-strip [data-portrait="${pregenId}"]`, { button: "right" });
     await page.waitForSelector('.player-menu [data-menu="keep"]');
-    await settle(600);
+    await new Promise((resolve) => setTimeout(resolve, 600));
     await shot(page, "ownership-menu");
     await page.keyboard.press("Escape");
     await clearWindows(seat);

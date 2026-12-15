@@ -110,6 +110,7 @@ export function Desktop({
   sceneName = "",
   sceneBar,
   preparing = false,
+  preparingMap = false,
   emptyGM,
   onOpenAdventure,
   openMaps = async () => undefined,
@@ -125,6 +126,7 @@ export function Desktop({
   sceneName?: string;
   sceneBar: ReactNode;
   preparing?: boolean;
+  preparingMap?: boolean;
   // The map's pin (its window's anchor): the scene as a link, for a quick slot.
   mapLink?: QuickSlot | null;
   emptyGM: ReactNode;
@@ -226,7 +228,7 @@ export function Desktop({
   // window cleanly on top of any open book, independent of the table map's placement.
   const shownMap = useRef("");
   const mapKind: WindowKind = preparing ? "imageprep" : "map";
-  const mapPayload = preparing && mapLink?.kind === "scene" && mapLink.adventure.startsWith("@maps/") ? "map" : undefined;
+  const mapPayload = preparing && (preparingMap || (mapLink?.kind === "scene" && mapLink.adventure.startsWith("@maps/"))) ? "map" : undefined;
   const mapOpenKey = scene ? sceneId || sceneName || "map" : "";
   useEffect(() => {
     if (!mapOpenKey) {

@@ -1406,7 +1406,7 @@ span.ct-init { display: inline-block; }
 .sound-trigger-add form button[type="submit"] { grid-column: 2; justify-self: start; }
 .sound-pack-triggers { flex: none; max-block-size: 35%; overflow: auto; }
 .sound-pack-triggers .sound-trigger-list { overflow: visible; }
-.sound-packs { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+.window .sound-packs { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
 .sound-pack { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
 .sound-pack h4 { margin: 0; display: flex; justify-content: space-between; gap: 8px; }
 .sound-pack p { margin: 4px 0; }

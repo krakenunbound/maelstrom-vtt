@@ -2,11 +2,15 @@
 
 Maelstrom's releases, with their downloads, are on [GitHub Releases](https://github.com/krakenunbound/maelstrom-vtt/releases), and the full list of changes is in the [changelog](https://github.com/krakenunbound/maelstrom-vtt/blob/main/CHANGELOG.md). New builds reach the GM through the start screen's update (see [Installing and updates](installing-and-updates.md)). This page sums up the latest release and what came before it.
 
-## Unreleased
+## 1.4.0: Road to 100/100 — Architecture, Ruleset Independence, FG Book & Image Polish, Resilience & Disaster Recovery
 
-- **Dice.** The tray follows the game's dice order and count. Traveller starts with two d6s. See [Dice and chat](dice-and-chat.md).
-- **Characters.** Custom packs share starting values and calculations between [manual and guided creation](character-sheets-and-wizards.md). A qualifying starting score can earn a single bonus roll. Sheet checks respect the game's target.
-- **Books.** Deactivating a book or withdrawing access blocks further rolls from its open tables. See [Books and modules](records-books-and-packs.md#books-and-modules).
+- **Image & Reference Book Polish:** Clean titlebars and collapsible `.image-strip` tool rows on prep images and maps (`Put on table`, `Share`, `Full screen`, `∨` tools, and Lock/Unlock editing); automatic aspect-preserving resize fit; Fantasy Grounds Reference Manual book layout with unified header bar, breadcrumbs, top index search, and collapsible chapters; unclipped draggable top-left window link anchors across every window with full Chat log drop support; sibling pop-out OS windows for links opened from popped-out Books so nothing ever gets trapped behind a Book or disappears into the background.
+- **Architecture & Maintainability:** Decomposed `tableServer.cjs` and `mapState.cjs` into cohesive host subsystems (`electron/table/` and `electron/map/`) with automated circular-dependency and boundary checks.
+- **True Ruleset Independence:** Verified zero-engine-edit external ruleset packages (including custom sheets, formulas, dice trays, initiative, combat resolution, damage scales, conditions, currency, and sidebar actions) with full Castles & Crusades and drop-in pack coverage.
+- **Visual & Older Hardware Performance:** Verified across 1280×720 through 4K and 125%–200% Windows DPI scaling, Dark/Parchment/Modern Light WCAG contrast, 12+ player scalability, 16K tiled maps, bounded memory over extended sessions, and adaptive software/integrated-GPU rendering.
+- **Competitive Feature Parity & Multiplayer Resilience:** Theater of the Mind Stage, 1-click Blank Tactical Grid maps, interactive `Ctrl+K` Quick Search, multi-line `@selected`/`@target` macros, hardened Cloud Relay & reconnect-storm recovery, late-joiner Party Vision sync, and mobile/tablet touch polish.
+- **Data Reliability & Disaster Recovery:** Atomic fsync saves, write-ahead journal replay, SHA-256 backup verification, ENOSPC guard, and an in-app **Campaign Health Check & Repair** wizard.
+- **Permanent Release Qualification System:** Single-command `npm run qualify` (`Qualify-Release.cmd`) running all 108 automated gates with consolidated JSON, Markdown, and HTML reports.
 
 ## 1.2.0: Universal Ruleset Packs, Creator Guide & Bundled SRD 3.5
 

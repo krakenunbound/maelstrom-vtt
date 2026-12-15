@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-14T22:19:58.504Z",
+  "generatedAt": "2026-12-15T00:05:29.772Z",
   "mode": "desktop",
   "verdict": "QUALIFIED",
   "env": {
-    "version": "1.3.9",
+    "version": "1.4.0",
     "electronVersion": "45.2.1",
     "nodeVersion": "v25.2.1",
-    "gitCommit": "f2238337",
+    "gitCommit": "79aea066",
     "gitBranch": "main",
     "gitDirty": true,
     "platform": "win32 10.0.26300 (x64)",
@@ -17,22 +17,22 @@
   },
   "bundle": {
     "present": true,
-    "totalJsBytes": 4037420,
-    "totalJsGzipBytes": 1361322,
-    "totalCssBytes": 597302,
+    "totalJsBytes": 4042217,
+    "totalJsGzipBytes": 1362782,
+    "totalCssBytes": 600245,
     "largestJs": {
-      "name": "tabletop-DtsbZuF2.js",
-      "bytes": 1128880,
-      "gzipBytes": 339690
+      "name": "tabletop-Cto1SAj3.js",
+      "bytes": 1133030,
+      "gzipBytes": 340938
     },
     "chunks": 60
   },
-  "logsFolder": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-Jnnmbq",
+  "logsFolder": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D",
   "totals": {
     "passed": 108,
     "failed": 0,
     "total": 108,
-    "durationMs": 335451
+    "durationMs": 339959
   },
   "uncategorized": [],
   "failedChecks": [],
@@ -40,83 +40,83 @@
     {
       "name": "damage-scales-ui",
       "ok": true,
-      "ms": 49085,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-Jnnmbq\\damage-scales-ui.log",
+      "ms": 48672,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\damage-scales-ui.log",
       "code": 0
     },
     {
       "name": "wizard",
       "ok": true,
-      "ms": 35330,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-Jnnmbq\\wizard.log",
+      "ms": 33326,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\wizard.log",
       "code": 0
     },
     {
       "name": "turn-timer",
       "ok": true,
-      "ms": 17817,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-Jnnmbq\\turn-timer.log",
+      "ms": 17795,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\turn-timer.log",
       "code": 0
     },
     {
       "name": "sound",
       "ok": true,
-      "ms": 17144,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-Jnnmbq\\sound.log",
+      "ms": 17321,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\sound.log",
       "code": 0
     },
     {
       "name": "performance-ui",
       "ok": true,
-      "ms": 14575,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-Jnnmbq\\performance-ui.log",
+      "ms": 14914,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\performance-ui.log",
       "code": 0
     },
     {
       "name": "build",
       "ok": true,
-      "ms": 14428,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-Jnnmbq\\build.log",
+      "ms": 14854,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\build.log",
       "code": 0
     },
     {
       "name": "item-rejoin-ui",
       "ok": true,
-      "ms": 13541,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-Jnnmbq\\item-rejoin-ui.log",
+      "ms": 14276,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\item-rejoin-ui.log",
       "code": 0
     },
     {
       "name": "book-desktop",
       "ok": true,
-      "ms": 11869,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-Jnnmbq\\book-desktop.log",
+      "ms": 13613,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\book-desktop.log",
       "code": 0
     },
     {
       "name": "studio-tools",
       "ok": true,
-      "ms": 10037,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-Jnnmbq\\studio-tools.log",
+      "ms": 10445,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\studio-tools.log",
       "code": 0
     },
     {
       "name": "character",
       "ok": true,
-      "ms": 8042,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-Jnnmbq\\character.log",
+      "ms": 8150,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\character.log",
       "code": 0
     }
   ],
   "comparison": {
     "hasBaseline": true,
-    "baselineCommit": "6f647a16",
-    "baselineAt": "2026-12-14T21:31:28.061Z",
+    "baselineCommit": "f2238337",
+    "baselineAt": "2026-12-14T22:19:58.504Z",
     "blockers": [],
     "warnings": [],
     "notes": [
-      "Total JS gzipped delta vs baseline: +0.1% (1329.4 KB vs 1328.3 KB).",
-      "Total suite duration vs baseline: +1.7% (335.5s vs 329.7s)."
+      "Total JS gzipped delta vs baseline: +0.1% (1330.8 KB vs 1329.4 KB).",
+      "Total suite duration vs baseline: +1.3% (340.0s vs 335.5s)."
     ]
   },
   "categories": [
@@ -127,7 +127,7 @@
       "passed": 38,
       "failed": 0,
       "total": 38,
-      "durationMs": 81513
+      "durationMs": 82801
     },
     {
       "id": "performance",
@@ -136,7 +136,7 @@
       "passed": 3,
       "failed": 0,
       "total": 3,
-      "durationMs": 34548
+      "durationMs": 35361
     },
     {
       "id": "memory",
@@ -145,7 +145,7 @@
       "passed": 6,
       "failed": 0,
       "total": 6,
-      "durationMs": 10060
+      "durationMs": 10216
     },
     {
       "id": "visual",
@@ -154,7 +154,7 @@
       "passed": 8,
       "failed": 0,
       "total": 8,
-      "durationMs": 47326
+      "durationMs": 50325
     },
     {
       "id": "multiplayer",
@@ -163,7 +163,7 @@
       "passed": 10,
       "failed": 0,
       "total": 10,
-      "durationMs": 31787
+      "durationMs": 32892
     },
     {
       "id": "campaign",
@@ -172,7 +172,7 @@
       "passed": 11,
       "failed": 0,
       "total": 11,
-      "durationMs": 68841
+      "durationMs": 67673
     },
     {
       "id": "ruleset",
@@ -181,7 +181,7 @@
       "passed": 24,
       "failed": 0,
       "total": 24,
-      "durationMs": 63218
+      "durationMs": 62955
     },
     {
       "id": "install",
@@ -190,7 +190,7 @@
       "passed": 6,
       "failed": 0,
       "total": 6,
-      "durationMs": 26162
+      "durationMs": 26777
     },
     {
       "id": "recovery",
@@ -199,7 +199,7 @@
       "passed": 6,
       "failed": 0,
       "total": 6,
-      "durationMs": 8495
+      "durationMs": 8756
     },
     {
       "id": "agent",
@@ -208,7 +208,7 @@
       "passed": 5,
       "failed": 0,
       "total": 5,
-      "durationMs": 1248
+      "durationMs": 1296
     }
   ]
 }

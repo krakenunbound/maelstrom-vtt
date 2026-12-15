@@ -730,6 +730,14 @@ export function App() {
   const previewing = dm && Boolean(session.map.previewing);
   // Compact Rust-style image strip for private prep images & maps: clean titlebar,
   // right-aligned Share / Full screen / chevron row, collapsible tools & editor actions.
+  const isPrepMap = Boolean(
+    prep &&
+      (prep.book.startsWith("@maps/") ||
+        !prep.file ||
+        (prep.scene.walls?.length ?? 0) > 0 ||
+        (prep.scene.lights?.length ?? 0) > 0 ||
+        (prep.scene.grid?.type ?? 0) !== 0),
+  );
   const imageBook = prep?.own ? "@own" : prep?.book ?? "";
   const sharedImage = prep?.file ? session.bookShelf.images.find((s) => s.book === imageBook && s.file === prep.file) : undefined;
   const imageTools =
@@ -737,8 +745,8 @@ export function App() {
       ? {
           main: (
             <>
-              {!testing && (prep.book.startsWith("@maps/") || !prep.file) ? (
-                <button type="button" data-action="image-play" title="Put this map on the table for the players" onClick={() => void playImage().catch((caught: Error) => setError(caught.message))}>
+              {!testing && isPrepMap ? (
+                <button type="button" data-action="image-play" title="Put this battle map on the table for the players (with tokens, walls, and lighting)" onClick={() => void playImage().catch((caught: Error) => setError(caught.message))}>
                   Put on table
                 </button>
               ) : null}
@@ -763,7 +771,7 @@ export function App() {
           ),
           editor: !testing ? (
             <>
-              {!prep.book.startsWith("@maps/") && prep.file ? (
+              {!isPrepMap ? (
                 <button type="button" data-action="image-play" title="Replace the players' map with this scene" onClick={() => void playImage().catch((caught: Error) => setError(caught.message))}>
                   Put on table
                 </button>
@@ -909,6 +917,7 @@ export function App() {
           sceneName={scene?.name ?? ""}
           sceneBar={sceneBar}
           preparing={dm && Boolean(prep)}
+          preparingMap={dm && isPrepMap}
           mapLink={
             dm && prep
               ? prep.file
