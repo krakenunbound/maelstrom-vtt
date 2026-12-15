@@ -208,6 +208,7 @@ function projectScene(record, moduleName, label = moduleName, names = new Map())
     ...(raw.scene.previewVision ? { previewVision: true } : {}),
     walls: raw.scene.walls ?? [],
     lights: raw.scene.lights ?? [],
+    ...(Array.isArray(raw.scene.regions) && raw.scene.regions.length ? { regions: raw.scene.regions } : {}),
     pins: raw.pins ?? [],
     fx: raw.fx ?? [],
     tiles: (raw.tiles ?? []).map(({ bytes, ...rest }) => rest),
@@ -407,6 +408,7 @@ function imageScene(record, moduleName, sceneId, label = moduleName, names = new
       group: groupOf(layer),
       // FG's layer that ignores lights (uselights false): drawn above the darkness, never dimmed.
       ...(String(layer.uselights) === "false" ? { unlit: true } : {}),
+      bitmap: String(layer.bitmap).split("@")[0].replaceAll("\\", "/"),
       file: layer.bitmap.slice(layer.bitmap.lastIndexOf("/") + 1),
       bytes: art.bytes,
     });

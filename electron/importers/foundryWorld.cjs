@@ -255,8 +255,8 @@ function importFoundryWorld(worldFolder, { campaignFile, name = "", foundryDataD
   }
   for (const j of docs.journal ?? []) {
     const pages = [...(j.pages ?? [])].sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
-    if (pages[0]) idMap.set(`JournalEntry.${j._id}`, { id: `fw-story-${j._id}-${pages[0]._id}`, type: "encounter" });
-    for (const p of pages) idMap.set(`JournalEntry.${j._id}.JournalEntryPage.${p._id}`, { id: `fw-story-${j._id}-${p._id}`, type: "encounter" });
+    if (pages[0]) idMap.set(`JournalEntry.${j._id}`, { id: `fw-story-${j._id}-${pages[0]._id}`, type: "story" });
+    for (const p of pages) idMap.set(`JournalEntry.${j._id}.JournalEntryPage.${p._id}`, { id: `fw-story-${j._id}-${p._id}`, type: "story" });
   }
   for (const s of docs.scenes ?? []) idMap.set(`Scene.${s._id}`, { id: `fw-map-${s._id}`, type: "image" });
   for (const t of docs.tables ?? []) idMap.set(`RollTable.${t._id}`, { id: `fw-table-${t._id}`, type: "tables" });
@@ -284,7 +284,9 @@ function importFoundryWorld(worldFolder, { campaignFile, name = "", foundryDataD
     const recId = isChar ? `char-${actor._id}` : `fw-npc-${actor._id}`;
     let data;
     if (isChar) {
-      if (dnd5e) {
+      if (dnd5e && typeof foundryModule.characterSheet === "function") {
+        data = foundryModule.characterSheet(actor, media, link);
+      } else if (dnd5e) {
         const s = actor.system ?? {};
         const AB = { str: "strength", dex: "dexterity", con: "constitution", int: "intelligence", wis: "wisdom", cha: "charisma" };
         data = {
@@ -321,13 +323,24 @@ function importFoundryWorld(worldFolder, { campaignFile, name = "", foundryDataD
     const pages = [...(j.pages ?? [])].sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
     const category = folderById.get(j.folder) || j.name;
     pages.forEach((page) => {
-      const text = page.type === "text" ? foundryModule.richText(page.text?.content ?? "", link, picture) : `<p>${page.name}</p>`;
+      const blocks = [];
+      if (page.type === "image" && page.src) {
+        const imgFile = copyMapFile(page.src);
+        if (imgFile) {
+          blocks.push({ kind: "link", link: { kind: "picture", book: "@own", file: imgFile, label: page.image?.caption || page.name || j.name } });
+        }
+        if (page.image?.caption) blocks.push({ kind: "text", text: `<p>${page.image.caption}</p>` });
+      }
+      if (!blocks.length) {
+        const text = page.type === "text" ? foundryModule.richText(page.text?.content ?? "", link, picture) : `<p>${page.name}</p>`;
+        blocks.push({ kind: "text", text });
+      }
       records.push({
         id: `fw-story-${j._id}-${page._id}`,
         type: "story",
         name: pages.length > 1 ? `${j.name}: ${page.name}` : page.name || j.name,
         visibility: "gm",
-        data: { chapter: category, order: storyOrder++, blocks: [{ kind: "text", text }] },
+        data: { chapter: category, order: storyOrder++, blocks },
       });
       counts.story = (counts.story ?? 0) + 1;
     });
@@ -337,7 +350,13 @@ function importFoundryWorld(worldFolder, { campaignFile, name = "", foundryDataD
   for (const item of docs.items ?? []) {
     const type = SPELL_TYPES.has(item.type) ? "spell" : FEATURE_TYPES.has(item.type) ? "feat" : "item";
     const data = dnd5e
-      ? { name: item.name, type: item.type, description: foundryModule.richText(item.system?.description?.value ?? "", link, picture) }
+      ? (type === "spell" && foundryModule.spellData
+          ? foundryModule.spellData(item, media, link, picture)
+          : type === "feat" && foundryModule.featData
+            ? foundryModule.featData(item, media, link, picture)
+            : foundryModule.itemData
+              ? foundryModule.itemData(item, media, link, picture)
+              : { name: item.name, type: item.type, description: foundryModule.richText(item.system?.description?.value ?? "", link, picture) })
       : (convertSystemDoc(meta.system, type, item, sysHelpers) ?? { name: item.name, type: item.type, description: foundryModule.richText(item.system?.description?.value ?? "", link, picture) });
     const folderName = folderById.get(item.folder) ?? "";
     if (folderName) data.fgCategory = folderName;

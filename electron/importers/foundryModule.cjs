@@ -50,8 +50,22 @@ function moduleFolder(source) {
       fs.mkdirSync(path.dirname(target), { recursive: true });
       fs.writeFileSync(target, bytes);
     }
-    // A zip of the module's folder: the folder with module.json in it.
-    const inner = fs.existsSync(path.join(folder, "module.json")) ? folder : fs.readdirSync(folder).map((n) => path.join(folder, n)).find((p) => fs.existsSync(path.join(p, "module.json")));
+    const findManifestFile = (dir) => {
+      try {
+        const hit = fs.readdirSync(dir).find((n) => n.toLowerCase() === "module.json");
+        return hit ? path.join(dir, hit) : "";
+      } catch {
+        return "";
+      }
+    };
+    // A zip of the module's folder: the folder with module.json in it (case-insensitive).
+    const inner = findManifestFile(folder)
+      ? folder
+      : fs
+          .readdirSync(folder, { withFileTypes: true })
+          .filter((e) => e.isDirectory())
+          .map((e) => path.join(folder, e.name))
+          .find((p) => Boolean(findManifestFile(p)));
     if (!inner) throw new Error("That zip holds no Foundry module (no module.json).");
     return { folder: inner, done: () => fs.rmSync(folder, { recursive: true, force: true }) };
   } catch (err) {
@@ -238,6 +252,16 @@ function enrich(html, ctx) {
     });
 }
 
+function parseCrNumber(raw) {
+  if (typeof raw === "number") return Number.isFinite(raw) ? raw : 0;
+  const s = String(raw ?? "").trim();
+  if (!s) return 0;
+  const frac = /^(\d+)\s*\/\s*(\d+)$/.exec(s);
+  if (frac && Number(frac[2]) > 0) return Number(frac[1]) / Number(frac[2]);
+  const n = Number(s);
+  return Number.isFinite(n) ? n : 0;
+}
+
 function actorToNpc(actor, media, placeholder = () => false, link = (uuid, label) => label || "", inText = () => "") {
   const s = actor.system ?? {};
   const abilities = {};
@@ -245,7 +269,8 @@ function actorToNpc(actor, media, placeholder = () => false, link = (uuid, label
     const score = Number(s.abilities?.[key]?.value ?? 10);
     abilities[name] = { score, bonus: mod(score) };
   }
-  const prof = Math.max(2, Math.floor((Math.max(1, Number(s.details?.cr ?? 1)) - 1) / 4) + 2);
+  const crVal = parseCrNumber(s.details?.cr);
+  const prof = Math.max(2, Math.floor((Math.max(1, crVal || 1) - 1) / 4) + 2);
   const dex = abilities.dexterity.bonus;
   const ac = Number(s.attributes?.ac?.flat ?? s.attributes?.ac?.value) || 10 + dex;
   const move = s.attributes?.movement ?? {};
@@ -282,8 +307,8 @@ function actorToNpc(actor, media, placeholder = () => false, link = (uuid, label
     speed: speed || "30 ft.",
     senses: [...senseBits, `passive Perception ${passive}`].join(", "),
     languages: traitList(s.traits?.languages),
-    cr: crText(s.details?.cr),
-    xp: CR_XP[Number(s.details?.cr)] ?? 0,
+    cr: crText(crVal || s.details?.cr),
+    xp: CR_XP[crVal] ?? 0,
     size: SIZE[s.traits?.size] ?? "Medium",
     type: [s.details?.type?.value, s.details?.type?.subtype ? `(${s.details.type.subtype})` : ""].filter(Boolean).join(" "),
     alignment: s.details?.alignment ?? "",
@@ -462,7 +487,8 @@ function plainPng(width, height, colour = "#000000") {
 function readFoundryModule(source) {
   const { folder, done } = moduleFolder(source);
   try {
-    const manifest = JSON.parse(fs.readFileSync(path.join(folder, "module.json"), "utf8"));
+    const manifestName = fs.readdirSync(folder).find((n) => n.toLowerCase() === "module.json") ?? "module.json";
+    const manifest = JSON.parse(fs.readFileSync(path.join(folder, manifestName), "utf8"));
     const moduleId = manifest.id ?? manifest.name ?? path.basename(folder);
     const name = String(manifest.title ?? moduleId).replace(/\s*\|\s*The MAD Cartographer$/i, "").trim() || moduleId;
     const system = (manifest.relationships?.systems ?? [])[0]?.id ?? (manifest.packs ?? []).find((p) => p.system)?.system ?? "";
@@ -524,8 +550,19 @@ function readFoundryModule(source) {
       return out;
     };
     const docs = { scenes: [], journal: [], actors: [], items: [], tables: [], playlists: [] };
+    const seenIds = { scenes: new Set(), journal: new Set(), actors: new Set(), items: new Set(), tables: new Set(), playlists: new Set() };
     const take = (collection, doc) => {
-      if (docs[collection]) docs[collection].push(modern(doc));
+      if (!docs[collection]) return;
+      const m = modern(doc);
+      let id = String(m._id || `doc-${docs[collection].length + 1}`);
+      if (seenIds[collection].has(id)) {
+        let suffix = 2;
+        while (seenIds[collection].has(`${id}-${suffix}`)) suffix += 1;
+        id = `${id}-${suffix}`;
+      }
+      seenIds[collection].add(id);
+      m._id = id;
+      docs[collection].push(m);
     };
     for (const pack of modulePacks(folder, manifest)) {
       if (pack.skipped) {
@@ -800,12 +837,14 @@ function makeFoundryPack(source, options = {}) {
   const packs = require("../packs.cjs");
   const read = readFoundryModule(source);
   try {
+    const defaultName = read.info.displayName.replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_").slice(0, 100);
+    const baseFrom = { kind: "foundry-module", name: read.info.foundry.id, version: read.info.foundry.version, system: read.info.foundry.system, report: read.report };
     const made = packs.makePack(read.folder, {
       ...options,
       read: () => ({ info: read.info, records: read.records }),
       describe: () => ({ title: read.info.displayName, category: read.counts.journals ? "Adventures" : "Maps", hasBook: false }),
-      fileName: read.info.displayName.replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_").slice(0, 100),
-      from: { kind: "foundry-module", name: read.info.foundry.id, version: read.info.foundry.version, system: read.info.foundry.system, report: read.report },
+      fileName: options.fileName ? String(options.fileName) : defaultName,
+      from: { ...baseFrom, ...(options.from && typeof options.from === "object" ? options.from : {}) },
       extra: read.generated,
     });
     return { ...made, counts: read.counts, report: read.report };
@@ -831,4 +870,4 @@ function reportLines(report) {
   return lines;
 }
 
-module.exports = { reportLines, readFoundryModule, makeFoundryPack, richText, actorToNpc, enrich, inlineRoll, moduleFolder, SYSTEM_RULESET };
+module.exports = { reportLines, readFoundryModule, makeFoundryPack, richText, actorToNpc, characterSheet, itemData, spellData, featData, enrich, inlineRoll, moduleFolder, SYSTEM_RULESET };

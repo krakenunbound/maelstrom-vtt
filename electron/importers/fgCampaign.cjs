@@ -314,40 +314,27 @@ function normalizeFgCharacter(fields, krakenRuleset) {
 const ownSceneIdOf = (file) =>
   `own-${String(file).toLowerCase().replace(/\.[a-z0-9]+$/, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60)}`;
 
-// Read PNG/JPEG dimensions synchronously from file headers so FG centered occluders translate to exact pixels.
+// Read PNG/JPEG/WebP dimensions synchronously using fgMaps.pictureSize so FG centered occluders translate cleanly.
 function imageDimensions(filePath) {
   try {
-    const buf = fs.readFileSync(filePath);
-    // PNG: width at 16..20, height at 20..24
-    if (buf.length >= 24 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) {
-      return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
-    }
-    // JPEG: scan SOF0/SOF2 markers
-    if (buf.length >= 4 && buf[0] === 0xff && buf[1] === 0xd8) {
-      let i = 2;
-      while (i + 9 < buf.length) {
-        if (buf[i] !== 0xff) break;
-        const marker = buf[i + 1];
-        const len = buf.readUInt16BE(i + 2);
-        if (marker === 0xc0 || marker === 0xc2) {
-          return { height: buf.readUInt16BE(i + 5), width: buf.readUInt16BE(i + 7) };
-        }
-        if (len < 2) break;
-        i += 2 + len;
-      }
-    }
+    const { pictureSize } = require("./fgMaps.cjs");
+    return pictureSize(fs.readFileSync(filePath));
   } catch {
-    /* ignore */
+    return null;
   }
-  return null;
 }
 
-// Extract MVTT wall segments from an FG <image> record's layers/occluders (FG uses centered Y-up coordinates).
+// Extract MVTT wall segments from an FG <image> record's layers/occluders (FG uses centered Y-up coordinates + layer matrix offset).
 function extractFgMapWalls(imageData, dims) {
   const rawLayers = imageData?.image?.layers?.layer;
   const layers = Array.isArray(rawLayers) ? rawLayers : rawLayers ? [rawLayers] : [];
+  const baseLayer = layers.find((l) => l && l.type === "image" && l.bitmap) ?? layers.find((l) => l && l.bitmap);
+  const matrix = String(baseLayer?.matrix ?? "").split(",").map(Number);
+  const baseX = matrix.length === 16 && Number.isFinite(matrix[12]) ? matrix[12] : 0;
+  const baseY = matrix.length === 16 && Number.isFinite(matrix[13]) ? matrix[13] : 0;
   const cx = (dims?.width ?? 1000) / 2;
   const cy = (dims?.height ?? 1000) / 2;
+  const flag = (v) => v === true || String(v ?? "").toLowerCase() === "true" || String(v ?? "") === "1";
   const walls = [];
   for (const layer of layers) {
     const rawOcc = layer?.occluders?.occluder;
@@ -355,12 +342,19 @@ function extractFgMapWalls(imageData, dims) {
     for (const occ of occs) {
       const nums = String(occ?.points ?? "").split(",").map((s) => Number(s.trim())).filter(Number.isFinite);
       if (nums.length < 4) continue;
-      const isDoor = occ?.door === true || String(occ?.door ?? "").toLowerCase() === "true";
-      const isTerrain = occ?.terrain === true || String(occ?.terrain ?? "").toLowerCase() === "true";
-      const closed = occ?.closedpolygon === true || String(occ?.closedpolygon ?? "").toLowerCase() === "true";
+      const isToggle = flag(occ?.toggleable) || flag(occ?.door);
+      const isHidden = flag(occ?.hidden);
+      const isOpen = flag(occ?.open);
+      const allowVision = flag(occ?.allow_vision);
+      const allowMove = flag(occ?.allow_move);
+      const isTerrain = flag(occ?.terrain) || flag(occ?.single_sided);
+      const isWindow = isToggle && allowVision && !allowMove;
+      const isSecret = isToggle && isHidden;
+      const isDoor = isToggle && !isWindow;
+      const closed = flag(occ?.closed) || flag(occ?.closedpolygon);
       const pts = [];
       for (let i = 0; i + 1 < nums.length; i += 2) {
-        pts.push([Math.round(cx + nums[i]), Math.round(cy - nums[i + 1])]);
+        pts.push([Math.round(cx + nums[i] - baseX), Math.round(cy - (nums[i + 1] - baseY))]);
       }
       const addSeg = (a, b) => {
         if (a[0] === b[0] && a[1] === b[1]) return;
@@ -370,11 +364,12 @@ function extractFgMapWalls(imageData, dims) {
           y1: a[1],
           x2: b[0],
           y2: b[1],
-          kind: isDoor ? "door" : isTerrain ? "terrain" : "wall",
-          move: 20,
-          sight: isTerrain ? 10 : 20,
-          light: isTerrain ? 10 : 20,
-          door: isDoor ? 1 : 0,
+          kind: isSecret ? "secret" : isWindow ? "window" : isDoor ? "door" : isTerrain ? "terrain" : allowMove && !allowVision ? "ethereal" : "wall",
+          move: allowMove ? 0 : 20,
+          sight: allowVision ? 0 : isTerrain ? 10 : 20,
+          light: allowVision ? 0 : isTerrain ? 10 : 20,
+          door: isSecret ? 2 : isDoor ? 1 : 0,
+          ...(isToggle && isOpen ? { ds: 1 } : {}),
         });
       };
       for (let i = 0; i + 1 < pts.length; i++) addSeg(pts[i], pts[i + 1]);
@@ -604,8 +599,11 @@ function importFgCampaign(folder, { campaignFile, name = "", books = null, ownMa
     rewriteRefs(rec.data);
     if (rec.type === "image") {
       const rawLayers = rec.data?.image?.layers?.layer;
-      const firstLayer = Array.isArray(rawLayers) ? rawLayers[0] : rawLayers;
-      const file = typeof firstLayer?.bitmap === "string" ? firstLayer.bitmap : "";
+      const layerList = Array.isArray(rawLayers) ? rawLayers : rawLayers ? [rawLayers] : [];
+      const imageLayer =
+        layerList.find((l) => l && l.type === "image" && typeof l.bitmap === "string" && l.bitmap) ??
+        layerList.find((l) => l && typeof l.bitmap === "string" && l.bitmap);
+      const file = typeof imageLayer?.bitmap === "string" ? imageLayer.bitmap : "";
       if (file && mapsDir && fs.existsSync(path.join(mapsDir, file))) {
         rec.data.own = true;
         rec.data.file = file;

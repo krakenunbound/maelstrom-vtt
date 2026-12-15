@@ -147,9 +147,10 @@ function packHasPages(file) {
     const records = JSON.parse(Buffer.from(packs.readEntries(file, (name) => name === "records.json")["records.json"]).toString("utf8"));
     if (records.some((record) => record.type === "refpage")) return true;
     const index = records.find((record) => record.type === "refindex");
-    return Object.values(chaptersOf(index?.data)).some((chapter) =>
-      Object.values(chapter?.subchapters ?? {}).some((section) => Object.values(section?.refpages ?? {}).some((page) => page?.blocks || typeof page?.text === "string" || page?.listlink)),
-    );
+    return Object.values(chaptersOf(index?.data)).some((chapter) => {
+      const hasEntry = (pages) => Object.values(pages ?? {}).some((page) => page?.blocks || typeof page?.text === "string" || page?.listlink);
+      return hasEntry(chapter?.refpages) || Object.values(chapter?.subchapters ?? {}).some((section) => hasEntry(section?.refpages));
+    });
   } catch {
     return true;
   }
@@ -898,10 +899,11 @@ function createBookShelf({ folder, cache = "", also = [], packsFolder = "", modu
   }
   // Where a page sits in the contents: [chapter, section] or null.
   function placeOf(book, pageId) {
-    const at = /^~(\d+)\.(\d+)\.\d+$/.exec(String(pageId));
-    if (at) return [Number(at[1]), Number(at[2])];
+    const at = /^~(\d+)\.(_|\d+)\.\d+$/.exec(String(pageId));
+    if (at) return [Number(at[1]), at[2] === "_" ? -1 : Number(at[2])];
     const chapters = byOrder(chaptersOf(indexOf(book)?.data));
     for (let c = 0; c < chapters.length; c++) {
+      if (byOrder(chapters[c].refpages).some((entry) => /refmanualdata\.([^.@]+)/.exec(entry.listlink?.recordname ?? "")?.[1] === String(pageId))) return [c, -1];
       const sections = byOrder(chapters[c].subchapters);
       for (let s = 0; s < sections.length; s++)
         if (byOrder(sections[s].refpages).some((entry) => /refmanualdata\.([^.@]+)/.exec(entry.listlink?.recordname ?? "")?.[1] === String(pageId))) return [c, s];
@@ -926,19 +928,21 @@ function createBookShelf({ folder, cache = "", also = [], packsFolder = "", modu
     const entries = [];
     const covered = new Set();
     const pageText = (data) => [data.text, ...byOrder(data.blocks).flatMap((block) => [block.text, block.text2, block.caption])].filter((value) => typeof value === "string").map(plainText).join(" ");
-    byOrder(chaptersOf(indexOf(book)?.data)).forEach((chapter, c) =>
+    const pushPageEntry = (entry, c, sKey, p) => {
+      const own = /refmanualdata\.([^.@]+)/.exec(entry.listlink?.recordname ?? "")?.[1] ?? "";
+      const record = own ? book.records.get(`reference.refmanualdata.${own}@${book.info.name}`) : null;
+      const inline = entry.blocks || typeof entry.text === "string";
+      const pageId = own && (record || !inline) ? own : inline ? `~${c}.${sKey}.${p}` : "";
+      if (!pageId) return;
+      if (record) covered.add(record.data.fgPath);
+      entries.push({ kind: "page", page: pageId, type: "page", name: String(entry.name ?? record?.name ?? "").trim(), text: record ? pageText(record.data) : inline ? pageText(entry) : "" });
+    };
+    byOrder(chaptersOf(indexOf(book)?.data)).forEach((chapter, c) => {
+      byOrder(chapter.refpages).forEach((entry, p) => pushPageEntry(entry, c, "_", p));
       byOrder(chapter.subchapters).forEach((section, s) =>
-        byOrder(section.refpages).forEach((entry, p) => {
-          const own = /refmanualdata\.([^.@]+)/.exec(entry.listlink?.recordname ?? "")?.[1] ?? "";
-          const record = own ? book.records.get(`reference.refmanualdata.${own}@${book.info.name}`) : null;
-          const inline = entry.blocks || typeof entry.text === "string";
-          const pageId = own && (record || !inline) ? own : inline ? `~${c}.${s}.${p}` : "";
-          if (!pageId) return;
-          if (record) covered.add(record.data.fgPath);
-          entries.push({ kind: "page", page: pageId, type: "page", name: String(entry.name ?? record?.name ?? "").trim(), text: record ? pageText(record.data) : inline ? pageText(entry) : "" });
-        }),
-      ),
-    );
+        byOrder(section.refpages).forEach((entry, p) => pushPageEntry(entry, c, s, p)),
+      );
+    });
     for (const record of book.records.values()) {
       const fgPath = String(record.data?.fgPath ?? "");
       if (covered.has(fgPath) || record.type === "refindex" || /reference\.refmanualindex/.test(fgPath)) continue;

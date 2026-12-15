@@ -229,9 +229,9 @@ function healMediaReferences(records, fileList, moduleName = "") {
 }
 
 // Inspect internal vs external cross-module links across all records.
-function analyzeLinks(records, moduleName = "") {
+function analyzeLinks(records, moduleName = "", navigation = []) {
   const ownPaths = new Set();
-  for (const record of records) {
+  for (const record of [...(records ?? []), ...(navigation ?? [])]) {
     const p = String(record.data?.fgPath ?? "").split("@")[0].toLowerCase();
     if (p) ownPaths.add(p);
   }
@@ -247,7 +247,8 @@ function analyzeLinks(records, moduleName = "") {
     const at = raw.indexOf("@");
     const targetPath = (at >= 0 ? raw.slice(0, at) : raw).toLowerCase();
     const owner = at >= 0 ? raw.slice(at + 1).trim() : "";
-    if (owner && owner !== "*" && modLower && owner.toLowerCase() !== modLower) {
+    if (owner === "*") return;
+    if (owner && modLower && owner.toLowerCase() !== modLower) {
       externalModules[owner] = (externalModules[owner] ?? 0) + 1;
       return;
     }
@@ -280,8 +281,8 @@ function analyzeLinks(records, moduleName = "") {
   return { internalLinks, unresolvedInternalLinks, externalModules };
 }
 
-function buildFgReport({ moduleName, records, fileList, xmlHealed = [], mediaHealed = [], missingMedia = [] }) {
-  const links = analyzeLinks(records, moduleName);
+function buildFgReport({ moduleName, records, navigation = [], fileList, xmlHealed = [], mediaHealed = [], missingMedia = [] }) {
+  const links = analyzeLinks(records, moduleName, navigation);
   const recordCounts = {};
   for (const r of records) recordCounts[r.type] = (recordCounts[r.type] ?? 0) + 1;
   const hasWarnings = missingMedia.length > 0 || links.unresolvedInternalLinks > 0;

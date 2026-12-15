@@ -47,8 +47,9 @@ function readPack(source, type = "") {
       if (!Array.isArray(value) || !value.length || !value.every((v) => typeof v === "string")) continue;
       const sub = `${collectionPath}.${field}`;
       const found = value.map((id) => byKey.get(`!${sub}!${[...idPath, id].join(".")}`));
-      if (!found.every(Boolean)) continue;
-      doc[field] = found.map((child) => fill(child, sub, [...idPath, child._id]));
+      const present = found.filter(Boolean);
+      if (!present.length) continue;
+      doc[field] = present.map((child) => fill(child, sub, [...idPath, child._id]));
     }
     return doc;
   };

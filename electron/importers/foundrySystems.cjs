@@ -269,7 +269,7 @@ function d35Spell(item, { media, link, picture, richText }) {
     school: title(firstStr(s.school, s.subschool)),
     castingtime: firstStr(s.activation?.type, s.castingTime),
     range: firstStr(s.range?.units, s.range?.value ? `${s.range.value} ft.` : "", typeof s.range === "string" ? s.range : ""),
-    components: typeof s.components === "object"
+    components: s.components && typeof s.components === "object"
       ? [s.components.verbal && "V", s.components.somatic && "S", s.components.material && "M", s.components.divineFocus && "DF"].filter(Boolean).join(", ")
       : firstStr(s.components),
     duration: firstStr(s.duration?.value, typeof s.duration === "string" ? s.duration : ""),
@@ -473,7 +473,7 @@ function systemItem(adapter, item, { media, link, picture, richText }) {
     description: readBio(item, richText, link, picture),
   };
   const cost = firstStr(
-    s.price?.value !== undefined ? `${s.price.value} ${s.price.denomination || "gp"}` : "",
+    s.price?.value != null && s.price.value !== "" ? `${s.price.value} ${s.price.denomination || "gp"}` : "",
     typeof s.price === "number" ? `${s.price} gp` : typeof s.price === "string" ? s.price : "",
     typeof s.cost === "number" ? `${s.cost}` : typeof s.cost === "string" ? s.cost : "",
   );

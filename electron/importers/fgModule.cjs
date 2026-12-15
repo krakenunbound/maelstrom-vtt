@@ -594,7 +594,7 @@ function parseModule(file, only) {
     return found ? (found.textContent || "").trim() : "";
   };
   const name = field("name") || path.basename(file, ".mod");
-  const info = { name, displayName: field("displayname") || name, ruleset: field("ruleset"), author: field("author"), file };
+  const info = { name, displayName: field("displayname") || name, category: field("category") || "", ruleset: field("ruleset"), author: field("author"), file };
   // A name with no Latin letters or digits (Japanese, Russian...) gets a short hash of the whole name, so two
   // such books never share record ids (every other book keeps the ids its campaigns already link to).
   const plain = slug(name);
@@ -615,7 +615,8 @@ function parseModule(file, only) {
     const text = xmlText(bytes);
     // A 3.5E book keeps its classes, races, gear... under <reference>: that section too, when they are wanted.
     const wanted = only && [...only].some((type) => Object.values(REFERENCE_TYPES).includes(type)) && REFERENCE_SECTION.test(text) ? new Set([...only, "reference"]) : only;
-    const root = parseXml(wanted ? pickRoots(text, wanted) : text, xmlHealed);
+    const preSanitized = wanted ? sanitizeXml(text).xml : text;
+    const root = parseXml(wanted ? pickRoots(preSanitized, wanted) : text, xmlHealed);
     for (const typeNode of elements(root)) {
       const type = typeNode.tagName.toLowerCase();
       const isNav = NAVIGATION_ROOTS.has(type);
@@ -635,8 +636,10 @@ function parseModule(file, only) {
         const kind = innerType ?? type;
         const fields = isNav ? converted : kind === "npc" ? siegeNpc(converted) : kind === "item" ? priced(converted) : converted;
         const isPublic = visibility === "all" || fields.public === true;
+        const fullId = `${prefix}:${fgPath}`;
+        const safeId = fullId.length <= 160 ? fullId : `${fullId.slice(0, 149)}-${crypto.createHash("sha1").update(fullId).digest("hex").slice(0, 10)}`;
         const entry = {
-          id: `${prefix}:${fgPath}`.slice(0, 160),
+          id: safeId,
           type: innerType ?? type,
           name: typeof fields.name === "string" ? fields.name : node.tagName,
           visibility: isPublic ? "all" : "gm",
@@ -771,7 +774,7 @@ function parseModule(file, only) {
   }
   const spread = spreadReference(records);
   const { mediaHealed, missingMedia } = healMediaReferences(spread, images, name);
-  const report = buildFgReport({ moduleName: name, records: spread, fileList: images, xmlHealed, mediaHealed, missingMedia });
+  const report = buildFgReport({ moduleName: name, records: spread, navigation, fileList: images, xmlHealed, mediaHealed, missingMedia });
   if (sidecarDiagnostics.expectedPairs > 0 || sidecarDiagnostics.issues.length > 0) {
     report.sidecars = sidecarDiagnostics;
   }
@@ -839,8 +842,16 @@ function namedModule(name) {
   throw new Error(`No module "${given}".`);
 }
 
+const unescapeXmlEntities = (s) =>
+  String(s ?? "")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'");
+
 function isSameOwnModule(other, ownModule) {
-  const o = String(other ?? "").trim();
+  const o = unescapeXmlEntities(other).trim();
   const own = String(ownModule ?? "").trim();
   if (!o || !own) return false;
   if (o === own) return true;
@@ -859,7 +870,7 @@ function isSameOwnModule(other, ownModule) {
     if (fs.existsSync(defPath)) {
       try {
         const m = /<name[^>]*>([^<]+)<\/name>/i.exec(fs.readFileSync(defPath, "utf8").slice(0, 4096));
-        if (m && m[1].trim().toLowerCase() === o.toLowerCase()) return true;
+        if (m && unescapeXmlEntities(m[1]).trim().toLowerCase() === o.toLowerCase()) return true;
       } catch {
         /* ignore */
       }
@@ -870,7 +881,7 @@ function isSameOwnModule(other, ownModule) {
       const bytes = Object.values(found)[0];
       if (bytes) {
         const m = /<name[^>]*>([^<]+)<\/name>/i.exec(Buffer.from(bytes).toString("utf8").slice(0, 4096));
-        if (m && m[1].trim().toLowerCase() === o.toLowerCase()) return true;
+        if (m && unescapeXmlEntities(m[1]).trim().toLowerCase() === o.toLowerCase()) return true;
       }
     } catch {
       /* ignore */

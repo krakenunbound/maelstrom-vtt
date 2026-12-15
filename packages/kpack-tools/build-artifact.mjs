@@ -121,7 +121,7 @@ const walkStage = (dir) => {
 walkStage(stageDir);
 
 const ordered = Object.fromEntries(Object.keys(zipEntries).sort().map((k) => [k, zipEntries[k]]));
-const zipBytes = zipSync(ordered, { level: 6 });
+const zipBytes = zipSync(ordered, { level: 6, mtime: new Date(Date.UTC(2020, 0, 1, 12, 0, 0)) });
 const zipFile = path.join(distRoot, `kpack-tools-${pkg.version}.zip`);
 fs.writeFileSync(zipFile, zipBytes);
 const sha = crypto.createHash("sha256").update(zipBytes).digest("hex");

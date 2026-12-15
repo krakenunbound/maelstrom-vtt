@@ -3,7 +3,18 @@
 // or bare character object { name, stats, classes, ... }). Pure JS, zero network calls.
 
 const STAT_NAMES = ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"];
-const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
+const ALIGNMENTS = {
+  1: "Lawful Good",
+  2: "Neutral Good",
+  3: "Chaotic Good",
+  4: "Lawful Neutral",
+  5: "True Neutral",
+  6: "Chaotic Neutral",
+  7: "Lawful Evil",
+  8: "Neutral Evil",
+  9: "Chaotic Evil",
+};
+const num = (v, d = 0) => (v === "" || v === null || v === undefined ? d : Number.isFinite(Number(v)) ? Number(v) : d);
 const rows = (arr) => Object.fromEntries(arr.map((row, i) => [`id-${String(i + 1).padStart(5, "0")}`, row]));
 
 export function isDdbCharacterJson(raw) {
@@ -22,13 +33,16 @@ export function fromDdbCharacter(raw) {
     const base = num(d.stats?.find((s) => s.id === id)?.value, 10);
     const bonus = num(d.bonusStats?.find((s) => s.id === id)?.value, 0);
     const over = d.overrideStats?.find((s) => s.id === id)?.value;
-    let score = over != null ? num(over, base) : base + bonus;
-    // Add racial/feat stat bonuses declared in modifiers
-    for (const group of Object.values(d.modifiers ?? {})) {
-      if (!Array.isArray(group)) continue;
-      for (const m of group) {
-        if (m?.type === "bonus" && m?.subType === `${STAT_NAMES[i]}-score` && Number.isFinite(Number(m.value))) {
-          score += Number(m.value);
+    const hasOverride = over !== null && over !== undefined && over !== "" && Number.isFinite(Number(over));
+    let score = hasOverride ? Number(over) : base + bonus;
+    // Add racial/feat stat bonuses declared in modifiers (skipped when an explicit override score is set)
+    if (!hasOverride) {
+      for (const group of Object.values(d.modifiers ?? {})) {
+        if (!Array.isArray(group)) continue;
+        for (const m of group) {
+          if (m?.type === "bonus" && m?.subType === `${STAT_NAMES[i]}-score` && m.value !== "" && m.value != null && Number.isFinite(Number(m.value))) {
+            score += Number(m.value);
+          }
         }
       }
     }
@@ -95,15 +109,20 @@ export function fromDdbCharacter(raw) {
 
   const speed = num(d.race?.weightSpeeds?.normal?.walk, 30);
 
+  const raceStr = String(d.race?.fullName ?? d.race?.baseName ?? "");
+  const alignmentStr = String(d.alignment ?? ALIGNMENTS[Number(d.alignmentId)] ?? "");
+  const wounds = Math.max(0, num(d.removedHitPoints, 0));
+
   return {
     name: String(d.name).trim(),
-    racename: String(d.race?.fullName ?? d.race?.baseName ?? ""),
+    race: raceStr,
+    racename: raceStr,
     background: String(d.background?.definition?.name ?? d.background?.customBackground?.name ?? ""),
-    alignment: String(d.alignment ?? ""),
+    alignment: alignmentStr,
     exp: num(d.currentXp, 0),
     abilities,
     classes: rows(classes),
-    hp: { total: hpTotal, current: Math.max(0, hpTotal - num(d.removedHitPoints, 0)), temp: num(d.temporaryHitPoints, 0) },
+    hp: { total: hpTotal, wounds, current: Math.max(0, hpTotal - wounds), temp: num(d.temporaryHitPoints, 0) },
     speed: { base: speed },
     featlist: rows(feats),
     inventorylist: rows(inventory),

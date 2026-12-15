@@ -8,7 +8,7 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 const campaigns = require("../campaigns.cjs");
 
-const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
+const num = (v, d = 0) => (v === "" || v === null || v === undefined ? d : Number.isFinite(Number(v)) ? Number(v) : d);
 const attrMap = (char) => {
   const out = {};
   for (const a of char?.attribs ?? []) {
@@ -88,13 +88,34 @@ function convertRoll20PageToMap(page) {
     const sx = num(p.scaleX, 1);
     const sy = num(p.scaleY, 1);
     let prev = null;
+    let first = null;
     for (const seg of pts) {
-      if (!Array.isArray(seg) || seg.length < 3) continue;
-      const x = Math.round(left + num(seg[1], 0) * sx);
-      const y = Math.round(top + num(seg[2], 0) * sy);
-      if (prev && (seg[0] === "L" || seg[0] === "Q" || seg[0] === "C")) {
-        walls.push({ c: [prev.x, prev.y, x, y], move: 20, sight: 20, light: 20, door: 0 });
+      if (!Array.isArray(seg) || seg.length < 1) continue;
+      const cmd = String(seg[0] ?? "").toUpperCase();
+      if (cmd === "Z") {
+        if (prev && first && (prev.x !== first.x || prev.y !== first.y)) {
+          walls.push({ c: [prev.x, prev.y, first.x, first.y], move: 20, sight: 20, light: 20, door: 0 });
+        }
+        prev = first;
+        continue;
       }
+      // SVG path endpoints: M/L use [1,2], Q (quadratic) uses [3,4], C (cubic) uses [5,6].
+      const xi = cmd === "C" && seg.length >= 7 ? 5 : cmd === "Q" && seg.length >= 5 ? 3 : 1;
+      const yi = xi + 1;
+      if (seg.length <= yi) continue;
+      const x = Math.round(left + num(seg[xi], 0) * sx);
+      const y = Math.round(top + num(seg[yi], 0) * sy);
+      if (cmd === "M") {
+        first = { x, y };
+        prev = { x, y };
+        continue;
+      }
+      if (prev && (cmd === "L" || cmd === "Q" || cmd === "C")) {
+        if (prev.x !== x || prev.y !== y) {
+          walls.push({ c: [prev.x, prev.y, x, y], move: 20, sight: 20, light: 20, door: 0 });
+        }
+      }
+      if (!first) first = { x, y };
       prev = { x, y };
     }
   }

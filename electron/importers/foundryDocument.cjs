@@ -17,7 +17,7 @@ const formattedPath = fs.existsSync(path.join(__dirname, "..", "shared", "text",
 const { sanitizeFormatted, FORMATTED_TAGS, plainOf } = require(formattedPath);
 
 const list = (v) => (Array.isArray(v) ? v : v && typeof v === "object" ? Object.values(v) : v == null ? [] : [v]);
-const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
+const num = (v, d = 0) => (v === "" || v === null || v === undefined ? d : Number.isFinite(Number(v)) ? Number(v) : d);
 const signed = (n) => (n >= 0 ? `+${n}` : String(n));
 const mod = (score) => Math.floor((num(score, 10) - 10) / 2);
 const title = (t) => String(t ?? "").replace(/\b\w/g, (c) => c.toUpperCase());

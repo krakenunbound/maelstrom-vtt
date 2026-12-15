@@ -3,7 +3,8 @@
 // deduplication, and strict verification before atomic promotion into Documents/Maelstrom VTT/Packs.
 const fs = require("node:fs");
 const path = require("node:path");
-const { parentPort, workerData } = require("worker_threads");
+const crypto = require("node:crypto");
+const { parentPort, workerData, threadId } = require("worker_threads");
 const tools = require("../packages/kpack-tools/index.cjs");
 const packs = require("./packs.cjs");
 
@@ -85,7 +86,8 @@ try {
 
   // Transactional staging: compile & verify into an isolated temp folder so a Blocked or failed
   // run never overwrites a previously installed good pack.
-  const stageDir = path.join(destRoot, `.staging-${process.pid}-${Date.now()}`);
+  const uniq = `${process.pid}-${threadId}-${Date.now()}-${crypto.randomBytes(4).toString("hex")}`;
+  const stageDir = path.join(destRoot, `.staging-${uniq}`);
   fs.mkdirSync(stageDir, { recursive: true });
   try {
     const compiled = tools.compile(source, {
@@ -101,7 +103,7 @@ try {
     const targetDir = packs.gameFolder(destRoot, compiled.ruleset || "Any");
     fs.mkdirSync(targetDir, { recursive: true });
     const finalFile = path.join(targetDir, path.basename(compiled.file));
-    const partFile = `${finalFile}.part`;
+    const partFile = `${finalFile}.${uniq}.part`;
     fs.copyFileSync(compiled.file, partFile);
     fs.renameSync(partFile, finalFile);
     const flat = path.join(destRoot, path.basename(finalFile));

@@ -137,8 +137,8 @@ function peekZipKind(zipFile) {
   }
 }
 
-function describeFgHeadless(source) {
-  const mod = fgModule.readModule(source);
+function describeFgHeadless(sourceOrMod) {
+  const mod = typeof sourceOrMod === "string" ? fgModule.readModule(sourceOrMod) : sourceOrMod;
   const { info, records, images } = mod;
   const hasBook = records.some((r) => r.type === "refpage" || (r.type === "refindex" && r.data?.chapters));
   const cover =
@@ -149,7 +149,7 @@ function describeFgHeadless(source) {
     name: info.name,
     title: info.displayName || info.name,
     ruleset: info.ruleset || "",
-    category: "Other",
+    category: info.category || "Other",
     cover,
     hasBook,
   };
@@ -645,7 +645,7 @@ function compile(sourcePath, { outDir, fileName = "", projectScene = true, onPro
     onProgress({ phase: "pack" });
     made = packs.makePack(full, {
       read: () => mod,
-      describe: () => describeFgHeadless(full),
+      describe: () => describeFgHeadless(mod),
       folder: destRoot,
       fileName,
       onProgress: (p) => {
@@ -669,6 +669,13 @@ function compile(sourcePath, { outDir, fileName = "", projectScene = true, onPro
     onProgress({ phase: "parse", kind: info.kind });
     made = foundryModule.makeFoundryPack(full, {
       folder: destRoot,
+      ...(fileName ? { fileName } : {}),
+      from: {
+        sourceDigest: srcDigest,
+        converterVersion: VERSION,
+        adapterVersion,
+        contractVersion: CONTRACT_VERSION,
+      },
       onProgress: (p) => {
         checkCancel();
         onProgress({ phase: "pack-media", ...p });
@@ -727,6 +734,13 @@ async function ruleset(action, input = {}) {
         const bytes = found["game.json"] ?? found["ruleset.json"];
         if (!bytes) throw new Error("Pack does not contain game.json or ruleset.json.");
         raw = JSON.parse(Buffer.from(bytes).toString("utf8"));
+      } else if (fs.existsSync(p) && fs.statSync(p).isDirectory()) {
+        const hasGame = fs.existsSync(path.join(p, "game.json"));
+        const hasRuleset = fs.existsSync(path.join(p, "ruleset.json"));
+        if (hasGame && hasRuleset) throw new Error("Folder contains both game.json and ruleset.json; supply only one.");
+        const candidate = hasGame ? path.join(p, "game.json") : hasRuleset ? path.join(p, "ruleset.json") : "";
+        if (!candidate) throw new Error("Folder does not contain game.json or ruleset.json.");
+        raw = JSON.parse(fs.readFileSync(candidate, "utf8"));
       } else {
         raw = JSON.parse(fs.readFileSync(p, "utf8"));
       }
