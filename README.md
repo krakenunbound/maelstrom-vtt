@@ -27,6 +27,20 @@ Full-screen captures from Maelstrom's own games, *Descending Darkness* and *Apei
 ![The GM's table: the crypt of The Empty Watchtower in torchlight](docs/screenshots/gm-crypt.jpg)
 *The Empty Watchtower*'s crypt in torchlight: the party, the Warden and his Bone Sentinels, a blue lantern, and ash drifting in the dark. The quick slots along the bottom hold sheets, books, handouts and maps, one click away.
 
+### Live session: Party Sheet, dynamic line of sight, Reference Manual & Ability Cards
+![Live tabletop session with Party Sheet, Inn battle map, Reference Manual, and Combat Tracker](docs/screenshots/table-inn.jpg)
+Party Sheet, battle map with placed party tokens, two-pane Reference Manual, and Combat Tracker open together on the tabletop.
+
+![Dynamic line of sight and Player Vision Preview streaming through an open doorway](docs/screenshots/player-los.jpg)
+Player Vision Preview (`Viewing as Ilyndra Moonwhisper`) with dynamic line of sight streaming cleanly through an open door.
+
+![Character sheet and Ability Cards deck for spells, weapons, and gear](docs/screenshots/sheet-cards.jpg)
+A full D&D 3.5E character sheet alongside the character's Ability Cards deck (cantrips, spells, weapons, and gear).
+
+### Books & Reference Manual
+![Books shelf and two-pane Reference Manual with embedded map and inline rolls](docs/screenshots/books-reference.jpg)
+The Books shelf beside the two-pane Reference Manual with live index search, breadcrumbs, collapsible chapters, inline rollable dice, and embedded map links.
+
 ### What a player sees (in Chrome)
 ![A player's view in Chrome](docs/screenshots/player-crypt.jpg)
 Only what their character can see. Walls block sight, and the dark hides whatever the light doesn't reach. The GM's walls, doors and hidden creatures never reach the player's browser.
@@ -105,9 +119,18 @@ A character's spells and weapons as painted cards. Click one to turn it over and
 ![Ability cards: a player's hand, in Chrome](docs/screenshots/cards-player.jpg)
 A player's hand. Spent cards tip over and go grey, and a long rest stands them up again.
 
-### The party sheet and the party token
+### The party sheet, formation, inventory and party token
 ![The party sheet, named The Lantern Company, and its banner token on the map](docs/screenshots/party-token.jpg)
 Name the party and choose its token: banners and flags, a caravan, investigators, a sci-fi crew, or any token. Drag it onto a big map, a city or a region to mark where the party is. The sheet shows everyone's health and defences, rolls a check for the whole party, rests them, and holds the party's stash: drag an item in, and another player drags it out.
+
+![Party Sheet watch order and marching formation grid beside the tactical map](docs/screenshots/party-order.jpg)
+Watch order and marching formation grid (`Place party` drops the entire party onto any open map in formation).
+
+![Party Sheet loot parcel distribution, shared stash, and full party inventory](docs/screenshots/party-inventory.jpg)
+Parcel distribution, shared party stash, and aggregated party inventory across every member.
+
+![Character Selection, Party Sheet, and Combat Tracker with imported characters](docs/screenshots/party-combat.jpg)
+Character Selection (including Fantasy Grounds XML import), Party Sheet, and Combat Tracker ready for play.
 
 ### Who holds a character
 ![The GM's right-click menu on a portrait: give it to a player or keep it](docs/screenshots/ownership-menu.jpg)
@@ -138,9 +161,12 @@ A crew member's sheet: 2d6 tasks with Difficulty and Boon or Bane, Stamina and A
 ![The sci-fi desktop: an amber hex grid and the Ringed World decal](docs/screenshots/desktop-scifi.jpg)
 The sci-fi set: an amber hex grid on black, with the Ringed World decal.
 
-### Start screens
+### Start screens & campaign launcher
 ![The start screen: a keep](docs/screenshots/start-keep.jpg)
 Six start screens, fantasy, science fiction and horror, one at random each time. Updates are offered here, and only here: never during a game.
+
+![Campaign launcher showing twenty built-in rulesets](docs/screenshots/campaigns.jpg)
+Create or resume campaigns across twenty built-in rulesets plus drop-in custom ruleset packs.
 
 | | |
 |---|---|
