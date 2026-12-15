@@ -781,4 +781,4 @@ function releaseModuleCaches() {
 
 // converterVersion: this reader's own version (its code's hash); a campaign whose book records were read by another
 // reads them again (a newer reader makes 2014 subraces records of their own).
-module.exports = { readModule, prepareModule, importModule, listModules, fgDataFolder, fgDataFolderInfo, setFgDataFolder, parseFgDataDir, fgDefaultDataFolder, convertXml, modulePicture, resolveModule, releaseModuleCaches, converterVersion: CONVERTER };
+module.exports = { readModule, prepareModule, importModule, listModules, fgDataFolder, fgDataFolderInfo, setFgDataFolder, parseFgDataDir, fgDefaultDataFolder, convertXml, modulePicture, resolveModule, releaseModuleCaches, siegeNpc, priced, converterVersion: CONVERTER };

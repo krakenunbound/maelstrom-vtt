@@ -222,11 +222,12 @@ function readModuleState(folder) {
   }
 }
 
-// Section map from FG campaign db.xml top-level tags -> MVTT record types
+// Section map from FG campaign db.xml top-level tags -> MVTT campaign record types.
+// Note: FG campaign <encounter> maps to MVTT's campaign "story" record (World > Story).
 const CAMPAIGN_SECTIONS = {
   charsheet: "character",
   npc: "npc",
-  encounter: "encounter",
+  encounter: "story",
   notes: "note",
   item: "item",
   spell: "spell",
@@ -241,6 +242,147 @@ const CAMPAIGN_SECTIONS = {
   vehicle: "vehicle",
   effects: "effect",
 };
+
+// C&C ability modifier table (SIEGE standard: 1=-3, 2-3=-2, 4-5=-2, 6-8=-1, 9-12=0, 13-15=+1, 16-17=+2, 18-19=+3)
+function cncAbilityBonus(score) {
+  const s = Number(score);
+  if (!Number.isFinite(s)) return 0;
+  if (s <= 1) return -4;
+  if (s <= 3) return -3;
+  if (s <= 5) return -2;
+  if (s <= 8) return -1;
+  if (s <= 12) return 0;
+  if (s <= 15) return 1;
+  if (s <= 17) return 2;
+  if (s <= 19) return 3;
+  return Math.floor((s - 12) / 2);
+}
+
+// Normalize & derive an imported FG character so sheets display Class, Check bonuses, Melee/Ranged, and AC breakdown immediately.
+function normalizeFgCharacter(fields, krakenRuleset) {
+  const out = structuredClone(fields);
+  const isCnc = /castles\s*&\s*crusades|siege/i.test(String(krakenRuleset ?? ""));
+  if (isCnc) {
+    // C&C sheet header (cnc.classes) reads `packages` entries with packagetype === "class"
+    const clsName = String(out.class || out.classname || (typeof out.classes === "string" ? out.classes : "")).trim();
+    if (clsName) {
+      out.classes = out.classes || clsName;
+      const pkgs = out.packages && typeof out.packages === "object" ? { ...out.packages } : {};
+      const hasClassPkg = Object.values(pkgs).some((p) => p && typeof p === "object" && String(p.packagetype ?? "").toLowerCase() === "class");
+      if (!hasClassPkg) {
+        pkgs["id-class-00001"] = { name: clsName, packagetype: "class", level: Math.max(1, Number(out.level) || 1) };
+      }
+      out.packages = pkgs;
+    }
+    const STATS = ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"];
+    const srcAttrs = out.attributes && typeof out.attributes === "object"
+      ? out.attributes
+      : out.abilities && typeof out.abilities === "object"
+        ? out.abilities
+        : {};
+    out.attributes = { ...srcAttrs };
+    let chosen = 0;
+    for (const stat of STATS) {
+      const row = { ...(out.attributes[stat] ?? {}) };
+      row.score = Number(row.score ?? 10);
+      row.prime = Number(row.prime ?? 0) ? 1 : 0;
+      row.bonus = cncAbilityBonus(row.score);
+      if (row.prime) chosen += 1;
+      out.attributes[stat] = row;
+    }
+    out.primes = { ...(out.primes ?? {}), chosen };
+    const strMod = out.attributes.strength.bonus;
+    const dexMod = out.attributes.dexterity.bonus;
+    const bth = Number(out.bth ?? 0) || 0;
+    out.bth = bth;
+    out.initiative = { ...(out.initiative ?? {}), bonus: dexMod + (Number(out.initiative?.misc) || 0) };
+    out.attack = { ...(out.attack ?? {}) };
+    out.attack.melee = { ...(out.attack.melee ?? {}), attr: strMod, total: bth + strMod + (Number(out.attack.melee?.misc) || 0) };
+    out.attack.ranged = { ...(out.attack.ranged ?? {}), attr: dexMod, total: bth + dexMod + (Number(out.attack.ranged?.misc) || 0) };
+    const acTotal = Number(out.ac?.total ?? out.ac ?? 10 + dexMod);
+    out.ac = {
+      ...(typeof out.ac === "object" && out.ac ? out.ac : {}),
+      total: acTotal,
+      dex: dexMod,
+      flatfooted: Number(out.ac?.flatfooted ?? acTotal - Math.max(dexMod, 0)),
+      touch: Number(out.ac?.touch ?? 10 + dexMod),
+    };
+  }
+  return out;
+}
+
+const ownSceneIdOf = (file) =>
+  `own-${String(file).toLowerCase().replace(/\.[a-z0-9]+$/, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60)}`;
+
+// Read PNG/JPEG dimensions synchronously from file headers so FG centered occluders translate to exact pixels.
+function imageDimensions(filePath) {
+  try {
+    const buf = fs.readFileSync(filePath);
+    // PNG: width at 16..20, height at 20..24
+    if (buf.length >= 24 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) {
+      return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+    }
+    // JPEG: scan SOF0/SOF2 markers
+    if (buf.length >= 4 && buf[0] === 0xff && buf[1] === 0xd8) {
+      let i = 2;
+      while (i + 9 < buf.length) {
+        if (buf[i] !== 0xff) break;
+        const marker = buf[i + 1];
+        const len = buf.readUInt16BE(i + 2);
+        if (marker === 0xc0 || marker === 0xc2) {
+          return { height: buf.readUInt16BE(i + 5), width: buf.readUInt16BE(i + 7) };
+        }
+        if (len < 2) break;
+        i += 2 + len;
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
+// Extract MVTT wall segments from an FG <image> record's layers/occluders (FG uses centered Y-up coordinates).
+function extractFgMapWalls(imageData, dims) {
+  const rawLayers = imageData?.image?.layers?.layer;
+  const layers = Array.isArray(rawLayers) ? rawLayers : rawLayers ? [rawLayers] : [];
+  const cx = (dims?.width ?? 1000) / 2;
+  const cy = (dims?.height ?? 1000) / 2;
+  const walls = [];
+  for (const layer of layers) {
+    const rawOcc = layer?.occluders?.occluder;
+    const occs = Array.isArray(rawOcc) ? rawOcc : rawOcc ? [rawOcc] : [];
+    for (const occ of occs) {
+      const nums = String(occ?.points ?? "").split(",").map((s) => Number(s.trim())).filter(Number.isFinite);
+      if (nums.length < 4) continue;
+      const isDoor = occ?.door === true || String(occ?.door ?? "").toLowerCase() === "true";
+      const isTerrain = occ?.terrain === true || String(occ?.terrain ?? "").toLowerCase() === "true";
+      const closed = occ?.closedpolygon === true || String(occ?.closedpolygon ?? "").toLowerCase() === "true";
+      const pts = [];
+      for (let i = 0; i + 1 < nums.length; i += 2) {
+        pts.push([Math.round(cx + nums[i]), Math.round(cy - nums[i + 1])]);
+      }
+      const addSeg = (a, b) => {
+        if (a[0] === b[0] && a[1] === b[1]) return;
+        walls.push({
+          id: `fgw-${walls.length + 1}`,
+          x1: a[0],
+          y1: a[1],
+          x2: b[0],
+          y2: b[1],
+          kind: isDoor ? "door" : isTerrain ? "terrain" : "wall",
+          move: 20,
+          sight: isTerrain ? 10 : 20,
+          light: isTerrain ? 10 : 20,
+          door: isDoor ? 1 : 0,
+        });
+      };
+      for (let i = 0; i + 1 < pts.length; i++) addSeg(pts[i], pts[i + 1]);
+      if (closed && pts.length > 2) addSeg(pts[pts.length - 1], pts[0]);
+    }
+  }
+  return walls;
+}
 
 function collectSectionNodes(sectionNode) {
   const out = [];
@@ -303,19 +445,29 @@ function parseFgCampaign(folder) {
       }
       const recordType = CAMPAIGN_SECTIONS[tag];
       if (!recordType) continue;
+      let order = 0;
       for (const { node, category } of collectSectionNodes(section)) {
         const raw = convertNode(node);
-        const fields = raw && typeof raw === "object" ? raw : { value: raw };
+        let fields = raw && typeof raw === "object" ? raw : { value: raw };
+        if (recordType === "npc") fields = fgModule.siegeNpc(fields);
+        else if (recordType === "item") fields = fgModule.priced(fields);
+        else if (recordType === "character") fields = normalizeFgCharacter(fields, meta.ruleset);
         const recName = typeof fields.name === "string" && fields.name.trim() ? fields.name.trim() : node.tagName;
         const id = recordType === "character"
           ? `char-${node.tagName}-${crypto.randomBytes(3).toString("hex")}`
           : `fg-${recordType}-${node.tagName}-${crypto.randomBytes(3).toString("hex")}`;
         const isPublic = recordType === "character" || recordType === "note" || fields.public === true;
-        const data = {
-          ...fields,
-          ...(category ? { fgCategory: category } : {}),
-          ...(recordType === "character" ? { fgImportId: node.tagName } : {}),
-        };
+        let data;
+        if (recordType === "story") {
+          const html = typeof fields.text === "string" ? fields.text : "";
+          data = { chapter: category || "", order: order++, blocks: [{ kind: "text", text: html }], fgSource: fields };
+        } else {
+          data = {
+            ...fields,
+            ...(category ? { fgCategory: category } : {}),
+            ...(recordType === "character" ? { fgImportId: node.tagName } : {}),
+          };
+        }
         records.push({
           id,
           type: recordType,
@@ -423,8 +575,13 @@ function importFgCampaign(folder, { campaignFile, name = "", books = null, ownMa
     }
   }
 
-  // Rewrite token/portrait references on imported records to @campaign/... art ids where copied
-  const imageByRel = new Map(copiedImages.map((x) => [x.rel.toLowerCase(), x.file]));
+  // Rewrite token/portrait references on imported records to @campaign/... art ids where copied,
+  // convert FG <image> records into native @own campaign map records, and seed LOS walls/grid into state.map.
+  const imageByRel = new Map(copiedImages.map((x) => [x.rel.toLowerCase(), x]));
+  const mapWalls = {};
+  const mapSight = {};
+  const mapSettings = {};
+
   const rewriteRefs = (obj) => {
     if (!obj || typeof obj !== "object") return;
     if (Array.isArray(obj)) {
@@ -437,13 +594,36 @@ function importFgCampaign(folder, { campaignFile, name = "", books = null, ownMa
         const clean = val.split("@")[0].replaceAll("\\", "/").replace(/^\/+/, "").toLowerCase();
         if (key === "token" && copiedTokens.has(clean)) obj[key] = copiedTokens.get(clean);
         else if (key === "portrait" && copiedPortraits.has(clean)) obj[key] = copiedPortraits.get(clean);
-        else if (key === "bitmap" && imageByRel.has(clean)) obj[key] = imageByRel.get(clean);
+        else if (key === "bitmap" && imageByRel.has(clean)) obj[key] = imageByRel.get(clean).file;
       } else if (val && typeof val === "object") {
         rewriteRefs(val);
       }
     }
   };
-  for (const rec of parsed.records) rewriteRefs(rec.data);
+  for (const rec of parsed.records) {
+    rewriteRefs(rec.data);
+    if (rec.type === "image") {
+      const rawLayers = rec.data?.image?.layers?.layer;
+      const firstLayer = Array.isArray(rawLayers) ? rawLayers[0] : rawLayers;
+      const file = typeof firstLayer?.bitmap === "string" ? firstLayer.bitmap : "";
+      if (file && mapsDir && fs.existsSync(path.join(mapsDir, file))) {
+        rec.data.own = true;
+        rec.data.file = file;
+        rec.data.category = "Maps";
+        const sceneId = ownSceneIdOf(file);
+        const dims = imageDimensions(path.join(mapsDir, file));
+        const walls = extractFgMapWalls(rec.data, dims);
+        if (walls.length > 0) {
+          mapWalls[sceneId] = walls;
+          mapSight[sceneId] = true;
+        }
+        const gs = parseInt(String(rec.data?.image?.gridsize ?? "").split(",")[0], 10);
+        if (Number.isFinite(gs) && gs >= 16) {
+          mapSettings[sceneId] = { grid: { size: gs, show: String(rec.data?.image?.grid ?? "on") !== "off" } };
+        }
+      }
+    }
+  }
 
   // 2. Wire imported PCs into the Party Sheet record
   const records = [...parsed.records];
@@ -486,6 +666,7 @@ function importFgCampaign(folder, { campaignFile, name = "", books = null, ownMa
   }
 
   // 4. Write atomic state.json + records.json
+  const hasMapExtras = Object.keys(mapWalls).length > 0 || Object.keys(mapSettings).length > 0;
   const state = {
     records,
     books: {
@@ -493,6 +674,7 @@ function importFgCampaign(folder, { campaignFile, name = "", books = null, ownMa
       players: playerBooks,
       images: copiedImages.map((img) => ({ book: "@own", file: img.file, name: path.basename(img.file, path.extname(img.file)) })),
     },
+    ...(hasMapExtras ? { map: { walls: mapWalls, sight: mapSight, settings: mapSettings } } : {}),
     ...(parsed.motd ? { options: { motd: parsed.motd } } : {}),
     ...(parsed.calendarInfo ? { calendar: { date: parsed.calendarInfo } } : {}),
   };

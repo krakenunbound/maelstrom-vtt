@@ -127,7 +127,7 @@ try {
   assert.equal(r20Camp.ok, true);
   assert.equal(r20Camp.characters, 1);
   assert.equal(r20Camp.counts.npc, 1);
-  assert.equal(r20Camp.counts.encounter, 1);
+  assert.equal(r20Camp.counts.story, 1);
   assert.equal(r20Camp.counts.tables, 1);
   assert.equal(r20Camp.counts.image, 1);
   const r20State = campaigns.readState(campaignFile, r20Camp.campaign.id);

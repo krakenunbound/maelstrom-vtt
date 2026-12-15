@@ -195,8 +195,8 @@ try {
 
   const fwState = campaigns.readState(campaignFile, importedFw.campaign.id);
   assert.ok(fwState.records.find((r) => r.id === "party"), "Imported Foundry world must have a Party Sheet record");
-  const fwStory = fwState.records.find((r) => r.type === "encounter");
-  assert.ok(fwStory.data.text.includes('recordname="fw-npc-npc1"'), "Internal @UUID link should resolve to imported NPC record id");
+  const fwStory = fwState.records.find((r) => r.type === "story");
+  assert.ok(fwStory?.data?.blocks?.[0]?.text?.includes('recordname="fw-npc-npc1"'), "Internal @UUID link should resolve to imported NPC record id");
   const fwMap = fwState.records.find((r) => r.type === "image");
   assert.equal(fwMap.data.foundryScene.walls.length, 1);
   assert.equal(fwMap.data.foundryScene.background.src, "square.png");

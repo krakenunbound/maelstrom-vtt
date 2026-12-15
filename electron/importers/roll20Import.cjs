@@ -134,12 +134,12 @@ function importRoll20File(filePath, { campaignFile = "", name = "", ruleset = "D
     counts[converted.type] = (counts[converted.type] ?? 0) + 1;
   }
 
-  for (const h of handouts) {
+  handouts.forEach((h, idx) => {
     const id = `r20-story-${crypto.randomBytes(4).toString("hex")}`;
     const body = [h.notes, h.gmnotes ? `<frame>${h.gmnotes}</frame>` : ""].filter(Boolean).join("\n");
-    records.push({ id, type: "encounter", name: String(h.name || "Handout"), visibility: "gm", data: { name: String(h.name || "Handout"), text: body, fgCategory: "Roll20 Handouts" } });
-    counts.encounter = (counts.encounter ?? 0) + 1;
-  }
+    records.push({ id, type: "story", name: String(h.name || "Handout"), visibility: "gm", data: { chapter: "Roll20 Handouts", order: idx, blocks: [{ kind: "text", text: body }] } });
+    counts.story = (counts.story ?? 0) + 1;
+  });
 
   for (const t of tables) {
     const id = `r20-table-${crypto.randomBytes(4).toString("hex")}`;

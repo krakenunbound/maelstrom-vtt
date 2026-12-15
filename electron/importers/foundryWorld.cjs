@@ -311,20 +311,21 @@ function importFoundryWorld(worldFolder, { campaignFile, name = "", foundryDataD
     counts[isChar ? "character" : "npc"] = (counts[isChar ? "character" : "npc"] ?? 0) + 1;
   }
 
-  // 2. Journals -> Story entries
+  // 2. Journals -> Campaign Story entries (World > Story > Campaign)
+  let storyOrder = 0;
   for (const j of docs.journal ?? []) {
     const pages = [...(j.pages ?? [])].sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
     const category = folderById.get(j.folder) || j.name;
-    pages.forEach((page, index) => {
+    pages.forEach((page) => {
       const text = page.type === "text" ? foundryModule.richText(page.text?.content ?? "", link, picture) : `<p>${page.name}</p>`;
       records.push({
         id: `fw-story-${j._id}-${page._id}`,
-        type: "encounter",
+        type: "story",
         name: pages.length > 1 ? `${j.name}: ${page.name}` : page.name || j.name,
         visibility: "gm",
-        data: { name: page.name || j.name, text, fgCategory: category, order: index },
+        data: { chapter: category, order: storyOrder++, blocks: [{ kind: "text", text }] },
       });
-      counts.encounter = (counts.encounter ?? 0) + 1;
+      counts.story = (counts.story ?? 0) + 1;
     });
   }
 
@@ -357,14 +358,40 @@ function importFoundryWorld(worldFolder, { campaignFile, name = "", foundryDataD
     counts.tables = (counts.tables ?? 0) + 1;
   }
 
-  // 5. Scenes -> Campaign Maps
+  // 5. Scenes -> Campaign Own Maps (Images > This campaign + pre-seeded LOS walls/grid)
   const ownMapImages = [];
+  const mapWalls = {};
+  const mapSight = {};
+  const mapSettings = {};
+  const ownSceneIdOf = (file) =>
+    `own-${String(file).toLowerCase().replace(/\.[a-z0-9]+$/, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60)}`;
   for (const s of docs.scenes ?? []) {
     const bgSrc = s.background?.src ?? s.img ?? "";
     const localFile = copyMapFile(bgSrc);
     if (localFile) ownMapImages.push({ book: "@own", file: localFile, name: s.name });
     const gridSize = Number(typeof s.grid === "number" ? s.grid : s.grid?.size) || 100;
     const gridType = Number(typeof s.grid === "number" ? (s.gridType ?? 1) : (s.grid?.type ?? s.gridType ?? 1));
+    if (localFile) {
+      const sceneId = ownSceneIdOf(localFile);
+      if (Array.isArray(s.walls) && s.walls.length) {
+        mapWalls[sceneId] = s.walls
+          .filter((w) => Array.isArray(w?.c) && w.c.length >= 4)
+          .map((w, idx) => ({
+            id: w._id || `fw-${idx + 1}`,
+            x1: w.c[0],
+            y1: w.c[1],
+            x2: w.c[2],
+            y2: w.c[3],
+            kind: w.door === 2 ? "secret" : w.door === 1 ? "door" : "wall",
+            move: w.move ?? 20,
+            sight: w.sight ?? 20,
+            light: w.light ?? 20,
+            door: w.door ?? 0,
+          }));
+        mapSight[sceneId] = true;
+      }
+      mapSettings[sceneId] = { grid: { size: gridSize, show: Boolean(gridType) } };
+    }
     const foundryScene = {
       _id: s._id,
       name: s.name,
@@ -390,6 +417,7 @@ function importFoundryWorld(worldFolder, { campaignFile, name = "", foundryDataD
       name: s.name,
       visibility: "gm",
       data: {
+        ...(localFile ? { own: true, file: localFile, category: "Maps" } : {}),
         name: s.name,
         fgCategory: folderById.get(s.folder) || "Maps",
         image: { grid: gridType ? "on" : "off", gridsize: `${gridSize},${gridSize}`, layers: { layer: [{ name: s.name, id: "0", parentid: "-1", type: "image", bitmap: localFile || bgSrc }] } },
@@ -417,9 +445,11 @@ function importFoundryWorld(worldFolder, { campaignFile, name = "", foundryDataD
     });
   }
 
+  const hasMapExtras = Object.keys(mapWalls).length > 0 || Object.keys(mapSettings).length > 0;
   const state = {
     records,
     books: { active: [], players: [], images: ownMapImages },
+    ...(hasMapExtras ? { map: { walls: mapWalls, sight: mapSight, settings: mapSettings } } : {}),
   };
   campaigns.writeState(campaignFile, created.id, state, { records: true });
 
