@@ -55,6 +55,9 @@ function createWsDispatch(ctx) {
     hideImage,
     requireActiveBook,
     bookOfPath,
+    books,
+    canRead,
+    campaignArtUsed,
     // Accounts & character ownership
     accountAction,
     characterOwner,
@@ -795,7 +798,18 @@ function createWsDispatch(ctx) {
     if (msg.type === "op") {
       const seat = seatOf(client);
       try {
-        if (seat?.role !== "dm") playerOp(msg, records, ruleset, agentHandle);
+        if (seat?.role !== "dm") {
+          const { isCampaignArt } = require("../campaignAssets.cjs");
+          const canUseArt = (ref) => {
+            if (isCampaignArt(ref)) return typeof campaignArtUsed === "function" ? campaignArtUsed(client, ref) : false;
+            if (!ref.includes("@") || ref.startsWith("@")) return !ref.startsWith("@");
+            const named = ref.split("@")[1]?.trim() ?? "";
+            if (!named) return false;
+            const info = books?.list?.().find((b) => b.id === named || b.name === named || b.title === named);
+            return Boolean(info && canRead(client, info.id)) || canRead(client, named);
+          };
+          playerOp(msg, records, ruleset, agentHandle, { canUseArt });
+        }
         let record;
         if (msg.op === "create" && msg.blank === true && msg.input?.type === "character") record = characters.createBlank(agentHandle, msg.input.name, seat);
         else if (msg.op === "create") record = records.create(msg.input, seat);

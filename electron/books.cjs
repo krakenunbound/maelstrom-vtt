@@ -750,15 +750,16 @@ function createBookShelf({ folder, cache = "", also = [], packsFolder = "", modu
     return null;
   }
   // A link's target: a page of this book or another, or a picture.
-  function resolver(book) {
+  function resolver(book, allowBook = null) {
     return Object.assign((linkClass, recordname) => {
       const [inner, moduleName] = String(recordname).split("@");
       // "@*" (FG: any module): the first book of the same game that holds it, this one first.
       if (moduleName === "*") {
-        const candidates = [book.info, ...[...load().values()].filter((info) => info.id !== book.info.id && (info.kraken ?? info.ruleset) === (book.info.kraken ?? book.info.ruleset))];
+        const candidates = [book.info, ...[...load().values()].filter((info) => info.id !== book.info.id && (info.kraken ?? info.ruleset) === (book.info.kraken ?? book.info.ruleset))]
+          .filter((info) => !allowBook || allowBook(info.id));
         for (const info of candidates) {
           const holder = info.id === book.info.id ? book : (() => { try { return read(info.id); } catch { return null; } })();
-          const found = resolver(holder ?? book)(linkClass, `${inner}@${info.name}`);
+          const found = resolver(holder ?? book, allowBook)(linkClass, `${inner}@${info.name}`);
           // A page only where the book has it (an adventure's "Madness" link is the DMG's page, not a page of its own).
           if (found?.page && !holder?.records?.get(`${inner}@${info.name}`)) continue;
           if (found && (found.page || found.file || found.record)) return found;
@@ -767,6 +768,7 @@ function createBookShelf({ folder, cache = "", also = [], packsFolder = "", modu
       }
       const other = moduleName ? byName(moduleName) : book.info;
       if (!other) return null;
+      if (allowBook && !allowBook(other.id)) return null;
       const page = /^reference\.refmanualdata\.([^.]+)$/.exec(inner);
       if (page) return { book: other.id, page: page[1] };
       if (/^image\./.test(inner) || linkClass === "imagewindow") {
@@ -1193,8 +1195,8 @@ function createBookShelf({ folder, cache = "", also = [], packsFolder = "", modu
     },
     // Where a link in one of the book's records goes, as a page's link: { book, page } or { book, file, name } (a
     // picture) or { book, record, name }, or null (the record window follows it).
-    link(id, linkClass, recordname) {
-      return resolver(read(id))(String(linkClass ?? ""), String(recordname ?? ""));
+    link(id, linkClass, recordname, allowBook = null) {
+      return resolver(read(id), allowBook)(String(linkClass ?? ""), String(recordname ?? ""));
     },
     // A picture from a book (a page's, or one of its maps).
     picture(id, file) {

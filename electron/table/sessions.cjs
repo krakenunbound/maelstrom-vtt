@@ -422,6 +422,7 @@ function createTableSessions(ctx) {
       ws.krakenLastMsg = Date.now();
       ws.on("pong", () => {
         ws.krakenAlive = true;
+        ws.krakenLastMsg = Date.now();
       });
       const joinTimer = setTimeout(() => {
         if (!client.joined) ws.close();
@@ -526,22 +527,25 @@ function createTableSessions(ctx) {
           // A name already at the table cannot sit twice.
           let replaced = false;
           let reusedAssetToken = "";
+          let reusedReconnectToken = "";
+          const givenReconnectToken = typeof msg.reconnectToken === "string" ? msg.reconnectToken.slice(0, 100) : "";
           if (client.role === "player") {
             const refuse = (reason, extra = {}) => {
               send(ws, { type: "no", reason, ...extra });
               ws.close();
             };
-            // A non-account seat already at the table: if the same client is rapidly rejoining (sleep/wake, F5 refresh, or
-            // stale half-open TCP before heartbeat reaps it), seamlessly take over the stale socket instead of looping.
+            // A non-account seat already at the table: only the SAME client (proving possession of the
+            // per-seat reconnectToken issued in `ok`) may seamlessly take over its stale live socket
+            // on F5 refresh, sleep/wake, or half-open TCP drop. Never allow IP/idle-time guessing to hijack a live seat.
             if (!accounts?.has(client.name)) {
               const existing = [...clients.entries()].find(([, seat]) => seat.role === "player" && sameName(seat.name, client.name));
               if (existing) {
                 const [other, seat] = existing;
-                const sameOrigin = Boolean(client.address) && seat.address === client.address;
-                const silentMs = Date.now() - (other.krakenLastMsg || 0);
-                if (msg.rejoin === true && (sameOrigin || silentMs > 8_000)) {
+                const validToken = Boolean(givenReconnectToken && seat.reconnectToken && sameSecret(givenReconnectToken, seat.reconnectToken));
+                if (msg.rejoin === true && validToken) {
                   replaced = true;
                   reusedAssetToken = seat.assetToken || "";
+                  reusedReconnectToken = seat.reconnectToken || "";
                   seat.leaving = true;
                   clients.delete(other);
                   try { other.terminate(); } catch { /* ignore */ }
@@ -578,12 +582,13 @@ function createTableSessions(ctx) {
                 if (seat.role !== "player" || !sameName(seat.name, client.name)) continue;
                 replaced = true;
                 reusedAssetToken = reusedAssetToken || seat.assetToken || "";
+                reusedReconnectToken = reusedReconnectToken || seat.reconnectToken || "";
                 seat.leaving = true;
                 send(other, { type: "kicked", reason: `${client.name} signed in somewhere else.` });
                 other.close();
                 removeClient(other);
               }
-            } else if (accounts && accountPassword) {
+            } else if (accounts && accountPassword && !replaced) {
               try {
                 const made = accounts.create(client.name, accountPassword);
                 client.name = made.name;
@@ -601,8 +606,10 @@ function createTableSessions(ctx) {
             client.afk = kept.afk;
             client.handUp = kept.handUp;
           }
-          // Preserve assetToken across reconnects so browser HTTP caches for maps, portraits, tokens, and dice stay warm.
-          client.assetToken = kept?.assetToken || reusedAssetToken || crypto.randomBytes(18).toString("hex");
+          const keptTokenMatches = Boolean(kept && (accounts?.has(client.name) || (givenReconnectToken && kept.reconnectToken && sameSecret(givenReconnectToken, kept.reconnectToken))));
+          // Preserve assetToken & reconnectToken across verified reconnects so browser HTTP caches stay warm.
+          client.assetToken = (keptTokenMatches ? kept.assetToken : "") || reusedAssetToken || crypto.randomBytes(18).toString("hex");
+          client.reconnectToken = (keptTokenMatches ? kept.reconnectToken : "") || reusedReconnectToken || crypto.randomBytes(18).toString("hex");
           client.joined = true;
           clearTimeout(joinTimer);
           // Announce a newly connected player in chat (skip silent reconnects within grace or same-account seat takeovers).
@@ -629,7 +636,7 @@ function createTableSessions(ctx) {
             ...(Array.isArray(msg.checkUses) ? { confirmedUses: itemReceipts.confirmed(client, msg.checkUses) } : {}),
             // The games the GM's packs define (shared/packgame): a seat makes their manifests from these.
             games: packGamesNow(),
-            you: { id: client.id, name: client.name, role: client.role, assetToken: client.assetToken, ...(client.accountToken ? { accountToken: client.accountToken } : {}), account: Boolean(accounts?.has(client.name)) },
+            you: { id: client.id, name: client.name, role: client.role, assetToken: client.assetToken, reconnectToken: client.reconnectToken, ...(client.accountToken ? { accountToken: client.accountToken } : {}), account: Boolean(accounts?.has(client.name)) },
             players: playerList(),
             map: hiddenFor(client) ? emptyView() : map.viewFor(seatOf(client), client.assetToken),
             combat: combatFor(client),

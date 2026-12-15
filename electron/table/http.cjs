@@ -403,10 +403,13 @@ function createTableHttp({
           const found = books.list().find((info) => info.id === book || info.name === book || info.title === book);
           if (!found || !canRead(client, found.id)) return nothing();
           const file = books.file?.(found.id);
+          const allowBook = client.role === "dm" ? null : (bookId) => canRead(client, bookId);
           (file ? prepareModule(file) : Promise.resolve())
             .then(() => {
-              const target = books.link(found.id, url.searchParams.get("class") || "", url.searchParams.get("recordname") || "");
-              return target ? json(target) : nothing();
+              const target = books.link(found.id, url.searchParams.get("class") || "", url.searchParams.get("recordname") || "", allowBook);
+              if (!target) return nothing();
+              if (client.role !== "dm" && (!target.book || !canRead(client, target.book))) return nothing();
+              return json(target);
             })
             .catch(() => nothing());
           return;
@@ -652,7 +655,15 @@ function createTableHttp({
       const row = url.searchParams.get("row");
       const reference = row ? record?.data?.inventorylist?.[row]?.picture : record?.data?.[kind] || record?.data?.picture || record?.data?.token;
       const named = String(reference ?? "").split("@")[1]?.trim() ?? "";
-      const reaches = !named || client?.role === "dm" || !record.owner || named === record.source || canRead(client, named);
+      const namedBook = named && books ? books.list().find((info) => info.id === named || info.name === named || info.title === named) : null;
+      const canReadNamed = Boolean(namedBook && canRead(client, namedBook.id)) || (Boolean(named) && canRead(client, named));
+      const isPlayerEditable = record?.type === "character" || record?.type === "note";
+      const reaches =
+        !named ||
+        client?.role === "dm" ||
+        (Boolean(record?.source) && named === record.source) ||
+        (!isPlayerEditable && !record?.owner) ||
+        canReadNamed;
       const picture = allowed && reaches ? modulePicture(reference, record.source) : null;
       if (!picture) {
         res.writeHead(404, { "Cache-Control": "no-store" });

@@ -99,34 +99,47 @@ const fileName = (name) => `${String(name).replace(/[<>:"/\\|?*\x00-\x1f]/g, "_"
 // ZIP64 replaces only the overflowing fields, in original field order.
 // A small picture can be stored beyond the 4 GiB mark in a large module.
 function entryLocation(directory, i, nameLength) {
+  let uncompressed = directory.readUInt32LE(i + 24);
   let packed = directory.readUInt32LE(i + 20);
   let offset = directory.readUInt32LE(i + 42);
-  if (packed !== 0xffffffff && offset !== 0xffffffff) return { packed, offset };
+  if (uncompressed !== 0xffffffff && packed !== 0xffffffff && offset !== 0xffffffff) return { uncompressed, packed, offset };
   let pos = i + 46 + nameLength;
-  const end = pos + directory.readUInt16LE(i + 30);
+  const end = Math.min(directory.length, pos + directory.readUInt16LE(i + 30));
   while (pos + 4 <= end) {
     const kind = directory.readUInt16LE(pos);
     const next = pos + 4 + directory.readUInt16LE(pos + 2);
     if (next > end) break;
     if (kind === 1) {
       const fields = directory.subarray(pos + 4, next);
-      let at = directory.readUInt32LE(i + 24) === 0xffffffff ? 8 : 0;
+      let at = 0;
+      if (uncompressed === 0xffffffff) {
+        if (at + 8 > fields.length) throw new Error("Truncated ZIP64 uncompressed size.");
+        uncompressed = Number(fields.readBigUInt64LE(at));
+        at += 8;
+      }
       if (packed === 0xffffffff) {
+        if (at + 8 > fields.length) throw new Error("Truncated ZIP64 compressed size.");
         packed = Number(fields.readBigUInt64LE(at));
         at += 8;
       }
-      if (offset === 0xffffffff) offset = Number(fields.readBigUInt64LE(at));
-      return { packed, offset };
+      if (offset === 0xffffffff) {
+        if (at + 8 > fields.length) throw new Error("Truncated ZIP64 offset.");
+        offset = Number(fields.readBigUInt64LE(at));
+      }
+      return { uncompressed, packed, offset };
     }
     pos = next;
   }
   throw new Error("Missing ZIP64 entry details.");
 }
 
+const DEFAULT_MAX_ENTRY_BYTES = 512 * 1024 * 1024;
+const DEFAULT_MAX_TOTAL_BYTES = 2 * 1024 * 1024 * 1024;
+
 // Some entries of a pack (or any zip: an FG module), read from the zip's directory at its end: only
 // those entries' bytes are read from disk, not the whole file (a pack is
 // hundreds of megabytes of pictures; its description a few kilobytes).
-function readEntries(file, names) {
+function readEntries(file, names, { maxEntryBytes = DEFAULT_MAX_ENTRY_BYTES, maxTotalBytes = DEFAULT_MAX_TOTAL_BYTES, inspectMeta = null } = {}) {
   const wanted = typeof names === "function" ? names : (name) => names.includes(name);
   const fd = fs.openSync(file, "r");
   try {
@@ -144,11 +157,13 @@ function readEntries(file, names) {
     };
     const tail = at(Math.min(size, 65557), Math.max(0, size - 65557));
     const end = tail.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
-    if (end < 0) throw new Error("That is not a Maelstrom pack.");
+    if (end < 0 || end + 22 > tail.length) throw new Error("That is not a Maelstrom pack.");
     let length = tail.readUInt32LE(end + 12);
     let position = tail.readUInt32LE(end + 16);
     if (length === 0xffffffff || position === 0xffffffff) {
-      const locator = at(20, size - tail.length + end - 20);
+      const locatorPos = size - tail.length + end - 20;
+      if (locatorPos < 0) throw new Error("Missing ZIP64 locator.");
+      const locator = at(20, locatorPos);
       if (locator.readUInt32LE(0) !== 0x07064b50) throw new Error("Missing ZIP64 locator.");
       const zip64 = at(56, Number(locator.readBigUInt64LE(8)));
       if (zip64.readUInt32LE(0) !== 0x06064b50) throw new Error("Missing ZIP64 directory.");
@@ -156,18 +171,28 @@ function readEntries(file, names) {
       position = Number(zip64.readBigUInt64LE(48));
     }
     const directory = at(length, position);
-    const found = {};
+    const found = Object.create(null);
+    let totalInflated = 0;
     for (let i = 0; i + 46 <= directory.length && directory.readUInt32LE(i) === 0x02014b50; ) {
       const nameLength = directory.readUInt16LE(i + 28);
+      if (i + 46 + nameLength > directory.length) throw new Error("Truncated pack directory entry.");
       const name = directory.toString("utf8", i + 46, i + 46 + nameLength);
+      const loc = entryLocation(directory, i, nameLength);
+      if (inspectMeta) inspectMeta({ name, uncompressed: loc.uncompressed, packed: loc.packed });
       if (wanted(name)) {
         const method = directory.readUInt16LE(i + 10);
         if (method !== 8 && method !== 0) throw new Error("Unsupported pack compression.");
-        const { packed, offset } = entryLocation(directory, i, nameLength);
-        const local = at(30, offset);
+        if (loc.uncompressed > maxEntryBytes) throw new Error(`Pack entry "${name}" exceeds uncompressed size limit.`);
+        if (totalInflated + loc.uncompressed > maxTotalBytes) throw new Error("Pack exceeds total uncompressed size limit.");
+        const local = at(30, loc.offset);
         if (local.readUInt32LE(0) !== 0x04034b50) throw new Error("Invalid pack entry.");
-        const data = at(packed, offset + 30 + local.readUInt16LE(26) + local.readUInt16LE(28));
-        found[name] = method === 8 ? inflateSync(data) : new Uint8Array(data.buffer, data.byteOffset, data.length);
+        const data = at(loc.packed, loc.offset + 30 + local.readUInt16LE(26) + local.readUInt16LE(28));
+        const inflated = method === 8 ? inflateSync(data, loc.uncompressed > 0 ? { out: new Uint8Array(loc.uncompressed) } : undefined) : new Uint8Array(data.buffer, data.byteOffset, data.length);
+        if (inflated.length > maxEntryBytes || totalInflated + inflated.length > maxTotalBytes) {
+          throw new Error("Pack exceeds uncompressed size limit.");
+        }
+        totalInflated += inflated.length;
+        found[name] = inflated;
       }
       i += 46 + nameLength + directory.readUInt16LE(i + 30) + directory.readUInt16LE(i + 32);
     }
@@ -348,11 +373,13 @@ function makePack(source, { read, describe, folder = packFolder(), onProgress = 
   const { info } = module;
   const home = gameFolder(folder, krakenRuleset(info.ruleset));
   fs.mkdirSync(home, { recursive: true });
-  // fileName: the pack's own (a Foundry module is named by its title, not its folder's id).
-  const target = path.join(home, (fileName || path.basename(source).replace(/\.mod$/i, "")) + EXTENSION);
+  // fileName: sanitized so caller input can never traverse outside home.
+  const rawBase = String(fileName || path.basename(source).replace(/\.mod$/i, "")).replace(/\.kpack$/i, "");
+  const safeBase = path.basename(rawBase.replaceAll("\\", "/")).replace(/[<>:"/\\|?*\x00-\x1f]/g, "_").replace(/[. ]+$/, "").slice(0, 120) || "Book";
+  const target = path.join(home, safeBase + EXTENSION);
   // The same pack left flat in the packs folder by an older Maelstrom: replaced by this one.
   const flat = path.join(folder, path.basename(target));
-  const temporary = `${target}.part`;
+  const temporary = `${target}.${process.pid}.${Date.now()}.part`;
   const files = sourceFiles(source);
   const kept = files.names.filter((item) => KEEP.test(item.name));
   const hasClientXml = files.names.some((item) => /^client\.xml$/i.test(item.name));
@@ -397,6 +424,7 @@ function makePack(source, { read, describe, folder = packFolder(), onProgress = 
     zip.add(entry);
     entry.push(bytes, true);
   };
+  let promoted = false;
   try {
     add(MANIFEST, strToU8(JSON.stringify(manifest, null, 1)), true);
     add(RECORDS, strToU8(JSON.stringify(records)), true);
@@ -424,12 +452,29 @@ function makePack(source, { read, describe, folder = packFolder(), onProgress = 
     zip.end();
   } finally {
     fs.closeSync(fd);
+    if (!promoted && (failed || !finished)) {
+      try {
+        fs.rmSync(temporary, { force: true });
+      } catch {
+        /* ignore cleanup error */
+      }
+    }
   }
   if (failed || !finished) {
-    fs.rmSync(temporary, { force: true });
     throw failed ?? new Error("The pack could not be written.");
   }
-  fs.renameSync(temporary, target);
+  try {
+    fs.renameSync(temporary, target);
+    promoted = true;
+  } finally {
+    if (!promoted) {
+      try {
+        fs.rmSync(temporary, { force: true });
+      } catch {
+        /* ignore cleanup error */
+      }
+    }
+  }
   if (flat !== target && fs.existsSync(flat)) fs.rmSync(flat, { force: true });
   return { file: target, name: manifest.name, title: manifest.title, ruleset: manifest.ruleset, records: records.length, pictures: kept.length + Object.keys(extra).length, bytes: fs.statSync(target).size, ...(manifest.from?.report ? { report: manifest.from.report } : {}) };
 }

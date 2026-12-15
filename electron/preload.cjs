@@ -1,6 +1,14 @@
-const { contextBridge, ipcRenderer } = require("electron");
+const { contextBridge, ipcRenderer, webUtils } = require("electron");
 
 contextBridge.exposeInMainWorld("kraken", {
+  // Electron 32+ removed File.path; webUtils.getPathForFile resolves dropped local file/folder paths safely.
+  getPathForFile: (file) => {
+    try {
+      return webUtils?.getPathForFile ? webUtils.getPathForFile(file) : "";
+    } catch {
+      return "";
+    }
+  },
   // A window of its own brought back (restored if minimized, in front), and whether it is minimized.
   popOutShow: (name) => ipcRenderer.invoke("popout-show", name),
   setUiScale: (factor) => ipcRenderer.send("ui-scale", factor),

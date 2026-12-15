@@ -303,12 +303,11 @@ function writeState(file, id, state, { records = true } = {}) {
   const writingRecords = Boolean((records || recovered || state[journal.replayed]?.records) && Array.isArray(rows));
   let prevGen = Number.isInteger(rest._gen) ? rest._gen : 0;
   let recordsHash = typeof rest._recordsHash === "string" ? rest._recordsHash : "";
-  if (!prevGen || (!writingRecords && !recordsHash)) {
-    const existing = readCandidate(statePath, isStateDoc);
-    if (existing.ok) {
-      if (!prevGen && Number.isInteger(existing.value._gen)) prevGen = existing.value._gen;
-      if (!writingRecords && !recordsHash && typeof existing.value._recordsHash === "string") recordsHash = existing.value._recordsHash;
-    }
+  // Always read the on-disk state.json generation so a prior Step-3 rename failure never reuses an in-use staging file.
+  const existing = readCandidate(statePath, isStateDoc);
+  if (existing.ok) {
+    if (Number.isInteger(existing.value._gen)) prevGen = Math.max(prevGen, existing.value._gen);
+    if (!writingRecords && !recordsHash && typeof existing.value._recordsHash === "string") recordsHash = existing.value._recordsHash;
   }
   // Do not reuse an interrupted generation's staging path.
   const gen = Math.max(prevGen, Number.isInteger(recovered?.generation) ? recovered.generation : 0) + 1;

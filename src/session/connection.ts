@@ -1,6 +1,6 @@
 export type HostInput = { name: string; port: number; password: string; lan: boolean; cloud: boolean; upnp?: boolean; listed?: boolean; campaignId: string };
 // accountPassword: the player's own password (their account at that table).
-export type JoinInput = { name: string; address: string; port: number; password: string; accountPassword?: string; rejoin?: boolean };
+export type JoinInput = { name: string; address: string; port: number; password: string; accountPassword?: string; rejoin?: boolean; reconnectToken?: string };
 
 export type HostInfo = {
   port: number;
@@ -19,7 +19,7 @@ export type HostInfo = {
 };
 
 // account: the player's account at that table (its password, or the token this browser kept).
-export type JoinMessage = { name: string; password: string; hostToken?: string; account?: { password?: string; token?: string }; rejoin?: boolean };
+export type JoinMessage = { name: string; password: string; hostToken?: string; account?: { password?: string; token?: string }; rejoin?: boolean; reconnectToken?: string };
 
 // A browser stays signed in to a table's account: the name and the token the
 // host gave, kept per table (address:port). Never the password.
@@ -51,7 +51,7 @@ export function keepSignIn(table: string, signIn: SignIn) {
 // Per-tab browser refresh (F5) session resume: remembers the active seat (account or guest)
 // in sessionStorage ONLY for this browser tab so refreshing resumes play with zero friction.
 // Cleared immediately on Leave, Sign Out, Kick, Ban, or Table Closed.
-export type TabSession = { name: string; password: string; accountToken?: string };
+export type TabSession = { name: string; password: string; accountToken?: string; reconnectToken?: string };
 const tabSessionKey = (table: string) => `kraken-tab-seat:${table.toLowerCase()}`;
 export function savedTabSession(table: string): TabSession | null {
   if (!table) return null;
@@ -62,6 +62,7 @@ export function savedTabSession(table: string): TabSession | null {
       name: raw.name.trim().slice(0, 24),
       password: typeof raw.password === "string" ? raw.password : "",
       ...(typeof raw.accountToken === "string" && raw.accountToken ? { accountToken: raw.accountToken } : {}),
+      ...(typeof raw.reconnectToken === "string" && raw.reconnectToken ? { reconnectToken: raw.reconnectToken } : {}),
     };
   } catch {
     return null;

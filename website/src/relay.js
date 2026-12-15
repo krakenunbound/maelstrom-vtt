@@ -44,6 +44,9 @@ const MAX_PLAYERS = 64;
 const MAX_PENDING_HTTP = 64;
 const MAX_REQ_BODY = 10 * 1024 * 1024; // 10 MB cap per relayed player HTTP upload
 const MAX_WS_MSG = 1024 * 1024; // 1 MB cap per relayed player WebSocket frame
+const CHUNK_BYTES = 192 * 1024; // 192 KB raw -> ~256 KB base64 (well under CF's 1 MB WS frame limit)
+const WS_INLINE_JSON_LIMIT = 512 * 1024;
+const MAX_WS_HOST_REASSEMBLE = 16 * 1024 * 1024; // 16 MB cap for large host->player welcome/state payloads
 const NULL_BODY_STATUSES = new Set([101, 204, 205, 304]);
 
 export class TableRelay extends DurableObject {
@@ -52,6 +55,7 @@ export class TableRelay extends DurableObject {
     this.hostWs = null;
     this.hostKeyHash = null;
     this.players = new Map();
+    this.wsPending = new Map(); // connId -> { chunks: Uint8Array[], total: number, bin: boolean }
     this.pendingHttp = new Map();
     this.seq = 0;
   }
@@ -69,14 +73,41 @@ export class TableRelay extends DurableObject {
     return stored || null;
   }
 
-  sendHost(msg) {
+  sendHostRaw(serialized) {
     if (!this.hostWs || this.hostWs.readyState !== 1) return false;
     try {
-      this.hostWs.send(JSON.stringify(msg));
+      this.hostWs.send(serialized);
       return true;
     } catch {
       return false;
     }
+  }
+
+  sendHost(msg) {
+    return this.sendHostRaw(JSON.stringify(msg));
+  }
+
+  sendPlayerToHost(connId, payload, isBinary) {
+    if (isBinary) {
+      if (payload.byteLength <= CHUNK_BYTES) {
+        return this.sendHost({ t: "ws-bin", id: connId, b64: bytesToB64(payload) });
+      }
+      for (let offset = 0; offset < payload.byteLength; offset += CHUNK_BYTES) {
+        const slice = payload.subarray(offset, Math.min(payload.byteLength, offset + CHUNK_BYTES));
+        if (!this.sendHost({ t: "ws-chunk", id: connId, bin: 1, b64: bytesToB64(slice) })) return false;
+      }
+      return this.sendHost({ t: "ws-end", id: connId, bin: 1 });
+    }
+    if (payload.length <= CHUNK_BYTES) {
+      const frame = JSON.stringify({ t: "ws-msg", id: connId, data: payload });
+      if (frame.length <= WS_INLINE_JSON_LIMIT) return this.sendHostRaw(frame);
+    }
+    const bytes = new TextEncoder().encode(payload);
+    for (let offset = 0; offset < bytes.byteLength; offset += CHUNK_BYTES) {
+      const slice = bytes.subarray(offset, Math.min(bytes.byteLength, offset + CHUNK_BYTES));
+      if (!this.sendHost({ t: "ws-chunk", id: connId, bin: 0, b64: bytesToB64(slice) })) return false;
+    }
+    return this.sendHost({ t: "ws-end", id: connId, bin: 0 });
   }
 
   cleanupHost(ws) {
@@ -96,6 +127,7 @@ export class TableRelay extends DurableObject {
       }
     }
     this.pendingHttp.clear();
+    this.wsPending.clear();
     for (const [, playerWs] of this.players) {
       try {
         playerWs.close(1012, "Host disconnected");
@@ -171,6 +203,7 @@ export class TableRelay extends DurableObject {
     if (t === "http-chunk") {
       const pending = this.pendingHttp.get(msg.id);
       if (!pending?.controller || !msg.b64) return;
+      pending.armTimer?.();
       try {
         pending.controller.enqueue(b64ToBytes(msg.b64));
       } catch {
@@ -214,24 +247,65 @@ export class TableRelay extends DurableObject {
       return;
     }
 
-    if (t === "ws-msg" || t === "ws-bin") {
-      const playerWs = this.players.get(msg.id);
+    const deliverPlayer = (connId, payload) => {
+      const playerWs = this.players.get(connId);
       if (!playerWs || playerWs.readyState !== 1) return;
       try {
-        playerWs.send(t === "ws-bin" ? b64ToBytes(msg.b64) : String(msg.data ?? ""));
+        playerWs.send(payload);
       } catch {
-        this.players.delete(msg.id);
+        this.players.delete(connId);
+        this.wsPending.delete(connId);
         try {
           playerWs.close(1011, "Send failed");
         } catch {
           /* ignore */
         }
-        this.sendHost({ t: "ws-close", id: msg.id, code: 1011, reason: "Send failed" });
+        this.sendHost({ t: "ws-close", id: connId, code: 1011, reason: "Send failed" });
       }
+    };
+
+    if (t === "ws-msg" || t === "ws-bin") {
+      deliverPlayer(msg.id, t === "ws-bin" ? b64ToBytes(msg.b64) : String(msg.data ?? ""));
+      return;
+    }
+
+    if (t === "ws-chunk") {
+      if (!this.players.has(msg.id) || typeof msg.b64 !== "string") return;
+      const chunk = b64ToBytes(msg.b64);
+      let pending = this.wsPending.get(msg.id);
+      if (!pending) {
+        pending = { chunks: [], total: 0, bin: Boolean(msg.bin) };
+        this.wsPending.set(msg.id, pending);
+      }
+      if (pending.total + chunk.byteLength > MAX_WS_HOST_REASSEMBLE) {
+        this.wsPending.delete(msg.id);
+        const playerWs = this.players.get(msg.id);
+        this.players.delete(msg.id);
+        try { playerWs?.close(1009, "Message too big"); } catch { /* ignore */ }
+        this.sendHost({ t: "ws-close", id: msg.id, code: 1009, reason: "Message too big" });
+        return;
+      }
+      pending.chunks.push(chunk);
+      pending.total += chunk.byteLength;
+      return;
+    }
+
+    if (t === "ws-end") {
+      const pending = this.wsPending.get(msg.id);
+      this.wsPending.delete(msg.id);
+      if (!pending) return;
+      const merged = new Uint8Array(pending.total);
+      let offset = 0;
+      for (const chunk of pending.chunks) {
+        merged.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+      deliverPlayer(msg.id, pending.bin || Boolean(msg.bin) ? merged : new TextDecoder().decode(merged));
       return;
     }
 
     if (t === "ws-close") {
+      this.wsPending.delete(msg.id);
       const playerWs = this.players.get(msg.id);
       if (!playerWs) return;
       this.players.delete(msg.id);
@@ -321,7 +395,7 @@ export class TableRelay extends DurableObject {
             try { server.close(1009, "Message too big"); } catch { /* ignore */ }
             return;
           }
-          this.sendHost({ t: "ws-msg", id: connId, data: event.data });
+          this.sendPlayerToHost(connId, event.data, false);
         } else {
           const bytes = event.data instanceof ArrayBuffer ? new Uint8Array(event.data) : new Uint8Array(event.data.buffer || event.data);
           if (bytes.byteLength > MAX_WS_MSG) {
@@ -329,10 +403,11 @@ export class TableRelay extends DurableObject {
             try { server.close(1009, "Message too big"); } catch { /* ignore */ }
             return;
           }
-          this.sendHost({ t: "ws-bin", id: connId, b64: bytesToB64(bytes) });
+          this.sendPlayerToHost(connId, bytes, true);
         }
       });
       const finish = (code, reason) => {
+        this.wsPending.delete(connId);
         if (!this.players.has(connId)) return;
         this.players.delete(connId);
         this.sendHost({ t: "ws-close", id: connId, code: code || 1000, reason: reason || "" });
@@ -351,8 +426,9 @@ export class TableRelay extends DurableObject {
       return new Response("Request payload too large.", { status: 413 });
     }
     const reqId = `h${++this.seq}`;
+    const hostRef = this.hostWs;
     // Reserve the pending slot BEFORE streaming the request body so concurrent chunked POSTs cannot bypass MAX_PENDING_HTTP.
-    const slot = { resolve: () => undefined, timer: null, started: false, controller: null, method: request.method };
+    const slot = { resolve: () => undefined, timer: null, armTimer: null, started: false, controller: null, method: request.method };
     this.pendingHttp.set(reqId, slot);
     const headers = {};
     for (const [k, v] of request.headers.entries()) {
@@ -371,7 +447,7 @@ export class TableRelay extends DurableObject {
           total += value.byteLength;
           if (total > MAX_REQ_BODY) {
             reader.cancel().catch(() => undefined);
-            this.pendingHttp.delete(reqId);
+            if (this.pendingHttp.get(reqId) === slot) this.pendingHttp.delete(reqId);
             return new Response("Request payload too large.", { status: 413 });
           }
           chunks.push(value);
@@ -386,27 +462,37 @@ export class TableRelay extends DurableObject {
           bodyB64 = bytesToB64(merged);
         }
       } catch {
-        this.pendingHttp.delete(reqId);
+        if (this.pendingHttp.get(reqId) === slot) this.pendingHttp.delete(reqId);
         return new Response("Bad request body.", { status: 400 });
       }
     }
+    // If the host disconnected or reconnected while the request body was streaming, abort cleanly instead of hanging.
+    if (this.hostWs !== hostRef || this.pendingHttp.get(reqId) !== slot) {
+      if (this.pendingHttp.get(reqId) === slot) this.pendingHttp.delete(reqId);
+      return new Response("The GM's table disconnected.", { status: 502 });
+    }
 
     return await new Promise((resolve) => {
-      const timer = setTimeout(() => {
-        const pending = this.pendingHttp.get(reqId);
-        if (!pending) return;
-        this.pendingHttp.delete(reqId);
-        if (!pending.started) resolve(new Response("The GM's table took too long to answer.", { status: 504 }));
-        else {
-          try {
-            pending.controller.error(new Error("Gateway timeout"));
-          } catch {
-            /* ignore */
+      const armTimer = () => {
+        if (slot.timer) clearTimeout(slot.timer);
+        slot.timer = setTimeout(() => {
+          const pending = this.pendingHttp.get(reqId);
+          if (!pending) return;
+          this.pendingHttp.delete(reqId);
+          this.sendHost({ t: "http-abort", id: reqId });
+          if (!pending.started) resolve(new Response("The GM's table took too long to answer.", { status: 504 }));
+          else {
+            try {
+              pending.controller.error(new Error("Gateway timeout"));
+            } catch {
+              /* ignore */
+            }
           }
-        }
-      }, 30000);
+        }, 30000);
+      };
       slot.resolve = resolve;
-      slot.timer = timer;
+      slot.armTimer = armTimer;
+      armTimer();
       const sent = this.sendHost({
         t: "http-req",
         id: reqId,
@@ -417,7 +503,7 @@ export class TableRelay extends DurableObject {
         ...(bodyB64 ? { bodyB64 } : {}),
       });
       if (!sent) {
-        clearTimeout(timer);
+        clearTimeout(slot.timer);
         this.pendingHttp.delete(reqId);
         resolve(new Response("The GM's table is not connected.", { status: 503 }));
       }

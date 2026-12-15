@@ -75,10 +75,13 @@ function modulePacks(folder, manifest) {
       continue;
     }
     // The manifest's path, else Foundry's own default: the LevelDB folder packs/<name>, or the older packs/<name>.db.
-    const given = pack.path ? path.join(folder, pack.path) : "";
+    const resolvedFolder = path.resolve(folder) + path.sep;
+    const inside = (candidate) => Boolean(candidate) && path.resolve(candidate).startsWith(resolvedFolder);
+    const given = pack.path ? path.resolve(folder, String(pack.path)) : "";
+    const safeName = String(pack.name ?? "").replace(/[\\/]/g, "");
     // Foundry v11+ moves a "packs/x.db" pack into the LevelDB folder "packs/x" (the manifest may still say .db, the
     // old file left beside it): the folder first, as Foundry reads it.
-    const candidates = [given.replace(/\.db$/i, ""), given, path.join(folder, "packs", pack.name ?? ""), path.join(folder, "packs", `${pack.name ?? ""}.db`)].filter(Boolean);
+    const candidates = [given.replace(/\.db$/i, ""), given, safeName ? path.resolve(folder, "packs", safeName) : "", safeName ? path.resolve(folder, "packs", `${safeName}.db`) : ""].filter(inside);
     const found = candidates.find((at) => fs.existsSync(at) && (fs.statSync(at).isDirectory() ? fs.existsSync(path.join(at, "CURRENT")) || fs.readdirSync(at).some((f) => /\.(log|ldb|sst)$/i.test(f)) : /\.db$/i.test(at)));
     if (!found) {
       out.push({ ...row, skipped: `its file is not in the module (module.json says "${pack.path ?? `packs/${pack.name}`}")` });

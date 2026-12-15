@@ -1264,7 +1264,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     return { pulled: [...clients.values()].filter((client) => client.role !== "dm" && !hiddenFor(client)).length, x, y, width, height };
   }
   const { archiveSession, sessionLog } = createSessionLog({
-    chat, sessions, thisSession, sessionStore,
+    chat, sessions, thisSession, sessionStore, onChange,
   });
   const { startVote, openReady, startReadyCheck, answerReady, endReadyCheck, castVote } = createVotes({
     onChange, clients, chat, sameName, addChat, broadcast,
@@ -1313,6 +1313,9 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     hideImage,
     requireActiveBook,
     bookOfPath,
+    books,
+    canRead,
+    campaignArtUsed,
     accountAction,
     characterOwner,
     takeCharacter,

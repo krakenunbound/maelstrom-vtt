@@ -87,7 +87,7 @@ export function useConnectionActions({ connect, requireTable, setConnecting, set
         const hostToken = !relay && (address === "127.0.0.1" || address === "localhost") ? new URLSearchParams(window.location.search).get("hostToken") || undefined : undefined;
         await connect(
           endpoint(address, input.port, "ws"),
-          { name: input.name, password: input.password, ...(hostToken ? { hostToken } : {}), ...(input.rejoin ? { rejoin: true } : {}), account },
+          { name: input.name, password: input.password, ...(hostToken ? { hostToken } : {}), ...(input.rejoin ? { rejoin: true } : {}), ...(input.reconnectToken ? { reconnectToken: input.reconnectToken } : {}), account },
           tableKey,
           endpoint(address, input.port, "http"),
         );

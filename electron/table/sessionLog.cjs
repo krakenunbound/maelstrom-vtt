@@ -1,6 +1,6 @@
 const { text } = require("./values.cjs");
 
-function createSessionLog({ chat, sessions, thisSession, sessionStore }) {
+function createSessionLog({ chat, sessions, thisSession, sessionStore, onChange = null }) {
   // The Session Log: the campaign's sittings, each one's chat (the GM's whole view), and an export of it.
   function linesOf(session) {
     const index = sessions.indexOf(session);
@@ -14,9 +14,11 @@ function createSessionLog({ chat, sessions, thisSession, sessionStore }) {
   function archiveSession() {
     thisSession.ended = Date.now();
     const lines = linesOf(thisSession);
-    if (!lines.length) return;
-    sessionStore.save(thisSession.id, lines);
-    thisSession.archived = true;
+    if (lines.length) {
+      sessionStore.save(thisSession.id, lines);
+      thisSession.archived = true;
+    }
+    onChange?.("table");
   }
   function sessionLog(args = {}) {
     const action = String(args.action ?? "sessions");

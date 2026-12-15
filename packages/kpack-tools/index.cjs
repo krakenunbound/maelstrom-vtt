@@ -321,6 +321,67 @@ function verify(packPath, { maxEntries = 50000, maxTotalUncompressedBytes = 2 * 
     else warnings.push(message);
   };
 
+  // Pre-scan ZIP central directory BEFORE inflating any entry to enforce entry count, path safety, and uncompressed byte limits.
+  const entrySet = new Set();
+  const entryLower = new Map();
+  let entryCount = 0;
+  let totalUncompressed = 0;
+  try {
+    packs.readEntries(full, () => false, {
+      inspectMeta: ({ name, uncompressed }) => {
+        entryCount += 1;
+        totalUncompressed += Number(uncompressed) || 0;
+        const raw = String(name ?? "");
+        const clean = raw.replaceAll("\\", "/");
+        if (clean.startsWith("/") || /^[a-zA-Z]:/.test(clean) || clean.split("/").includes("..")) {
+          addFinding("Blocked", "ARCHIVE_UNSAFE_PATH", raw, `Unsafe archive member path "${raw}".`, "Rebuild archive with safe relative paths.");
+        }
+        const lower = clean.toLowerCase();
+        if (entrySet.has(clean)) {
+          addFinding("Blocked", "ARCHIVE_DUPLICATE_ENTRY", clean, `Duplicate archive member "${clean}".`);
+        }
+        entrySet.add(clean);
+        if (!entryLower.has(lower)) entryLower.set(lower, []);
+        entryLower.get(lower).push(clean);
+      },
+    });
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : String(error);
+    return {
+      ok: false,
+      health: "error",
+      status: "Blocked",
+      file: full,
+      contractVersion: CONTRACT_VERSION,
+      converterVersion: VERSION,
+      errors: [msg],
+      warnings: [],
+      findings: [{ severity: "Blocked", code: "ARCHIVE_UNREADABLE", locator: path.basename(full), message: msg }],
+    };
+  }
+
+  if (entryCount > maxEntries) {
+    addFinding("Blocked", "ARCHIVE_TOO_MANY_ENTRIES", path.basename(full), `Archive has ${entryCount} entries (limit ${maxEntries}).`);
+  }
+  if (totalUncompressed > maxTotalUncompressedBytes) {
+    addFinding("Blocked", "ARCHIVE_SIZE_EXCEEDED", path.basename(full), `Archive uncompressed size (${totalUncompressed} bytes) exceeds limit (${maxTotalUncompressedBytes} bytes).`);
+  }
+  if (errors.length > 0) {
+    return {
+      ok: false,
+      health: "error",
+      status: "Blocked",
+      file: full,
+      contractVersion: CONTRACT_VERSION,
+      converterVersion: VERSION,
+      archiveEntries: entryCount,
+      totalUncompressedBytes: totalUncompressed,
+      errors,
+      warnings,
+      findings,
+    };
+  }
+
   let manifest;
   let read;
   try {
@@ -341,32 +402,11 @@ function verify(packPath, { maxEntries = 50000, maxTotalUncompressedBytes = 2 * 
     };
   }
 
-  const entrySet = new Set();
-  const entryLower = new Map();
-  let entryCount = 0;
-  let totalUncompressed = 0;
-  packs.readEntries(full, (name) => {
-    entryCount += 1;
-    const raw = String(name ?? "");
-    const clean = raw.replaceAll("\\", "/");
-    if (clean.startsWith("/") || /^[a-zA-Z]:/.test(clean) || clean.split("/").includes("..")) {
-      addFinding("Blocked", "ARCHIVE_UNSAFE_PATH", raw, `Unsafe archive member path "${raw}".`, "Rebuild archive with safe relative paths.");
-    }
-    const lower = clean.toLowerCase();
-    if (entrySet.has(clean)) {
-      addFinding("Blocked", "ARCHIVE_DUPLICATE_ENTRY", clean, `Duplicate archive member "${clean}".`);
-    }
-    entrySet.add(clean);
-    if (!entryLower.has(lower)) entryLower.set(lower, []);
-    entryLower.get(lower).push(clean);
-    return false;
-  });
-  if (entryCount > maxEntries) {
-    addFinding("Blocked", "ARCHIVE_TOO_MANY_ENTRIES", path.basename(full), `Archive has ${entryCount} entries (limit ${maxEntries}).`);
-  }
-
   if (!manifest.name) addFinding("Blocked", "MANIFEST_NO_NAME", "kraken-pack.json", "Manifest is missing 'name'.");
   if (!manifest.ruleset) addFinding("Review", "MANIFEST_NO_RULESET", "kraken-pack.json", "Manifest has no 'ruleset' (defaults to Any).");
+  if (manifest.thumbnail && !entrySet.has(manifest.thumbnail) && !entryLower.has(manifest.thumbnail.toLowerCase())) {
+    addFinding("Review", "MEDIA_MISSING_THUMBNAIL", manifest.thumbnail, `Thumbnail "${manifest.thumbnail}" listed in manifest is missing from archive.`);
+  }
   if (entrySet.has("game.json") && entrySet.has("ruleset.json")) {
     addFinding("Blocked", "GAME_DUPLICATE_DEFINITION", "game.json", "Archive contains both game.json and ruleset.json; supply only one.", "Remove ruleset.json and keep game.json.");
   }
@@ -516,12 +556,6 @@ function verify(packPath, { maxEntries = 50000, maxTotalUncompressedBytes = 2 * 
   }
 
   const { semanticDigest: semDigest, mediaDigests } = semanticDigest(full);
-  for (const name of Object.keys(mediaDigests)) {
-    totalUncompressed += 1;
-  }
-  if (totalUncompressed > maxTotalUncompressedBytes) {
-    addFinding("Blocked", "ARCHIVE_SIZE_EXCEEDED", path.basename(full), "Archive exceeds uncompressed limit.");
-  }
 
   const ok = errors.length === 0;
   const health = !ok ? "error" : warnings.length > 0 ? "warnings" : "clean";
@@ -644,7 +678,8 @@ function compile(sourcePath, { outDir, fileName = "", projectScene = true, onPro
     const m = packs.readManifest(full);
     const targetDir = packs.gameFolder(destRoot, m.ruleset || "Any");
     fs.mkdirSync(targetDir, { recursive: true });
-    const dest = path.join(targetDir, fileName ? `${fileName}.kpack` : path.basename(full));
+    const safeOutName = fileName ? packs.fileName(path.basename(String(fileName).replaceAll("\\", "/")).replace(/\.kpack$/i, "")) : path.basename(full);
+    const dest = path.join(targetDir, safeOutName);
     if (path.resolve(full) !== path.resolve(dest)) {
       fs.copyFileSync(full, `${dest}.part`);
       fs.renameSync(`${dest}.part`, dest);

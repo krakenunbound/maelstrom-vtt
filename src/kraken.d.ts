@@ -94,6 +94,7 @@ export type KrakenPacksApi = {
   onEvent: (handler: (event: { id: string; ok: boolean; name?: string; title?: string; ruleset?: string; status?: string; skipped?: boolean; file?: string; warnings?: string[]; error?: string }) => void) => () => void;
 };
 export type KrakenApi = {
+  getPathForFile?: (file: File) => string;
   assistant?: KrakenAssistantApi;
   packs?: KrakenPacksApi;
   addresses: () => Promise<string[]>;

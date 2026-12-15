@@ -173,13 +173,17 @@ function resolveFoundryAsset(src, worldFolder, foundryDataDir) {
   } catch {
     /* keep raw */
   }
-  rel = rel.replace(/^\/+/, "");
-  const candidates = [
-    path.join(worldFolder, rel),
-    foundryDataDir ? path.join(foundryDataDir, rel) : "",
-    path.join(path.dirname(path.dirname(worldFolder)), rel),
+  rel = rel.replaceAll("\\", "/").replace(/^\/+/, "");
+  if (!rel || /^[a-zA-Z]:/.test(rel) || rel.split("/").includes("..")) return "";
+  const roots = [
+    worldFolder,
+    foundryDataDir || "",
+    path.dirname(path.dirname(path.resolve(worldFolder))),
   ].filter(Boolean);
-  for (const candidate of candidates) {
+  for (const root of roots) {
+    const resolvedRoot = path.resolve(root) + path.sep;
+    const candidate = path.resolve(root, rel);
+    if (!candidate.startsWith(resolvedRoot)) continue;
     if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) return candidate;
   }
   return "";

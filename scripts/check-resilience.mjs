@@ -180,7 +180,7 @@ try {
   assert.ok(server.snapshot().players.find((p) => p.name === "Alice" && p.lost), "dropped Alice should be lingering");
   assert.equal((await httpGet(imgUrl)).status, 200, "lingering seat assetToken must still authorize in-flight HTTP loads");
 
-  const alice2 = await connectSeat(info.port, { name: "Alice", rejoin: true });
+  const alice2 = await connectSeat(info.port, { name: "Alice", rejoin: true, reconnectToken: alice1.msg.you.reconnectToken });
   openSockets.push(alice2.ws);
   assert.equal(alice2.msg.type, "ok");
   assert.equal(alice2.msg.you.assetToken, aliceToken, "reconnecting within grace must preserve assetToken (no cache bust)");
@@ -217,7 +217,7 @@ try {
   for (const s of wave1) {
     assert.equal(s.msg.type, "ok", `wave1 join failed: ${JSON.stringify(s.msg)}`);
     openSockets.push(s.ws);
-    stormAccounts.set(s.msg.you.name, { assetToken: s.msg.you.assetToken, accountToken: s.msg.you.accountToken || "" });
+    stormAccounts.set(s.msg.you.name, { assetToken: s.msg.you.assetToken, accountToken: s.msg.you.accountToken || "", reconnectToken: s.msg.you.reconnectToken || "" });
   }
 
   // Drop all 12 simultaneously!
@@ -239,7 +239,7 @@ try {
         info.port,
         p.isAcct
           ? { name: p.name, rejoin: true, account: { token: saved.accountToken } }
-          : { name: p.name, rejoin: true },
+          : { name: p.name, rejoin: true, reconnectToken: saved.reconnectToken },
       );
     }),
   );
@@ -266,14 +266,21 @@ try {
   const activeGuest = wave2[11]; // GuestPlayer6
   await sleep(60);
 
-  // 4. Non-account rapid rejoin:true takeover vs non-rejoin duplicate refusal
+  // 4. Non-account rapid rejoin:true takeover requires valid reconnectToken (blocks seat hijack & account takeover)
   const dupRefused = await connectSeat(info.port, { name: "GuestPlayer6" });
   assert.equal(dupRefused.msg.type, "no", "duplicate guest without rejoin:true must be refused");
   assert.equal(dupRefused.msg.retry, true, "duplicate guest refusal keeps retry:true");
 
-  const takeover = await connectSeat(info.port, { name: "GuestPlayer6", rejoin: true });
+  const hijackNoToken = await connectSeat(info.port, { name: "GuestPlayer6", rejoin: true });
+  assert.equal(hijackNoToken.msg.type, "no", "rejoin:true without reconnectToken must NOT hijack live guest seat");
+
+  const hijackWrongToken = await connectSeat(info.port, { name: "GuestPlayer6", rejoin: true, reconnectToken: "forged-token", account: { password: "stolen-password" } });
+  assert.equal(hijackWrongToken.msg.type, "no", "rejoin:true with wrong reconnectToken must NOT hijack or claim account");
+  assert.ok(!accounts.has("GuestPlayer6"), "failed hijack must not create an account for GuestPlayer6");
+
+  const takeover = await connectSeat(info.port, { name: "GuestPlayer6", rejoin: true, reconnectToken: activeGuest.msg.you.reconnectToken });
   openSockets.push(takeover.ws);
-  assert.equal(takeover.msg.type, "ok", "same-origin guest with rejoin:true must seamlessly take over stale socket");
+  assert.equal(takeover.msg.type, "ok", "guest with valid reconnectToken + rejoin:true must seamlessly take over stale socket");
   assert.equal(takeover.msg.you.assetToken, activeGuest.msg.you.assetToken, "guest takeover must preserve assetToken");
   await waitForClose(activeGuest.ws);
 

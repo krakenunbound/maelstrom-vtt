@@ -151,6 +151,8 @@ export function useSession(requireTable: () => Promise<void>) {
   const lastJoin = useRef<{ url: string; join: JoinMessage; label: string; origin: string; role: "dm" | "player" } | null>(null);
   // The account token the host gave this seat (kept here too: a browser that keeps nothing still reconnects).
   const accountToken = useRef("");
+  // Per-seat reconnect proof issued by the host in `ok` so only this seat can reclaim its live connection.
+  const reconnectToken = useRef("");
   const retryTimer = useRef<number | undefined>(undefined);
   const reconnectRef = useRef<(() => void) | null>(null);
   const bellCounter = useRef(0);
@@ -228,6 +230,7 @@ export function useSession(requireTable: () => Promise<void>) {
     assetRef.current = "";
     originRef.current = "";
     accountToken.current = "";
+    reconnectToken.current = "";
     diceStore.disconnect();
     dicePacks.disconnect();
     // Left for good (or sent back to Join): the table's music, ambience and placed sounds stop, and its
@@ -363,14 +366,20 @@ export function useSession(requireTable: () => Promise<void>) {
             joiningRef.current = null;
             socketRef.current = socket;
             window.clearTimeout(timer);
-            const you = msg.you as Seat & { assetToken?: string; accountToken?: string };
+            const you = msg.you as Seat & { assetToken?: string; accountToken?: string; reconnectToken?: string };
             // Signed in: this browser keeps the token, not the password.
             if (you.accountToken) keepSignIn(label, { name: you.name, token: you.accountToken });
             // Per-tab browser refresh persistence (works for both account & passwordless guest seats).
             if (you.role === "player" && !window.kraken) {
-              keepTabSession(label, { name: you.name, password: join.password, ...(you.accountToken ? { accountToken: you.accountToken } : {}) });
+              keepTabSession(label, {
+                name: you.name,
+                password: join.password,
+                ...(you.accountToken ? { accountToken: you.accountToken } : {}),
+                ...(you.reconnectToken ? { reconnectToken: you.reconnectToken } : {}),
+              });
             }
             accountToken.current = you.accountToken ?? "";
+            reconnectToken.current = you.reconnectToken ?? "";
             lastJoin.current = { url, join, label, origin, role: you.role };
             startHeartbeat();
             if (Array.isArray(msg.bans)) setBans(msg.bans as Ban[]);
@@ -632,7 +641,7 @@ export function useSession(requireTable: () => Promise<void>) {
         socket.onopen = () => {
           opened = true;
           const checkUses = itemUses.checks();
-          socket.send(JSON.stringify({ type: "join", mapProtocol: 1, name: join.name, password: join.password, hostToken: join.hostToken, ...(checkUses.length ? { checkUses } : {}), ...(join.account ? { account: join.account } : {}), ...(join.rejoin ? { rejoin: true } : {}) }));
+          socket.send(JSON.stringify({ type: "join", mapProtocol: 1, name: join.name, password: join.password, hostToken: join.hostToken, ...(checkUses.length ? { checkUses } : {}), ...(join.account ? { account: join.account } : {}), ...(join.rejoin ? { rejoin: true } : {}), ...(join.reconnectToken ? { reconnectToken: join.reconnectToken } : {}) }));
         };
       });
     },
@@ -667,7 +676,10 @@ export function useSession(requireTable: () => Promise<void>) {
         inFlight = true;
         window.clearTimeout(retryTimer.current);
         const token = accountToken.current || savedSignIn(now.label)?.token || "";
-        const join: JoinMessage = now.role === "player" && token ? { name: now.join.name, password: now.join.password, account: { token }, rejoin: true } : { ...now.join, rejoin: true };
+        const rToken = reconnectToken.current || now.join.reconnectToken || "";
+        const join: JoinMessage = now.role === "player" && token
+          ? { name: now.join.name, password: now.join.password, account: { token }, rejoin: true, ...(rToken ? { reconnectToken: rToken } : {}) }
+          : { ...now.join, rejoin: true, ...(rToken ? { reconnectToken: rToken } : {}) };
         connect(now.url, join, now.label, now.origin)
           .then(() => {
             inFlight = false;

@@ -54,10 +54,24 @@ function leafPaths(value, prefix = "") {
   return keys.flatMap((key) => leafPaths(value[key], prefix ? `${prefix}.${key}` : key));
 }
 
-function playerOp(msg, records, ruleset = "", table) {
+function checkPlayerArtRefs(data, canUseArt, { campaignOnly = false } = {}) {
+  if (!data || typeof data !== "object" || typeof canUseArt !== "function") return;
+  for (const key of ["portrait", "token", "picture"]) {
+    const val = data[key];
+    if (typeof val !== "string" || !val.trim()) continue;
+    const trimmed = val.trim();
+    if (campaignOnly && !trimmed.startsWith("@campaign/")) continue;
+    if (!canUseArt(trimmed)) throw new Error("You cannot use art from a GM-only book or unshared campaign folder.");
+  }
+}
+
+function playerOp(msg, records, ruleset = "", table, { canUseArt = null } = {}) {
   if (msg.op === "create") {
     const type = String(msg.input?.type ?? "");
-    if (type === "note") return;
+    if (type === "note") {
+      checkPlayerArtRefs(msg.input?.data, canUseArt, { campaignOnly: true });
+      return;
+    }
     if (type !== "character") throw new Error("Players can make notes and characters only.");
     if (msg.blank === true) return; // createBlank supplies all fields except the name.
     msg.input = { type: "character", name: msg.input?.name, visibility: msg.input?.visibility === "all" ? "all" : "owner", data: characters.blank(ruleset, table) };
@@ -65,7 +79,11 @@ function playerOp(msg, records, ruleset = "", table) {
   }
   if (msg.op !== "update") return;
   const before = records.get(String(msg.id ?? ""));
-  if (!before || before.type === "note") return;
+  if (!before) return;
+  if (before.type === "note") {
+    checkPlayerArtRefs(msg.patch?.data, canUseArt, { campaignOnly: true });
+    return;
+  }
   if (msg.replace === true) throw new Error("Change your character on its sheet.");
   // Identifying an item is the GM's (FG's Identified toggle), wherever the item is.
   if (msg.patch?.data !== undefined && leafPaths(msg.patch.data).some((p) => /(^|\.)(isidentified|nonid_name|nonid_notes)$/.test(p))) throw new Error("Only the GM identifies an item.");
@@ -73,6 +91,7 @@ function playerOp(msg, records, ruleset = "", table) {
   const data = msg.patch?.data;
   const paths = data === undefined ? [] : leafPaths(data);
   if (paths.some((p) => !PLAYER_CHARACTER_PATHS.some((pattern) => pattern.test(p)))) throw new Error("Change your character on its sheet.");
+  checkPlayerArtRefs(data, canUseArt);
 }
 
 module.exports = { PAUSE_HOLDS, editCharacter, edgeTagged, playerOp };

@@ -438,23 +438,27 @@ let hosted = null;
 function flushCampaign() {
   return hosted?.saver.checkpoint(true) ?? true;
 }
-function markDirty(kind, event) {
-  if (!hosted) return;
+function markDirtyFor(owned, kind, event) {
+  if (!owned || hosted !== owned) return;
   if (kind === "options") {
     const icon = table?.agent?.options?.().gmIcon;
     if (typeof icon === "string" && icon !== preferences().gmIcon) savePreference("gmIcon", icon);
   }
-  return hosted.saver.change(kind, event);
+  return owned.saver.change(kind, event);
 }
-function closeCampaign() {
-  if (!hosted) return;
-  hosted.saver.close();
+function markDirty(kind, event) {
+  return markDirtyFor(hosted, kind, event);
+}
+function closeCampaign(onlyOwned = null) {
+  if (!hosted || (onlyOwned && hosted !== onlyOwned)) return;
+  const current = hosted;
+  hosted = null;
+  current.saver.close();
   try {
-    if (hosted.lock && Number(fs.readFileSync(hosted.lock, "utf8").split(" ")[0]) === process.pid) fs.rmSync(hosted.lock, { force: true });
+    if (current.lock && Number(fs.readFileSync(current.lock, "utf8").split(" ")[0]) === process.pid) fs.rmSync(current.lock, { force: true });
   } catch {
     /* already gone */
   }
-  hosted = null;
 }
 function backupCampaign(id, reason, retention) {
   try {
@@ -550,8 +554,10 @@ function requireHosted(id) {
 }
 // A new host call can arrive while old sockets are still draining. Wait for
 // the same close so it cannot release the next table's saver, art or relay.
+let hostEpoch = 0;
 let closingTable = null;
-function stopTable() {
+function stopTable(bumpEpoch = true) {
+  if (bumpEpoch) hostEpoch += 1;
   return closingTable ??= closeTable().finally(() => { closingTable = null; });
 }
 async function closeTable() {
@@ -1302,6 +1308,7 @@ const calls = {
   "restore-recovery": (input) => {
     const id = String(input?.id ?? "").replace(/[^\w-]/g, "");
     if (!id) throw new Error("No campaign selected.");
+    if (hosted && hosted.id === id) throw new Error("Leave the table first before restoring a crash-recovery copy for this campaign.");
     const recFile = path.join(path.dirname(campaignFile()), "recovery", `${id}.json`);
     if (!fs.existsSync(recFile)) throw new Error("No recovery file found for this campaign.");
     let state;
@@ -1360,9 +1367,13 @@ const calls = {
     const password = String(options?.password ?? "");
     if (!Number.isInteger(wanted) || wanted < 1 || wanted > 65535) throw new Error("Port must be from 1 to 65535.");
     if (!options?.lan && !options?.cloud) throw new Error("Turn on LAN or Internet.");
-    await stopTable();
+    const myEpoch = ++hostEpoch;
+    await stopTable(false);
+    const gone = () => Object.assign(new Error("Hosting was stopped while the table opened."), { superseded: true });
+    if (hostEpoch !== myEpoch) throw gone();
     const campaignId = typeof options?.campaignId === "string" ? options.campaignId : "";
     const saved = openCampaign(campaignId) ?? {};
+    const ownedHosted = hosted;
     const dataFolder = fgDataFolder();
     const ruleset = campaigns.read(campaignFile()).find((item) => item.id === campaignId)?.ruleset ?? "";
     // The games the packs define, known before the table opens (a campaign of one plays it).
@@ -1402,16 +1413,21 @@ const calls = {
     const playerRoots = ["portrait", "token"].map((kind) => ({ dir: path.join(playerArt, `${kind}s`), kind, group: "Players", prefix: `players/${kind}s/` }));
     // The campaign's own tokens and portraits (Assets > This campaign): the GM's pickers list them, players get them in use.
     hostArt = createArtLibrary({ base: dataFolder, roots: [...playerRoots, ...campaignAssets.artRoots(campaignAssetsFolder(campaignId)), ...defaultRoots(dataFolder), ...krakenArtRoots()], characters: { dir: characterArtDir(), ruleset, packs: require("./kfolders.cjs").folderOf("artpacks") } });
-    const next = createTableServer({ saved, archive, ruleset, onChange: markDirty, playerArt: { folder: (kind) => path.join(playerArt, `${kind}s`) }, art: hostArt, decals: decals(), wallpapers: wallpapers(), gmIcons: gmIcons(), towers: towers(), dicePacks: dicePacks(), tiles: tiles(), sounds: sounds(), books: books(), accounts: accounts(), prefs: prefs(), studioPicture: (sceneId) => studioPicture(sceneId), ownMaps: { folder: () => campaignMapsFolder() } });
+    const next = createTableServer({ saved, archive, ruleset, onChange: (kind, event) => markDirtyFor(ownedHosted, kind, event), playerArt: { folder: (kind) => path.join(playerArt, `${kind}s`) }, art: hostArt, decals: decals(), wallpapers: wallpapers(), gmIcons: gmIcons(), towers: towers(), dicePacks: dicePacks(), tiles: tiles(), sounds: sounds(), books: books(), accounts: accounts(), prefs: prefs(), studioPicture: (sceneId) => studioPicture(sceneId), ownMaps: { folder: () => campaignMapsFolder() } });
+    let startedRelay = null;
+    let startedListing = null;
+    let startedMapping = null;
     try {
       const info = await next.listen({ port: wanted, password });
+      if (hostEpoch !== myEpoch) {
+        await next.stop().catch(() => undefined);
+        throw gone();
+      }
       table = next;
-      if (hosted) hosted.port = info.port;
-      // The GM may leave while the network is read or the router asked (stopTable): nothing is opened for a table gone.
-      const gone = () => Object.assign(new Error("Hosting was stopped while the table opened."), { superseded: true });
+      if (ownedHosted && hosted === ownedHosted) ownedHosted.port = info.port;
       // LAN-only hosting returns as soon as the listener is ready; skip external IP discovery unless Internet/cloud is enabled.
       const net = options?.cloud ? await networkSnapshot() : { ...eachAddress(), externalV4: "", externalV6: "" };
-      if (table !== next) throw gone();
+      if (table !== next || hostEpoch !== myEpoch) throw gone();
       // Internet play: connect through Maelstrom Cloud Relay first (outbound HTTPS/WSS — zero port forwarding or UPnP needed!).
       // Falls back to UPnP direct port mapping only if the cloud relay could not be reached.
       let upnp = null;
@@ -1422,7 +1438,7 @@ const calls = {
         const ident = lobby.identity(preferences, savePreference, campaignId);
         relayId = ident.id;
         relayKey = ident.key;
-        const startedRelay = relayClient.startRelay({
+        startedRelay = relayClient.startRelay({
           id: relayId,
           key: relayKey,
           port: info.port,
@@ -1430,7 +1446,7 @@ const calls = {
           onConnect: () => listing?.refresh?.(),
         });
         const relayReady = await startedRelay.ready;
-        if (table !== next) {
+        if (table !== next || hostEpoch !== myEpoch) {
           await startedRelay.stop().catch(() => undefined);
           throw gone();
         }
@@ -1443,17 +1459,19 @@ const calls = {
           if (options?.upnp) {
             const opening = openPort(info.port);
             const mapped = await Promise.race([opening, new Promise((resolve) => setTimeout(() => resolve({ ok: false, late: true, error: "The router took too long to answer." }), 9000))]);
-            if (table !== next) {
+            if (table !== next || hostEpoch !== myEpoch) {
               if (mapped.ok) mapped.remove?.().catch(() => undefined);
               else if (mapped.late) opening.then((done) => done?.ok && done.remove?.().catch(() => undefined)).catch(() => undefined);
               throw gone();
             }
-            if (mapped.ok) portMapping = mapped;
-            else if (mapped.late)
+            if (mapped.ok) {
+              startedMapping = mapped;
+              portMapping = mapped;
+            } else if (mapped.late)
               opening
                 .then((done) => {
                   if (!done?.ok) return;
-                  if (table === next && !portMapping) portMapping = done;
+                  if (table === next && hostEpoch === myEpoch && !portMapping) portMapping = done;
                   else done.remove?.().catch(() => undefined);
                 })
                 .catch(() => undefined);
@@ -1470,7 +1488,7 @@ const calls = {
         const gm = String(options?.gmName ?? "").trim() || "GM";
         const id = relayId || lobby.identity(preferences, savePreference, campaignId).id;
         const key = relayKey || lobby.identity(preferences, savePreference, campaignId).key;
-        listing = lobby.startListing({
+        startedListing = lobby.startListing({
           id,
           key,
           listing: () => ({
@@ -1484,14 +1502,30 @@ const calls = {
             relay: Boolean(relay?.connected()),
           }),
         });
+        listing = startedListing;
         listed = listing.status();
       }
       return { ...info, v6: net.v6, externalV4, externalV6: net.externalV6, upnp, invite, listed };
     } catch (error) {
       // Stopped meanwhile: stopTable has closed this table and its campaign (another may be opening now).
       if (error?.superseded) throw error;
+      if (table === next) table = null;
+      hostArt = null;
+      invite = null;
       await next.stop().catch(() => undefined);
-      closeCampaign();
+      if (startedListing) {
+        if (listing === startedListing) listing = null;
+        await startedListing.stop().catch(() => undefined);
+      }
+      if (startedRelay) {
+        if (relay === startedRelay) relay = null;
+        await startedRelay.stop().catch(() => undefined);
+      }
+      if (startedMapping) {
+        if (portMapping === startedMapping) portMapping = null;
+        await Promise.race([startedMapping.remove?.().catch(() => undefined), new Promise((resolve) => setTimeout(resolve, 3000))]);
+      }
+      closeCampaign(ownedHosted);
       throw new Error(plain(error));
     }
   },

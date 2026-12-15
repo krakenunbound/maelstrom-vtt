@@ -209,6 +209,7 @@ export function SetupScreen({
         port,
         password: tab.password || invitePassword,
         rejoin: true,
+        ...(tab.reconnectToken ? { reconnectToken: tab.reconnectToken } : {}),
       }),
     ).then((ok) => {
       if (ok === false) forgetTabSession(browserTable);

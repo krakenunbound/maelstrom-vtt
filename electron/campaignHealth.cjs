@@ -11,10 +11,28 @@ function check(id, category, severity, title, detail, fix = "") {
   return { id, category, severity, title, detail, ...(fix ? { fix } : {}) };
 }
 
+function referencedStagedFiles(dir) {
+  const keep = new Set();
+  for (const name of ["state.json", "state.json.bak"]) {
+    try {
+      const raw = fs.readFileSync(path.join(dir, name), "utf8");
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed._recordsFile === "string" && parsed._recordsFile) {
+        keep.add(path.basename(parsed._recordsFile));
+      }
+    } catch {
+      /* missing or unreadable state file */
+    }
+  }
+  return keep;
+}
+
 function listTempArtifacts(dir) {
   if (!fs.existsSync(dir)) return [];
+  const referenced = referencedStagedFiles(dir);
   const found = [];
   for (const name of fs.readdirSync(dir)) {
+    if (referenced.has(name)) continue;
     if (name.endsWith(".tmp") || /^records\.g\d+\.json(\.tmp)?$/.test(name)) found.push(name);
   }
   return found;
@@ -224,8 +242,9 @@ function inspectCampaignHealth({ file, id, books = null, art = null, sounds = nu
       if (!Array.isArray(slots)) continue;
       slots.forEach((slot, idx) => {
         if (!slot || typeof slot !== "object") return;
-        if (["sheet", "record", "note"].includes(slot.kind) && slot.id && !recordIds.has(slot.id)) {
-          orphans.quickSlots.push({ seatKey, index: idx, label: slot.label || slot.id, id: slot.id });
+        const targetId = slot.record || slot.id;
+        if (["sheet", "record", "note"].includes(slot.kind) && targetId && !recordIds.has(targetId)) {
+          orphans.quickSlots.push({ seatKey, index: idx, label: slot.label || targetId, id: targetId });
         }
       });
     }
@@ -352,13 +371,17 @@ function repairCampaignHealth({ file, id, fixes = null, also = {}, playing = fal
     }
   }
 
-  // 2. Clean leftover .tmp / records.g*.json staging artifacts
+  // 2. Clean leftover .tmp / records.g*.json staging artifacts (never while hosted, and never referenced by state.json/.bak)
   if (wanted.has("clean-temp")) {
-    const temps = listTempArtifacts(dir);
-    for (const name of temps) {
-      try { fs.rmSync(path.join(dir, name), { force: true }); } catch { /* ignore */ }
+    if (playing) {
+      skipped.push("clean-temp (leave the table first)");
+    } else {
+      const temps = listTempArtifacts(dir);
+      for (const name of temps) {
+        try { fs.rmSync(path.join(dir, name), { force: true }); } catch { /* ignore */ }
+      }
+      if (temps.length) repaired.push(`Removed ${temps.length} leftover temporary save file(s).`);
     }
-    if (temps.length) repaired.push(`Removed ${temps.length} leftover temporary save file(s).`);
   }
 
   // 3. Remove corrupted backup folders that failed verification
@@ -433,7 +456,8 @@ function repairCampaignHealth({ file, id, fixes = null, also = {}, playing = fal
           if (!Array.isArray(slots)) continue;
           for (let i = 0; i < slots.length; i += 1) {
             const slot = slots[i];
-            if (slot && ["sheet", "record", "note"].includes(slot.kind) && slot.id && !recordIds.has(slot.id)) {
+            const targetId = slot?.record || slot?.id;
+            if (slot && ["sheet", "record", "note"].includes(slot.kind) && targetId && !recordIds.has(targetId)) {
               slots[i] = null;
               fixedCount += 1;
             }

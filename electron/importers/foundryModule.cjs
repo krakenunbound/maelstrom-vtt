@@ -25,18 +25,39 @@ const stripTags = (html) => String(html ?? "").replace(/<br\s*\/?>/gi, "\n").rep
 function moduleFolder(source) {
   if (fs.statSync(source).isDirectory()) return { folder: source, done: () => undefined };
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "maelstrom-foundry-"));
-  const files = unzipSync(new Uint8Array(fs.readFileSync(source)));
-  for (const [name, bytes] of Object.entries(files)) {
-    if (name.endsWith("/")) continue;
-    const target = path.join(folder, name);
-    if (!target.startsWith(folder)) continue;
-    fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.writeFileSync(target, bytes);
+  const resolvedRoot = path.resolve(folder) + path.sep;
+  let totalBytes = 0;
+  let entryCount = 0;
+  try {
+    const files = unzipSync(new Uint8Array(fs.readFileSync(source)), {
+      filter: (entry) => {
+        entryCount += 1;
+        if (entryCount > 50000) throw new Error("Foundry zip exceeds maximum entry count (50,000).");
+        totalBytes += entry.originalSize || 0;
+        if (totalBytes > 2 * 1024 * 1024 * 1024) throw new Error("Foundry zip exceeds maximum uncompressed size (2 GiB).");
+        const clean = entry.name.replaceAll("\\", "/");
+        if (clean.startsWith("/") || /^[a-zA-Z]:/.test(clean) || clean.split("/").includes("..")) {
+          throw new Error(`Unsafe archive path in Foundry zip: ${entry.name}`);
+        }
+        return !entry.name.endsWith("/");
+      },
+    });
+    for (const [name, bytes] of Object.entries(files)) {
+      if (name.endsWith("/")) continue;
+      const clean = name.replaceAll("\\", "/");
+      const target = path.resolve(folder, clean);
+      if (!target.startsWith(resolvedRoot)) throw new Error(`Archive path escapes extraction folder: ${name}`);
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, bytes);
+    }
+    // A zip of the module's folder: the folder with module.json in it.
+    const inner = fs.existsSync(path.join(folder, "module.json")) ? folder : fs.readdirSync(folder).map((n) => path.join(folder, n)).find((p) => fs.existsSync(path.join(p, "module.json")));
+    if (!inner) throw new Error("That zip holds no Foundry module (no module.json).");
+    return { folder: inner, done: () => fs.rmSync(folder, { recursive: true, force: true }) };
+  } catch (err) {
+    fs.rmSync(folder, { recursive: true, force: true });
+    throw err;
   }
-  // A zip of the module's folder: the folder with module.json in it.
-  const inner = fs.existsSync(path.join(folder, "module.json")) ? folder : fs.readdirSync(folder).map((n) => path.join(folder, n)).find((p) => fs.existsSync(path.join(p, "module.json")));
-  if (!inner) throw new Error("That zip holds no Foundry module (no module.json).");
-  return { folder: inner, done: () => fs.rmSync(folder, { recursive: true, force: true }) };
 }
 
 // Foundry's inline rolls as Maelstrom's (shared/text/inlineRolls.mjs draws "[[/r 1d20+3 #Label]]" as a roll chip):

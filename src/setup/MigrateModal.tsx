@@ -184,7 +184,8 @@ export function MigrateModal({
               e.preventDefault();
               setDragOver(false);
               const file = e.dataTransfer.files?.[0] as (File & { path?: string }) | undefined;
-              if (file?.path) void inspectPickedPath(file.path);
+              const droppedPath = file ? window.kraken?.getPathForFile?.(file) || file.path || "" : "";
+              if (droppedPath) void inspectPickedPath(droppedPath);
             }}
           >
             <div className="migrate-dropzone-text">

@@ -5,6 +5,8 @@ const http = require("http");
 const { WebSocket } = require("ws");
 
 const CHUNK_BYTES = 192 * 1024; // 192 KB raw -> ~256 KB base64 (well under CF's 1 MB WS limit)
+const WS_INLINE_JSON_LIMIT = 512 * 1024;
+const MAX_WS_IN_BYTES = 2 * 1024 * 1024;
 const PING_MS = Math.max(200, Number(process.env.KRAKEN_RELAY_PING_MS) || 25_000);
 const HTTP_HIGH_WATER = 512 * 1024;
 const HTTP_LOW_WATER = 128 * 1024;
@@ -45,6 +47,7 @@ function startRelay({ id, key, port, relaySecret = "", onConnect }) {
   let isConnected = false;
   let hostAlive = false;
   const localSockets = new Map(); // connId -> { ws, queue, queuedBytes }
+  const wsPending = new Map(); // connId -> { chunks: Buffer[], total: number, bin: boolean }
   const activeHttp = new Map(); // reqId -> http.ClientRequest
   const pausedResponses = new Set(); // http.IncomingMessage paused for backpressure
   let drainTimer = null;
@@ -89,14 +92,41 @@ function startRelay({ id, key, port, relaySecret = "", onConnect }) {
   const readyTimeout = setTimeout(() => resolveReady({ ok: false, url: publicUrl, error: "Cloud relay timed out." }), 7000);
   readyTimeout.unref?.();
 
-  const sendHost = (msg) => {
+  const sendHostRaw = (serialized) => {
     if (!hostWs || hostWs.readyState !== WebSocket.OPEN) return false;
     try {
-      hostWs.send(JSON.stringify(msg));
+      hostWs.send(serialized);
       return true;
     } catch {
       return false;
     }
+  };
+
+  const sendHost = (msg) => sendHostRaw(JSON.stringify(msg));
+
+  const sendWsPayload = (connId, data, isBinary) => {
+    if (isBinary) {
+      const buf = Buffer.isBuffer(data) ? data : Buffer.from(data);
+      if (buf.length <= CHUNK_BYTES) {
+        return sendHost({ t: "ws-bin", id: connId, b64: buf.toString("base64") });
+      }
+      for (let offset = 0; offset < buf.length; offset += CHUNK_BYTES) {
+        const slice = buf.subarray(offset, Math.min(buf.length, offset + CHUNK_BYTES));
+        if (!sendHost({ t: "ws-chunk", id: connId, bin: 1, b64: slice.toString("base64") })) return false;
+      }
+      return sendHost({ t: "ws-end", id: connId, bin: 1 });
+    }
+    const text = typeof data === "string" ? data : data.toString("utf8");
+    if (text.length <= CHUNK_BYTES) {
+      const frame = JSON.stringify({ t: "ws-msg", id: connId, data: text });
+      if (Buffer.byteLength(frame, "utf8") <= WS_INLINE_JSON_LIMIT) return sendHostRaw(frame);
+    }
+    const buf = Buffer.from(text, "utf8");
+    for (let offset = 0; offset < buf.length; offset += CHUNK_BYTES) {
+      const slice = buf.subarray(offset, Math.min(buf.length, offset + CHUNK_BYTES));
+      if (!sendHost({ t: "ws-chunk", id: connId, bin: 0, b64: slice.toString("base64") })) return false;
+    }
+    return sendHost({ t: "ws-end", id: connId, bin: 0 });
   };
 
   const closeAllLocals = () => {
@@ -113,6 +143,7 @@ function startRelay({ id, key, port, relaySecret = "", onConnect }) {
     stopDrainMonitor();
     activeHttp.clear();
     localSockets.clear();
+    wsPending.clear();
   };
 
   const handleHttp = (msg) => {
@@ -190,19 +221,16 @@ function startRelay({ id, key, port, relaySecret = "", onConnect }) {
       entry.queue.length = 0;
     });
     ws.on("message", (data, isBinary) => {
-      if (isBinary) {
-        const buf = Buffer.isBuffer(data) ? data : Buffer.from(data);
-        sendHost({ t: "ws-bin", id: msg.id, b64: buf.toString("base64") });
-      } else {
-        sendHost({ t: "ws-msg", id: msg.id, data: data.toString("utf8") });
-      }
+      sendWsPayload(msg.id, data, isBinary);
     });
     ws.on("close", (code, reason) => {
+      wsPending.delete(msg.id);
       if (!localSockets.has(msg.id)) return;
       localSockets.delete(msg.id);
       sendHost({ t: "ws-close", id: msg.id, code: code || 1000, reason: reason ? reason.toString("utf8") : "" });
     });
     ws.on("error", () => {
+      wsPending.delete(msg.id);
       if (!localSockets.has(msg.id)) return;
       localSockets.delete(msg.id);
       sendHost({ t: "ws-close", id: msg.id, code: 1011, reason: "Local socket error" });
@@ -233,10 +261,9 @@ function startRelay({ id, key, port, relaySecret = "", onConnect }) {
       return;
     }
     if (msg.t === "ws-open") return handleWsOpen(msg);
-    if (msg.t === "ws-msg" || msg.t === "ws-bin") {
-      const entry = localSockets.get(msg.id);
+    const deliverLocal = (connId, payload) => {
+      const entry = localSockets.get(connId);
       if (!entry) return;
-      const payload = msg.t === "ws-bin" ? Buffer.from(msg.b64 || "", "base64") : String(msg.data ?? "");
       if (entry.ws.readyState === WebSocket.OPEN) {
         try {
           entry.ws.send(payload);
@@ -246,17 +273,51 @@ function startRelay({ id, key, port, relaySecret = "", onConnect }) {
       } else if (entry.ws.readyState === WebSocket.CONNECTING) {
         const size = typeof payload === "string" ? Buffer.byteLength(payload) : payload.byteLength;
         if (entry.queue.length >= MAX_QUEUE_MSGS || entry.queuedBytes + size > MAX_QUEUE_BYTES) {
-          localSockets.delete(msg.id);
+          localSockets.delete(connId);
+          wsPending.delete(connId);
           try { entry.ws.close(); } catch { /* ignore */ }
-          sendHost({ t: "ws-close", id: msg.id, code: 1009, reason: "Message queue limit exceeded" });
+          sendHost({ t: "ws-close", id: connId, code: 1009, reason: "Message queue limit exceeded" });
           return;
         }
         entry.queuedBytes += size;
         entry.queue.push(payload);
       }
+    };
+    if (msg.t === "ws-msg" || msg.t === "ws-bin") {
+      const payload = msg.t === "ws-bin" ? Buffer.from(msg.b64 || "", "base64") : String(msg.data ?? "");
+      deliverLocal(msg.id, payload);
+      return;
+    }
+    if (msg.t === "ws-chunk") {
+      if (!localSockets.has(msg.id) || typeof msg.b64 !== "string") return;
+      const chunk = Buffer.from(msg.b64, "base64");
+      let pending = wsPending.get(msg.id);
+      if (!pending) {
+        pending = { chunks: [], total: 0, bin: Boolean(msg.bin) };
+        wsPending.set(msg.id, pending);
+      }
+      if (pending.total + chunk.length > MAX_WS_IN_BYTES) {
+        wsPending.delete(msg.id);
+        const entry = localSockets.get(msg.id);
+        localSockets.delete(msg.id);
+        try { entry?.ws.close(1009, "Message too big"); } catch { /* ignore */ }
+        sendHost({ t: "ws-close", id: msg.id, code: 1009, reason: "Message too big" });
+        return;
+      }
+      pending.chunks.push(chunk);
+      pending.total += chunk.length;
+      return;
+    }
+    if (msg.t === "ws-end") {
+      const pending = wsPending.get(msg.id);
+      wsPending.delete(msg.id);
+      if (!pending) return;
+      const merged = Buffer.concat(pending.chunks, pending.total);
+      deliverLocal(msg.id, pending.bin || Boolean(msg.bin) ? merged : merged.toString("utf8"));
       return;
     }
     if (msg.t === "ws-close") {
+      wsPending.delete(msg.id);
       const entry = localSockets.get(msg.id);
       if (!entry) return;
       localSockets.delete(msg.id);

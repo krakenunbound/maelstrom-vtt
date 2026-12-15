@@ -379,7 +379,8 @@ export function SmartImportPanel({
             e.preventDefault();
             setDragOver(false);
             const file = e.dataTransfer.files?.[0] as (File & { path?: string }) | undefined;
-            if (file?.path) void scanPath(file.path);
+            const droppedPath = file ? window.kraken?.getPathForFile?.(file) || file.path || "" : "";
+            if (droppedPath) void scanPath(droppedPath);
           }}
         >
           <div className="smart-import-drop-copy">
