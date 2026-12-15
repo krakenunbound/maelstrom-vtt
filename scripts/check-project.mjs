@@ -25,7 +25,7 @@ const checks = `
   spells srd5e starships targeting templates turn-timer universal-ruleset ruleset-independence combat-rulesets damage-scales
   map campaign-hooks map-stream map-wire worldbuilding dice first-run campaign-assets
   studio-save dice-chat-fg session-tools pack-play books book-search character-owner sound table-audio
-  pack-gates studio-grid studio-server content studio-web 5e-sheet 5e-sheet-details performance-scale feature-parity resilience disaster-recovery release-qualification
+  pack-gates studio-grid studio-server content studio-web 5e-sheet 5e-sheet-details performance-scale feature-parity resilience disaster-recovery release-qualification migration-converters campaign-migration migration-tools migration-torture
 `.trim().split(/\s+/);
 
 console.log("Logs and test data in", folder);
@@ -74,7 +74,7 @@ run("map-memory", ["--import", "tsx", "scripts/check-map-memory.mjs"]);
 run("undo-memory", ["--expose-gc", "scripts/check-undo-memory.mjs"]);
 run("table-memory", ["scripts/check-table-memory.mjs"]);
 if (desktop && fresh) {
-  for (const name of ["startup-ui", "studio-tools", "studio-editor-polish-ui", "book-desktop", "desktop-layout", "visual-polish-ui", "window-book-ux-ui", "performance-ui", "feature-parity-ui", "resilience-ui", "disaster-recovery-ui", "character", "wizard", "wizard-pages", "saving-ui", "item-rejoin-ui", "damage-scales-ui", "ruleset-independence-ui", "dice-memory", "memory-ui"]) {
+  for (const name of ["startup-ui", "studio-tools", "studio-editor-polish-ui", "migrate-ui", "book-desktop", "desktop-layout", "visual-polish-ui", "window-book-ux-ui", "performance-ui", "feature-parity-ui", "resilience-ui", "disaster-recovery-ui", "character", "wizard", "wizard-pages", "saving-ui", "item-rejoin-ui", "damage-scales-ui", "ruleset-independence-ui", "dice-memory", "memory-ui"]) {
     run(name, ["scripts/check-" + name + ".mjs"], name === "character" || name === "wizard");
   }
 }

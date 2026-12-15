@@ -59,6 +59,20 @@ export function PacksPanel({ ruleset }: { ruleset: string }) {
       setRefreshing(false);
     }
   };
+  const browseImport = async (mode: "file" | "folder") => {
+    const migrate = window.kraken?.migrate;
+    if (!migrate) return;
+    setError("");
+    try {
+      const picked = await migrate.pick(mode);
+      if (!picked) return;
+      await migrate.importPack({ path: picked });
+      setView(await api.view({ ruleset: wanted }));
+      setRefreshTick((n) => n + 1);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not import that file or folder.");
+    }
+  };
   return (
     <div className="packs-panel" data-packs>
       <p className="hint">
@@ -68,6 +82,16 @@ export function PacksPanel({ ruleset }: { ruleset: string }) {
         <button type="button" className="ghost" data-action="packs-folder" title={view?.folder ?? ""} onClick={() => void api.openFolder()}>
           <Icon name="open" size={15} /> Open the packs folder
         </button>
+        {window.kraken?.migrate ? (
+          <>
+            <button type="button" className="ghost" data-action="packs-browse-file" title="Import any .mod, Foundry .zip, or .kpack from anywhere on disk" onClick={() => void browseImport("file")}>
+              Import file…
+            </button>
+            <button type="button" className="ghost" data-action="packs-browse-folder" title="Import an unpacked FG module folder or Foundry module folder from anywhere on disk" onClick={() => void browseImport("folder")}>
+              Import folder…
+            </button>
+          </>
+        ) : null}
         <button type="button" className="ghost" data-action="packs-refresh" disabled={refreshing} title="Re-read your Packs folder and modules without restarting" onClick={() => void refresh()}>
           {refreshing ? "Refreshing…" : "Refresh"}
         </button>
@@ -142,11 +166,19 @@ function FoundryModules({ onMade, making, refreshTick }: { onMade: () => void; m
         return api.foundry!().then(setView);
       })
       .catch((reason: Error) => setError(reason.message));
+  const missingFoundry = (view?.modules ?? []).filter((m) => !m.made && !m.state);
   return (
     <section className="packs-foundry" data-packs-foundry>
-      <button type="button" className="ghost" data-action="packs-foundry" aria-expanded={open} onClick={() => setOpen((was) => !was)} title="Bring in what you bought for Foundry VTT: adventures and map packs">
-        <Icon name="open" size={15} /> From Foundry VTT
-      </button>
+      <div className="packs-bar">
+        <button type="button" className="ghost" data-action="packs-foundry" aria-expanded={open} onClick={() => setOpen((was) => !was)} title="Bring in what you bought for Foundry VTT: adventures and map packs">
+          <Icon name="open" size={15} /> From Foundry VTT
+        </button>
+        {open && missingFoundry.length > 0 ? (
+          <button type="button" data-action="packs-foundry-make-all" onClick={() => void make(missingFoundry.map((m) => m.id))}>
+            Make {missingFoundry.length} Foundry pack{missingFoundry.length === 1 ? "" : "s"}
+          </button>
+        ) : null}
+      </div>
       {open ? (
         <div className="packs-list" role="list">
           {error ? <p className="hint">{error}</p> : null}

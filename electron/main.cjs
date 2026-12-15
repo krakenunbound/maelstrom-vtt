@@ -399,6 +399,11 @@ for (const name of [
   "packs-make",
   "packs-foundry",
   "packs-foundry-make",
+  "migrate-scan",
+  "migrate-campaign",
+  "migrate-pack-import",
+  "migrate-pack-verify",
+  "migrate-ruleset",
   "content-folders",
   "content-add",
   "content-refresh",
@@ -436,6 +441,16 @@ ipcMain.handle("studio-pick-folder", async (_event, kind) => {
   const picked = await dialog.showOpenDialog(mainWindow, {
     title: kind === "dd" ? "Choose a folder of Dungeondraft packs" : kind === "fg" ? "Choose Fantasy Grounds' data folder (the one holding modules and campaigns)" : kind === "foundry" ? "Choose Foundry VTT's Data folder (the one holding modules and worlds)" : "Choose a folder of art packs (.mod)",
     properties: ["openDirectory"],
+  });
+  return picked.canceled || picked.filePaths.length === 0 ? null : picked.filePaths[0];
+});
+// Pick any VTT file (.mod, .zip, .kpack, .dd2vtt, .uvtt) or folder (FG campaign, Foundry world/module, unpacked FG module) for migration.
+ipcMain.handle("migrate-pick", async (_event, mode = "file") => {
+  const isFolder = mode === "folder";
+  const picked = await dialog.showOpenDialog(mainWindow, {
+    title: isFolder ? "Choose a campaign, world, or module folder to migrate" : "Choose a Fantasy Grounds .mod, Foundry .zip, or .kpack to import",
+    properties: isFolder ? ["openDirectory"] : ["openFile"],
+    ...(isFolder ? {} : { filters: [{ name: "VTT Modules & Packs", extensions: ["mod", "zip", "kpack", "dd2vtt", "uvtt", "dungeondraft_pack"] }, { name: "All Files", extensions: ["*"] }] }),
   });
   return picked.canceled || picked.filePaths.length === 0 ? null : picked.filePaths[0];
 });

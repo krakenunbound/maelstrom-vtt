@@ -255,6 +255,8 @@ function describe(file) {
       ...(manifest.from?.kind === "pdf" ? { fromPdf: true } : {}),
       // Made from a Foundry module: what its importer could not bring over (foundryModule.cjs report).
       ...(manifest.from?.kind === "foundry-module" && manifest.from.report ? { foundryReport: manifest.from.report } : {}),
+      // Made from an FG module: self-healing & conversion diagnostics (fgSanitizer.cjs report).
+      ...(manifest.from?.kind === "fg-module" && manifest.from.report ? { fgReport: manifest.from.report } : {}),
       // Whether the players may read it, when the pack says (exported from a campaign).
       ...(typeof manifest.forPlayers === "boolean" ? { players: manifest.forPlayers } : {}),
       // Built-in documentation books that auto-load in every ruleset unless deactivated by the GM.
@@ -265,17 +267,27 @@ function describe(file) {
   const stat = fs.statSync(file);
   let get;
   if (stat.isDirectory()) {
+    const entries = fs.readdirSync(file);
+    const byLower = new Map(entries.map((entry) => [entry.toLowerCase(), entry]));
     get = (name) => {
-      const at = path.join(file, name);
-      return fs.existsSync(at) ? fs.readFileSync(at) : null;
+      const exact = path.join(file, name);
+      if (fs.existsSync(exact) && fs.statSync(exact).isFile()) return fs.readFileSync(exact);
+      const hit = byLower.get(String(name).toLowerCase());
+      if (hit) {
+        const resolved = path.join(file, hit);
+        if (fs.existsSync(resolved) && fs.statSync(resolved).isFile()) return fs.readFileSync(resolved);
+      }
+      return null;
     };
   } else {
     const zip = packs.readEntries(file, (name) => /^(definition|db|client)\.xml$|^thumbnail\.(png|jpg|webp)$/i.test(name));
-    get = (name) => zip[name] ?? null;
+    const byLower = new Map(Object.entries(zip).map(([k, v]) => [k.toLowerCase(), v]));
+    get = (name) => zip[name] ?? byLower.get(String(name).toLowerCase()) ?? null;
   }
   const definition = get("definition.xml");
   if (!definition) return null;
-  const root = parse(strFromU8(definition));
+  const defText = strFromU8(definition);
+  const root = parse(defText) ?? parse(require("./importers/fgSanitizer.cjs").sanitizeXml(defText).xml);
   if (!root) return null;
   const field = (tag) => (elements(root).find((node) => node.tagName === tag)?.textContent ?? "").trim();
   const name = field("name") || path.basename(file, ".mod");

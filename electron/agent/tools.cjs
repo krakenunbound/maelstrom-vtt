@@ -32,6 +32,7 @@ const TOOLS = [
   // The dice, chat and combat flow: the modifier stack, chat links, the session log (diceTools.cjs).
   ...require("./diceTools.cjs").TOOLS,
   ...require("./desktopTools.cjs").TOOLS,
+  ...require("./migrationTools.cjs").TOOLS,
   ...require("./uiTools.cjs").TOOLS,
 ];
 

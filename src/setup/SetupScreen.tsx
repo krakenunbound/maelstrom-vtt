@@ -6,6 +6,7 @@ import { UpdateNotice } from "./UpdateNotice";
 import { ArtPacksNotice } from "./ArtPacksNotice";
 import { SoundPacksNotice } from "./SoundPacksNotice";
 import { CampaignMenu } from "./CampaignMenu";
+import { MigrateModal } from "./MigrateModal";
 import { LivingEmblem, Mark } from "../ui/Emblem";
 import type { KrakenCampaign, KrakenNetwork, LobbyGame } from "../kraken";
 import "@fontsource/cinzel/latin-500.css";
@@ -236,6 +237,7 @@ export function SetupScreen({
 
   // The campaign menu open, and where; the list read again after a change (a copy selected).
   const [menuFor, setMenuFor] = useState<{ id: string; x: number; y: number } | null>(null);
+  const [migrateOpen, setMigrateOpen] = useState(false);
   async function reloadCampaigns(select?: string) {
     const list = await window.kraken?.campaigns().catch(() => null);
     if (!list) return;
@@ -713,9 +715,23 @@ export function SetupScreen({
                 </div>
               ))}
             </div>
-            <button type="button" className="new-campaign" data-action="new-campaign" onClick={newCampaign}>
-              <span aria-hidden="true">+</span> New campaign
-            </button>
+            <div className="setup-side-actions">
+              <button type="button" className="new-campaign" data-action="new-campaign" onClick={newCampaign}>
+                <span aria-hidden="true">+</span> New campaign
+              </button>
+              {window.kraken?.migrate ? (
+                <button type="button" className="migrate-open-btn" data-action="open-migrate" onClick={() => setMigrateOpen(true)}>
+                  Migrate from FG / Foundry…
+                </button>
+              ) : null}
+            </div>
+            <MigrateModal
+              open={migrateOpen}
+              onClose={() => setMigrateOpen(false)}
+              onCampaignImported={(id) => {
+                void reloadCampaigns(id);
+              }}
+            />
           </section>
 
           <section className="campaign-side">

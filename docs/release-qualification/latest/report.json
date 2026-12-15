@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-15T00:05:29.772Z",
+  "generatedAt": "2026-12-15T18:00:16.607Z",
   "mode": "desktop",
   "verdict": "QUALIFIED",
   "env": {
-    "version": "1.4.0",
+    "version": "1.4.1",
     "electronVersion": "45.2.1",
     "nodeVersion": "v25.2.1",
-    "gitCommit": "79aea066",
+    "gitCommit": "70546214",
     "gitBranch": "main",
     "gitDirty": true,
     "platform": "win32 10.0.26300 (x64)",
@@ -17,22 +17,22 @@
   },
   "bundle": {
     "present": true,
-    "totalJsBytes": 4042217,
-    "totalJsGzipBytes": 1362782,
-    "totalCssBytes": 600245,
+    "totalJsBytes": 4061036,
+    "totalJsGzipBytes": 1367858,
+    "totalCssBytes": 604622,
     "largestJs": {
-      "name": "tabletop-Cto1SAj3.js",
-      "bytes": 1133030,
-      "gzipBytes": 340938
+      "name": "tabletop-DJbQ4-2D.js",
+      "bytes": 1139408,
+      "gzipBytes": 342949
     },
     "chunks": 60
   },
-  "logsFolder": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D",
+  "logsFolder": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW",
   "totals": {
-    "passed": 108,
+    "passed": 114,
     "failed": 0,
-    "total": 108,
-    "durationMs": 339959
+    "total": 114,
+    "durationMs": 385563
   },
   "uncategorized": [],
   "categories": [
@@ -41,275 +41,282 @@
       "title": "Functional Regression",
       "description": "Core tabletop gameplay, combat, dice, spells, books, audio, map play, and competitive feature parity.",
       "status": "PASS",
-      "passed": 38,
+      "passed": 39,
       "failed": 0,
-      "total": 38,
-      "durationMs": 82801,
+      "total": 39,
+      "durationMs": 98366,
       "checks": [
         {
           "name": "attack",
           "ok": true,
-          "ms": 270,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\attack.log",
+          "ms": 280,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\attack.log",
           "error": ""
         },
         {
           "name": "bookkeeping",
           "ok": true,
           "ms": 2053,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\bookkeeping.log",
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\bookkeeping.log",
           "error": ""
         },
         {
           "name": "cards",
           "ok": true,
-          "ms": 872,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\cards.log",
+          "ms": 884,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\cards.log",
           "error": ""
         },
         {
           "name": "cast-text",
           "ok": true,
-          "ms": 231,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\cast-text.log",
+          "ms": 388,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\cast-text.log",
           "error": ""
         },
         {
           "name": "chat",
           "ok": true,
-          "ms": 4634,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\chat.log",
+          "ms": 4668,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\chat.log",
           "error": ""
         },
         {
           "name": "combat-delay",
           "ok": true,
-          "ms": 174,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\combat-delay.log",
+          "ms": 191,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\combat-delay.log",
           "error": ""
         },
         {
           "name": "combat-display",
           "ok": true,
-          "ms": 189,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\combat-display.log",
+          "ms": 227,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\combat-display.log",
           "error": ""
         },
         {
           "name": "combat-fixes",
           "ok": true,
-          "ms": 423,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\combat-fixes.log",
+          "ms": 507,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\combat-fixes.log",
           "error": ""
         },
         {
           "name": "combat",
           "ok": true,
-          "ms": 292,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\combat.log",
+          "ms": 341,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\combat.log",
           "error": ""
         },
         {
           "name": "effects",
           "ok": true,
-          "ms": 1208,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\effects.log",
+          "ms": 1231,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\effects.log",
           "error": ""
         },
         {
           "name": "game-options",
           "ok": true,
-          "ms": 1034,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\game-options.log",
+          "ms": 1061,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\game-options.log",
           "error": ""
         },
         {
           "name": "hidden-combat",
           "ok": true,
-          "ms": 219,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\hidden-combat.log",
+          "ms": 236,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\hidden-combat.log",
           "error": ""
         },
         {
           "name": "krits",
           "ok": true,
-          "ms": 217,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\krits.log",
+          "ms": 255,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\krits.log",
           "error": ""
         },
         {
           "name": "map-play",
           "ok": true,
-          "ms": 2129,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\map-play.log",
+          "ms": 2203,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\map-play.log",
           "error": ""
         },
         {
           "name": "modifiers",
           "ok": true,
-          "ms": 4962,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\modifiers.log",
+          "ms": 4976,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\modifiers.log",
           "error": ""
         },
         {
           "name": "offscene-effects",
           "ok": true,
-          "ms": 1229,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\offscene-effects.log",
+          "ms": 1243,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\offscene-effects.log",
           "error": ""
         },
         {
           "name": "party",
           "ok": true,
-          "ms": 642,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\party.log",
+          "ms": 684,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\party.log",
           "error": ""
         },
         {
           "name": "play-updates",
           "ok": true,
-          "ms": 59,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\play-updates.log",
+          "ms": 68,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\play-updates.log",
           "error": ""
         },
         {
           "name": "spell-parse",
           "ok": true,
-          "ms": 76,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\spell-parse.log",
+          "ms": 217,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\spell-parse.log",
           "error": ""
         },
         {
           "name": "spell-uses",
           "ok": true,
-          "ms": 40,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\spell-uses.log",
+          "ms": 50,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\spell-uses.log",
           "error": ""
         },
         {
           "name": "spells",
           "ok": true,
-          "ms": 1219,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\spells.log",
+          "ms": 1289,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\spells.log",
           "error": ""
         },
         {
           "name": "starships",
           "ok": true,
-          "ms": 215,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\starships.log",
+          "ms": 234,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\starships.log",
           "error": ""
         },
         {
           "name": "targeting",
           "ok": true,
-          "ms": 309,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\targeting.log",
+          "ms": 308,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\targeting.log",
           "error": ""
         },
         {
           "name": "templates",
           "ok": true,
-          "ms": 367,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\templates.log",
+          "ms": 385,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\templates.log",
           "error": ""
         },
         {
           "name": "turn-timer",
           "ok": true,
-          "ms": 17795,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\turn-timer.log",
+          "ms": 17844,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\turn-timer.log",
           "error": ""
         },
         {
           "name": "map",
           "ok": true,
-          "ms": 775,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\map.log",
+          "ms": 786,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\map.log",
           "error": ""
         },
         {
           "name": "dice",
           "ok": true,
-          "ms": 4336,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\dice.log",
+          "ms": 4330,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\dice.log",
           "error": ""
         },
         {
           "name": "first-run",
           "ok": true,
-          "ms": 97,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\first-run.log",
+          "ms": 128,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\first-run.log",
           "error": ""
         },
         {
           "name": "dice-chat-fg",
           "ok": true,
-          "ms": 4700,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\dice-chat-fg.log",
+          "ms": 4719,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\dice-chat-fg.log",
           "error": ""
         },
         {
           "name": "books",
           "ok": true,
-          "ms": 3589,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\books.log",
+          "ms": 3597,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\books.log",
           "error": ""
         },
         {
           "name": "book-search",
           "ok": true,
-          "ms": 468,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\book-search.log",
+          "ms": 551,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\book-search.log",
           "error": ""
         },
         {
           "name": "character-owner",
           "ok": true,
-          "ms": 491,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\character-owner.log",
+          "ms": 519,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\character-owner.log",
           "error": ""
         },
         {
           "name": "sound",
           "ok": true,
-          "ms": 17321,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\sound.log",
+          "ms": 17458,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\sound.log",
           "error": ""
         },
         {
           "name": "table-audio",
           "ok": true,
-          "ms": 35,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\table-audio.log",
+          "ms": 58,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\table-audio.log",
           "error": ""
         },
         {
           "name": "feature-parity",
           "ok": true,
-          "ms": 806,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\feature-parity.log",
+          "ms": 926,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\feature-parity.log",
           "error": ""
         },
         {
           "name": "dice-rails",
           "ok": true,
-          "ms": 684,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\dice-rails.log",
+          "ms": 813,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\dice-rails.log",
+          "error": ""
+        },
+        {
+          "name": "studio-editor-polish-ui",
+          "ok": true,
+          "ms": 8962,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\studio-editor-polish-ui.log",
           "error": ""
         },
         {
           "name": "window-book-ux-ui",
           "ok": true,
-          "ms": 5226,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\window-book-ux-ui.log",
+          "ms": 9106,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\window-book-ux-ui.log",
           "error": ""
         },
         {
           "name": "feature-parity-ui",
           "ok": true,
-          "ms": 3415,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\feature-parity-ui.log",
+          "ms": 4590,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\feature-parity-ui.log",
           "error": ""
         }
       ]
@@ -322,27 +329,27 @@
       "passed": 3,
       "failed": 0,
       "total": 3,
-      "durationMs": 35361,
+      "durationMs": 42508,
       "checks": [
         {
           "name": "build",
           "ok": true,
-          "ms": 14854,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\build.log",
+          "ms": 17410,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\build.log",
           "error": ""
         },
         {
           "name": "performance-scale",
           "ok": true,
-          "ms": 5593,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\performance-scale.log",
+          "ms": 5818,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\performance-scale.log",
           "error": ""
         },
         {
           "name": "performance-ui",
           "ok": true,
-          "ms": 14914,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\performance-ui.log",
+          "ms": 19280,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\performance-ui.log",
           "error": ""
         }
       ]
@@ -355,48 +362,48 @@
       "passed": 6,
       "failed": 0,
       "total": 6,
-      "durationMs": 10216,
+      "durationMs": 11637,
       "checks": [
         {
           "name": "media-memory",
           "ok": true,
-          "ms": 159,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\media-memory.log",
+          "ms": 177,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\media-memory.log",
           "error": ""
         },
         {
           "name": "map-memory",
           "ok": true,
-          "ms": 141,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\map-memory.log",
+          "ms": 160,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\map-memory.log",
           "error": ""
         },
         {
           "name": "undo-memory",
           "ok": true,
-          "ms": 508,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\undo-memory.log",
+          "ms": 561,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\undo-memory.log",
           "error": ""
         },
         {
           "name": "table-memory",
           "ok": true,
-          "ms": 555,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\table-memory.log",
+          "ms": 576,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\table-memory.log",
           "error": ""
         },
         {
           "name": "dice-memory",
           "ok": true,
-          "ms": 2068,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\dice-memory.log",
+          "ms": 2194,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\dice-memory.log",
           "error": ""
         },
         {
           "name": "memory-ui",
           "ok": true,
-          "ms": 6785,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\memory-ui.log",
+          "ms": 7969,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\memory-ui.log",
           "error": ""
         }
       ]
@@ -406,65 +413,79 @@
       "title": "Visual Regression",
       "description": "Multi-resolution layout, scaling, themes, desktop ergonomics, books, studio, and interactive UI polish.",
       "status": "PASS",
-      "passed": 8,
+      "passed": 10,
       "failed": 0,
-      "total": 8,
-      "durationMs": 50325,
+      "total": 10,
+      "durationMs": 72539,
       "checks": [
         {
           "name": "startup-ui",
           "ok": true,
-          "ms": 7327,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\startup-ui.log",
+          "ms": 8946,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\startup-ui.log",
           "error": ""
         },
         {
           "name": "studio-tools",
           "ok": true,
-          "ms": 10445,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\studio-tools.log",
+          "ms": 13030,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\studio-tools.log",
+          "error": ""
+        },
+        {
+          "name": "studio-editor-polish-ui",
+          "ok": true,
+          "ms": 8962,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\studio-editor-polish-ui.log",
+          "error": ""
+        },
+        {
+          "name": "migrate-ui",
+          "ok": true,
+          "ms": 3078,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\migrate-ui.log",
           "error": ""
         },
         {
           "name": "book-desktop",
           "ok": true,
-          "ms": 13613,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\book-desktop.log",
+          "ms": 11985,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\book-desktop.log",
           "error": ""
         },
         {
           "name": "desktop-layout",
           "ok": true,
-          "ms": 2351,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\desktop-layout.log",
+          "ms": 3022,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\desktop-layout.log",
           "error": ""
         },
         {
           "name": "visual-polish-ui",
           "ok": true,
-          "ms": 6234,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\visual-polish-ui.log",
+          "ms": 7407,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\visual-polish-ui.log",
           "error": ""
         },
         {
           "name": "window-book-ux-ui",
           "ok": true,
-          "ms": 5226,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\window-book-ux-ui.log",
+          "ms": 9106,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\window-book-ux-ui.log",
           "error": ""
         },
         {
           "name": "feature-parity-ui",
           "ok": true,
-          "ms": 3415,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\feature-parity-ui.log",
+          "ms": 4590,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\feature-parity-ui.log",
           "error": ""
         },
         {
           "name": "disaster-recovery-ui",
           "ok": true,
-          "ms": 1714,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\disaster-recovery-ui.log",
+          "ms": 2413,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\disaster-recovery-ui.log",
           "error": ""
         }
       ]
@@ -477,76 +498,76 @@
       "passed": 10,
       "failed": 0,
       "total": 10,
-      "durationMs": 32892,
+      "durationMs": 33628,
       "checks": [
         {
           "name": "item-rejoin",
           "ok": true,
-          "ms": 58,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\item-rejoin.log",
+          "ms": 76,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\item-rejoin.log",
           "error": ""
         },
         {
           "name": "ready-check",
           "ok": true,
-          "ms": 2471,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\ready-check.log",
+          "ms": 2495,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\ready-check.log",
           "error": ""
         },
         {
           "name": "session",
           "ok": true,
-          "ms": 841,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\session.log",
+          "ms": 852,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\session.log",
           "error": ""
         },
         {
           "name": "session-requests",
           "ok": true,
-          "ms": 79,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\session-requests.log",
+          "ms": 92,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\session-requests.log",
           "error": ""
         },
         {
           "name": "map-stream",
           "ok": true,
-          "ms": 48,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\map-stream.log",
+          "ms": 60,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\map-stream.log",
           "error": ""
         },
         {
           "name": "map-wire",
           "ok": true,
-          "ms": 670,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\map-wire.log",
+          "ms": 683,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\map-wire.log",
           "error": ""
         },
         {
           "name": "session-tools",
           "ok": true,
-          "ms": 2498,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\session-tools.log",
+          "ms": 2486,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\session-tools.log",
           "error": ""
         },
         {
           "name": "resilience",
           "ok": true,
-          "ms": 4672,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\resilience.log",
+          "ms": 4443,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\resilience.log",
           "error": ""
         },
         {
           "name": "resilience-ui",
           "ok": true,
-          "ms": 7279,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\resilience-ui.log",
+          "ms": 8648,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\resilience-ui.log",
           "error": ""
         },
         {
           "name": "item-rejoin-ui",
           "ok": true,
-          "ms": 14276,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\item-rejoin-ui.log",
+          "ms": 13793,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\item-rejoin-ui.log",
           "error": ""
         }
       ]
@@ -556,86 +577,121 @@
       "title": "Campaign Compatibility",
       "description": "Campaign files, hooks, assets, character sheets, wizards, saving schedules, and cross-session state.",
       "status": "PASS",
-      "passed": 11,
+      "passed": 16,
       "failed": 0,
-      "total": 11,
-      "durationMs": 67673,
+      "total": 16,
+      "durationMs": 78762,
       "checks": [
         {
           "name": "campaign-files",
           "ok": true,
-          "ms": 3266,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\campaign-files.log",
+          "ms": 3698,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\campaign-files.log",
           "error": ""
         },
         {
           "name": "saving",
           "ok": true,
-          "ms": 847,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\saving.log",
+          "ms": 1013,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\saving.log",
           "error": ""
         },
         {
           "name": "campaign-hooks",
           "ok": true,
-          "ms": 237,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\campaign-hooks.log",
+          "ms": 246,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\campaign-hooks.log",
           "error": ""
         },
         {
           "name": "campaign-assets",
           "ok": true,
-          "ms": 561,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\campaign-assets.log",
+          "ms": 610,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\campaign-assets.log",
           "error": ""
         },
         {
           "name": "studio-save",
           "ok": true,
-          "ms": 189,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\studio-save.log",
+          "ms": 213,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\studio-save.log",
           "error": ""
         },
         {
           "name": "5e-sheet",
           "ok": true,
-          "ms": 7829,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\5e-sheet.log",
+          "ms": 7837,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\5e-sheet.log",
           "error": ""
         },
         {
           "name": "5e-sheet-details",
           "ok": true,
-          "ms": 4741,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\5e-sheet-details.log",
+          "ms": 5081,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\5e-sheet-details.log",
+          "error": ""
+        },
+        {
+          "name": "migration-converters",
+          "ok": true,
+          "ms": 163,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\migration-converters.log",
+          "error": ""
+        },
+        {
+          "name": "campaign-migration",
+          "ok": true,
+          "ms": 186,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\campaign-migration.log",
+          "error": ""
+        },
+        {
+          "name": "migration-tools",
+          "ok": true,
+          "ms": 172,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\migration-tools.log",
+          "error": ""
+        },
+        {
+          "name": "migration-torture",
+          "ok": true,
+          "ms": 224,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\migration-torture.log",
+          "error": ""
+        },
+        {
+          "name": "migrate-ui",
+          "ok": true,
+          "ms": 3078,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\migrate-ui.log",
           "error": ""
         },
         {
           "name": "character",
           "ok": true,
-          "ms": 8150,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\character.log",
+          "ms": 11761,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\character.log",
           "error": ""
         },
         {
           "name": "wizard",
           "ok": true,
-          "ms": 33326,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\wizard.log",
+          "ms": 34784,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\wizard.log",
           "error": ""
         },
         {
           "name": "wizard-pages",
           "ok": true,
-          "ms": 6130,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\wizard-pages.log",
+          "ms": 6905,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\wizard-pages.log",
           "error": ""
         },
         {
           "name": "saving-ui",
           "ok": true,
-          "ms": 2397,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\saving-ui.log",
+          "ms": 2791,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\saving-ui.log",
           "error": ""
         }
       ]
@@ -645,177 +701,191 @@
       "title": "Ruleset Compatibility",
       "description": "All built-in rulesets, external pack-games, universal ruleset isolation, and combat/damage scales.",
       "status": "PASS",
-      "passed": 24,
+      "passed": 26,
       "failed": 0,
-      "total": 24,
-      "durationMs": 62955,
+      "total": 26,
+      "durationMs": 66507,
       "checks": [
         {
           "name": "adnd2e",
           "ok": true,
-          "ms": 279,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\adnd2e.log",
+          "ms": 424,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\adnd2e.log",
           "error": ""
         },
         {
           "name": "astra",
           "ok": true,
-          "ms": 113,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\astra.log",
+          "ms": 145,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\astra.log",
           "error": ""
         },
         {
           "name": "bfrpg-spells",
           "ok": true,
-          "ms": 415,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\bfrpg-spells.log",
+          "ms": 430,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\bfrpg-spells.log",
           "error": ""
         },
         {
           "name": "bfrpg",
           "ok": true,
-          "ms": 450,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\bfrpg.log",
+          "ms": 548,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\bfrpg.log",
           "error": ""
         },
         {
           "name": "cairn",
           "ok": true,
-          "ms": 521,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\cairn.log",
+          "ms": 597,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\cairn.log",
           "error": ""
         },
         {
           "name": "dnd35",
           "ok": true,
-          "ms": 229,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\dnd35.log",
+          "ms": 242,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\dnd35.log",
           "error": ""
         },
         {
           "name": "dnd5e-apply",
           "ok": true,
-          "ms": 434,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\dnd5e-apply.log",
+          "ms": 449,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\dnd5e-apply.log",
           "error": ""
         },
         {
           "name": "dnd5e",
           "ok": true,
-          "ms": 330,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\dnd5e.log",
+          "ms": 343,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\dnd5e.log",
           "error": ""
         },
         {
           "name": "fate",
           "ok": true,
-          "ms": 347,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\fate.log",
+          "ms": 372,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\fate.log",
           "error": ""
         },
         {
           "name": "forged",
           "ok": true,
-          "ms": 289,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\forged.log",
+          "ms": 332,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\forged.log",
           "error": ""
         },
         {
           "name": "ironsworn",
           "ok": true,
-          "ms": 630,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\ironsworn.log",
+          "ms": 702,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\ironsworn.log",
           "error": ""
         },
         {
           "name": "manifests",
           "ok": true,
-          "ms": 420,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\manifests.log",
+          "ms": 424,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\manifests.log",
           "error": ""
         },
         {
           "name": "mgt2",
           "ok": true,
-          "ms": 205,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\mgt2.log",
+          "ms": 245,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\mgt2.log",
           "error": ""
         },
         {
           "name": "pack-game",
           "ok": true,
-          "ms": 673,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\pack-game.log",
+          "ms": 788,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\pack-game.log",
           "error": ""
         },
         {
           "name": "srd5e",
           "ok": true,
-          "ms": 570,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\srd5e.log",
+          "ms": 641,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\srd5e.log",
           "error": ""
         },
         {
           "name": "universal-ruleset",
           "ok": true,
-          "ms": 781,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\universal-ruleset.log",
+          "ms": 817,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\universal-ruleset.log",
           "error": ""
         },
         {
           "name": "ruleset-independence",
           "ok": true,
-          "ms": 872,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\ruleset-independence.log",
+          "ms": 893,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\ruleset-independence.log",
           "error": ""
         },
         {
           "name": "combat-rulesets",
           "ok": true,
-          "ms": 90,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\combat-rulesets.log",
+          "ms": 107,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\combat-rulesets.log",
           "error": ""
         },
         {
           "name": "damage-scales",
           "ok": true,
-          "ms": 533,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\damage-scales.log",
+          "ms": 579,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\damage-scales.log",
           "error": ""
         },
         {
           "name": "worldbuilding",
           "ok": true,
-          "ms": 499,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\worldbuilding.log",
+          "ms": 495,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\worldbuilding.log",
           "error": ""
         },
         {
           "name": "pack-play",
           "ok": true,
-          "ms": 284,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\pack-play.log",
+          "ms": 313,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\pack-play.log",
           "error": ""
         },
         {
           "name": "pack-gates",
           "ok": true,
-          "ms": 607,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\pack-gates.log",
+          "ms": 748,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\pack-gates.log",
+          "error": ""
+        },
+        {
+          "name": "migration-converters",
+          "ok": true,
+          "ms": 163,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\migration-converters.log",
+          "error": ""
+        },
+        {
+          "name": "migration-torture",
+          "ok": true,
+          "ms": 224,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\migration-torture.log",
           "error": ""
         },
         {
           "name": "damage-scales-ui",
           "ok": true,
-          "ms": 48672,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\damage-scales-ui.log",
+          "ms": 49534,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\damage-scales-ui.log",
           "error": ""
         },
         {
           "name": "ruleset-independence-ui",
           "ok": true,
-          "ms": 4712,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\ruleset-independence-ui.log",
+          "ms": 5952,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\ruleset-independence-ui.log",
           "error": ""
         }
       ]
@@ -828,48 +898,48 @@
       "passed": 6,
       "failed": 0,
       "total": 6,
-      "durationMs": 26777,
+      "durationMs": 31736,
       "checks": [
         {
           "name": "build",
           "ok": true,
-          "ms": 14854,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\build.log",
+          "ms": 17410,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\build.log",
           "error": ""
         },
         {
           "name": "upgrade",
           "ok": true,
-          "ms": 47,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\upgrade.log",
+          "ms": 59,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\upgrade.log",
           "error": ""
         },
         {
           "name": "desktop-modules",
           "ok": true,
-          "ms": 546,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\desktop-modules.log",
+          "ms": 655,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\desktop-modules.log",
           "error": ""
         },
         {
           "name": "host-architecture",
           "ok": true,
-          "ms": 3002,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\host-architecture.log",
+          "ms": 3587,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\host-architecture.log",
           "error": ""
         },
         {
           "name": "content",
           "ok": true,
-          "ms": 1001,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\content.log",
+          "ms": 1079,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\content.log",
           "error": ""
         },
         {
           "name": "startup-ui",
           "ok": true,
-          "ms": 7327,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\startup-ui.log",
+          "ms": 8946,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\startup-ui.log",
           "error": ""
         }
       ]
@@ -879,51 +949,65 @@
       "title": "Data Recovery",
       "description": "Atomic saves, journal replay, SHA-256 backup verification, corrupt-backup refusal, ENOSPC, and Health Check.",
       "status": "PASS",
-      "passed": 6,
+      "passed": 8,
       "failed": 0,
-      "total": 6,
-      "durationMs": 8756,
+      "total": 8,
+      "durationMs": 11027,
       "checks": [
         {
           "name": "campaign-files",
           "ok": true,
-          "ms": 3266,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\campaign-files.log",
+          "ms": 3698,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\campaign-files.log",
           "error": ""
         },
         {
           "name": "upgrade",
           "ok": true,
-          "ms": 47,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\upgrade.log",
+          "ms": 59,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\upgrade.log",
           "error": ""
         },
         {
           "name": "saving",
           "ok": true,
-          "ms": 847,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\saving.log",
+          "ms": 1013,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\saving.log",
           "error": ""
         },
         {
           "name": "disaster-recovery",
           "ok": true,
-          "ms": 485,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\disaster-recovery.log",
+          "ms": 643,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\disaster-recovery.log",
+          "error": ""
+        },
+        {
+          "name": "campaign-migration",
+          "ok": true,
+          "ms": 186,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\campaign-migration.log",
+          "error": ""
+        },
+        {
+          "name": "migration-torture",
+          "ok": true,
+          "ms": 224,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\migration-torture.log",
           "error": ""
         },
         {
           "name": "disaster-recovery-ui",
           "ok": true,
-          "ms": 1714,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\disaster-recovery-ui.log",
+          "ms": 2413,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\disaster-recovery-ui.log",
           "error": ""
         },
         {
           "name": "saving-ui",
           "ok": true,
-          "ms": 2397,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\saving-ui.log",
+          "ms": 2791,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\saving-ui.log",
           "error": ""
         }
       ]
@@ -933,44 +1017,51 @@
       "title": "Agent Tool Coverage",
       "description": "100% parity between table/tracker/Map Studio UI actions and MCP agent tools plus release QA self-checks.",
       "status": "PASS",
-      "passed": 5,
+      "passed": 6,
       "failed": 0,
-      "total": 5,
-      "durationMs": 1296,
+      "total": 6,
+      "durationMs": 1888,
       "checks": [
         {
           "name": "coverage",
           "ok": true,
-          "ms": 80,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\coverage.log",
+          "ms": 105,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\coverage.log",
           "error": ""
         },
         {
           "name": "studio-grid",
           "ok": true,
-          "ms": 175,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\studio-grid.log",
+          "ms": 192,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\studio-grid.log",
           "error": ""
         },
         {
           "name": "studio-server",
           "ok": true,
-          "ms": 962,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\studio-server.log",
+          "ms": 1297,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\studio-server.log",
           "error": ""
         },
         {
           "name": "studio-web",
           "ok": true,
-          "ms": 40,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\studio-web.log",
+          "ms": 64,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\studio-web.log",
           "error": ""
         },
         {
           "name": "release-qualification",
           "ok": true,
-          "ms": 39,
-          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\release-qualification.log",
+          "ms": 58,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\release-qualification.log",
+          "error": ""
+        },
+        {
+          "name": "migration-tools",
+          "ok": true,
+          "ms": 172,
+          "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\migration-tools.log",
           "error": ""
         }
       ]
@@ -981,71 +1072,71 @@
     {
       "name": "damage-scales-ui",
       "ok": true,
-      "ms": 48672,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\damage-scales-ui.log",
+      "ms": 49534,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\damage-scales-ui.log",
       "code": 0
     },
     {
       "name": "wizard",
       "ok": true,
-      "ms": 33326,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\wizard.log",
-      "code": 0
-    },
-    {
-      "name": "turn-timer",
-      "ok": true,
-      "ms": 17795,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\turn-timer.log",
-      "code": 0
-    },
-    {
-      "name": "sound",
-      "ok": true,
-      "ms": 17321,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\sound.log",
+      "ms": 34784,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\wizard.log",
       "code": 0
     },
     {
       "name": "performance-ui",
       "ok": true,
-      "ms": 14914,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\performance-ui.log",
+      "ms": 19280,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\performance-ui.log",
+      "code": 0
+    },
+    {
+      "name": "turn-timer",
+      "ok": true,
+      "ms": 17844,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\turn-timer.log",
+      "code": 0
+    },
+    {
+      "name": "sound",
+      "ok": true,
+      "ms": 17458,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\sound.log",
       "code": 0
     },
     {
       "name": "build",
       "ok": true,
-      "ms": 14854,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\build.log",
+      "ms": 17410,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\build.log",
       "code": 0
     },
     {
       "name": "item-rejoin-ui",
       "ok": true,
-      "ms": 14276,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\item-rejoin-ui.log",
-      "code": 0
-    },
-    {
-      "name": "book-desktop",
-      "ok": true,
-      "ms": 13613,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\book-desktop.log",
+      "ms": 13793,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\item-rejoin-ui.log",
       "code": 0
     },
     {
       "name": "studio-tools",
       "ok": true,
-      "ms": 10445,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\studio-tools.log",
+      "ms": 13030,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\studio-tools.log",
+      "code": 0
+    },
+    {
+      "name": "book-desktop",
+      "ok": true,
+      "ms": 11985,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\book-desktop.log",
       "code": 0
     },
     {
       "name": "character",
       "ok": true,
-      "ms": 8150,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\character.log",
+      "ms": 11761,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\character.log",
       "code": 0
     }
   ],
@@ -1053,769 +1144,811 @@
     {
       "name": "build",
       "ok": true,
-      "ms": 14854,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\build.log",
+      "ms": 17410,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\build.log",
       "code": 0
     },
     {
       "name": "adnd2e",
       "ok": true,
-      "ms": 279,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\adnd2e.log",
+      "ms": 424,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\adnd2e.log",
       "code": 0
     },
     {
       "name": "astra",
       "ok": true,
-      "ms": 113,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\astra.log",
+      "ms": 145,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\astra.log",
       "code": 0
     },
     {
       "name": "attack",
       "ok": true,
-      "ms": 270,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\attack.log",
+      "ms": 280,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\attack.log",
       "code": 0
     },
     {
       "name": "bfrpg-spells",
       "ok": true,
-      "ms": 415,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\bfrpg-spells.log",
+      "ms": 430,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\bfrpg-spells.log",
       "code": 0
     },
     {
       "name": "bfrpg",
       "ok": true,
-      "ms": 450,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\bfrpg.log",
+      "ms": 548,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\bfrpg.log",
       "code": 0
     },
     {
       "name": "bookkeeping",
       "ok": true,
       "ms": 2053,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\bookkeeping.log",
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\bookkeeping.log",
       "code": 0
     },
     {
       "name": "cairn",
       "ok": true,
-      "ms": 521,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\cairn.log",
+      "ms": 597,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\cairn.log",
       "code": 0
     },
     {
       "name": "campaign-files",
       "ok": true,
-      "ms": 3266,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\campaign-files.log",
+      "ms": 3698,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\campaign-files.log",
       "code": 0
     },
     {
       "name": "upgrade",
       "ok": true,
-      "ms": 47,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\upgrade.log",
+      "ms": 59,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\upgrade.log",
       "code": 0
     },
     {
       "name": "cards",
       "ok": true,
-      "ms": 872,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\cards.log",
+      "ms": 884,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\cards.log",
       "code": 0
     },
     {
       "name": "cast-text",
       "ok": true,
-      "ms": 231,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\cast-text.log",
+      "ms": 388,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\cast-text.log",
       "code": 0
     },
     {
       "name": "chat",
       "ok": true,
-      "ms": 4634,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\chat.log",
+      "ms": 4668,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\chat.log",
       "code": 0
     },
     {
       "name": "combat-delay",
       "ok": true,
-      "ms": 174,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\combat-delay.log",
+      "ms": 191,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\combat-delay.log",
       "code": 0
     },
     {
       "name": "combat-display",
       "ok": true,
-      "ms": 189,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\combat-display.log",
+      "ms": 227,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\combat-display.log",
       "code": 0
     },
     {
       "name": "combat-fixes",
       "ok": true,
-      "ms": 423,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\combat-fixes.log",
+      "ms": 507,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\combat-fixes.log",
       "code": 0
     },
     {
       "name": "combat",
       "ok": true,
-      "ms": 292,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\combat.log",
+      "ms": 341,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\combat.log",
       "code": 0
     },
     {
       "name": "coverage",
       "ok": true,
-      "ms": 80,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\coverage.log",
+      "ms": 105,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\coverage.log",
       "code": 0
     },
     {
       "name": "desktop-modules",
       "ok": true,
-      "ms": 546,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\desktop-modules.log",
+      "ms": 655,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\desktop-modules.log",
       "code": 0
     },
     {
       "name": "host-architecture",
       "ok": true,
-      "ms": 3002,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\host-architecture.log",
+      "ms": 3587,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\host-architecture.log",
       "code": 0
     },
     {
       "name": "dnd35",
       "ok": true,
-      "ms": 229,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\dnd35.log",
+      "ms": 242,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\dnd35.log",
       "code": 0
     },
     {
       "name": "dnd5e-apply",
       "ok": true,
-      "ms": 434,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\dnd5e-apply.log",
+      "ms": 449,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\dnd5e-apply.log",
       "code": 0
     },
     {
       "name": "dnd5e",
       "ok": true,
-      "ms": 330,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\dnd5e.log",
+      "ms": 343,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\dnd5e.log",
       "code": 0
     },
     {
       "name": "effects",
       "ok": true,
-      "ms": 1208,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\effects.log",
+      "ms": 1231,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\effects.log",
       "code": 0
     },
     {
       "name": "fate",
       "ok": true,
-      "ms": 347,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\fate.log",
+      "ms": 372,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\fate.log",
       "code": 0
     },
     {
       "name": "forged",
       "ok": true,
-      "ms": 289,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\forged.log",
+      "ms": 332,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\forged.log",
       "code": 0
     },
     {
       "name": "game-options",
       "ok": true,
-      "ms": 1034,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\game-options.log",
+      "ms": 1061,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\game-options.log",
       "code": 0
     },
     {
       "name": "hidden-combat",
       "ok": true,
-      "ms": 219,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\hidden-combat.log",
+      "ms": 236,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\hidden-combat.log",
       "code": 0
     },
     {
       "name": "ironsworn",
       "ok": true,
-      "ms": 630,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\ironsworn.log",
+      "ms": 702,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\ironsworn.log",
       "code": 0
     },
     {
       "name": "item-rejoin",
       "ok": true,
-      "ms": 58,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\item-rejoin.log",
+      "ms": 76,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\item-rejoin.log",
       "code": 0
     },
     {
       "name": "krits",
       "ok": true,
-      "ms": 217,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\krits.log",
+      "ms": 255,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\krits.log",
       "code": 0
     },
     {
       "name": "manifests",
       "ok": true,
-      "ms": 420,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\manifests.log",
+      "ms": 424,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\manifests.log",
       "code": 0
     },
     {
       "name": "map-play",
       "ok": true,
-      "ms": 2129,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\map-play.log",
+      "ms": 2203,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\map-play.log",
       "code": 0
     },
     {
       "name": "mgt2",
       "ok": true,
-      "ms": 205,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\mgt2.log",
+      "ms": 245,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\mgt2.log",
       "code": 0
     },
     {
       "name": "modifiers",
       "ok": true,
-      "ms": 4962,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\modifiers.log",
+      "ms": 4976,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\modifiers.log",
       "code": 0
     },
     {
       "name": "offscene-effects",
       "ok": true,
-      "ms": 1229,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\offscene-effects.log",
+      "ms": 1243,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\offscene-effects.log",
       "code": 0
     },
     {
       "name": "pack-game",
       "ok": true,
-      "ms": 673,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\pack-game.log",
+      "ms": 788,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\pack-game.log",
       "code": 0
     },
     {
       "name": "party",
       "ok": true,
-      "ms": 642,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\party.log",
+      "ms": 684,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\party.log",
       "code": 0
     },
     {
       "name": "play-updates",
       "ok": true,
-      "ms": 59,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\play-updates.log",
+      "ms": 68,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\play-updates.log",
       "code": 0
     },
     {
       "name": "ready-check",
       "ok": true,
-      "ms": 2471,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\ready-check.log",
+      "ms": 2495,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\ready-check.log",
       "code": 0
     },
     {
       "name": "saving",
       "ok": true,
-      "ms": 847,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\saving.log",
+      "ms": 1013,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\saving.log",
       "code": 0
     },
     {
       "name": "session",
       "ok": true,
-      "ms": 841,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\session.log",
+      "ms": 852,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\session.log",
       "code": 0
     },
     {
       "name": "session-requests",
       "ok": true,
-      "ms": 79,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\session-requests.log",
+      "ms": 92,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\session-requests.log",
       "code": 0
     },
     {
       "name": "spell-parse",
       "ok": true,
-      "ms": 76,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\spell-parse.log",
+      "ms": 217,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\spell-parse.log",
       "code": 0
     },
     {
       "name": "spell-uses",
       "ok": true,
-      "ms": 40,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\spell-uses.log",
+      "ms": 50,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\spell-uses.log",
       "code": 0
     },
     {
       "name": "spells",
       "ok": true,
-      "ms": 1219,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\spells.log",
+      "ms": 1289,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\spells.log",
       "code": 0
     },
     {
       "name": "srd5e",
       "ok": true,
-      "ms": 570,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\srd5e.log",
+      "ms": 641,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\srd5e.log",
       "code": 0
     },
     {
       "name": "starships",
       "ok": true,
-      "ms": 215,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\starships.log",
+      "ms": 234,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\starships.log",
       "code": 0
     },
     {
       "name": "targeting",
       "ok": true,
-      "ms": 309,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\targeting.log",
+      "ms": 308,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\targeting.log",
       "code": 0
     },
     {
       "name": "templates",
       "ok": true,
-      "ms": 367,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\templates.log",
+      "ms": 385,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\templates.log",
       "code": 0
     },
     {
       "name": "turn-timer",
       "ok": true,
-      "ms": 17795,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\turn-timer.log",
+      "ms": 17844,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\turn-timer.log",
       "code": 0
     },
     {
       "name": "universal-ruleset",
       "ok": true,
-      "ms": 781,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\universal-ruleset.log",
+      "ms": 817,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\universal-ruleset.log",
       "code": 0
     },
     {
       "name": "ruleset-independence",
       "ok": true,
-      "ms": 872,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\ruleset-independence.log",
+      "ms": 893,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\ruleset-independence.log",
       "code": 0
     },
     {
       "name": "combat-rulesets",
       "ok": true,
-      "ms": 90,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\combat-rulesets.log",
+      "ms": 107,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\combat-rulesets.log",
       "code": 0
     },
     {
       "name": "damage-scales",
       "ok": true,
-      "ms": 533,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\damage-scales.log",
+      "ms": 579,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\damage-scales.log",
       "code": 0
     },
     {
       "name": "map",
       "ok": true,
-      "ms": 775,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\map.log",
+      "ms": 786,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\map.log",
       "code": 0
     },
     {
       "name": "campaign-hooks",
       "ok": true,
-      "ms": 237,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\campaign-hooks.log",
+      "ms": 246,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\campaign-hooks.log",
       "code": 0
     },
     {
       "name": "map-stream",
       "ok": true,
-      "ms": 48,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\map-stream.log",
+      "ms": 60,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\map-stream.log",
       "code": 0
     },
     {
       "name": "map-wire",
       "ok": true,
-      "ms": 670,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\map-wire.log",
+      "ms": 683,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\map-wire.log",
       "code": 0
     },
     {
       "name": "worldbuilding",
       "ok": true,
-      "ms": 499,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\worldbuilding.log",
+      "ms": 495,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\worldbuilding.log",
       "code": 0
     },
     {
       "name": "dice",
       "ok": true,
-      "ms": 4336,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\dice.log",
+      "ms": 4330,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\dice.log",
       "code": 0
     },
     {
       "name": "first-run",
       "ok": true,
-      "ms": 97,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\first-run.log",
+      "ms": 128,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\first-run.log",
       "code": 0
     },
     {
       "name": "campaign-assets",
       "ok": true,
-      "ms": 561,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\campaign-assets.log",
+      "ms": 610,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\campaign-assets.log",
       "code": 0
     },
     {
       "name": "studio-save",
       "ok": true,
-      "ms": 189,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\studio-save.log",
+      "ms": 213,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\studio-save.log",
       "code": 0
     },
     {
       "name": "dice-chat-fg",
       "ok": true,
-      "ms": 4700,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\dice-chat-fg.log",
+      "ms": 4719,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\dice-chat-fg.log",
       "code": 0
     },
     {
       "name": "session-tools",
       "ok": true,
-      "ms": 2498,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\session-tools.log",
+      "ms": 2486,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\session-tools.log",
       "code": 0
     },
     {
       "name": "pack-play",
       "ok": true,
-      "ms": 284,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\pack-play.log",
+      "ms": 313,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\pack-play.log",
       "code": 0
     },
     {
       "name": "books",
       "ok": true,
-      "ms": 3589,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\books.log",
+      "ms": 3597,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\books.log",
       "code": 0
     },
     {
       "name": "book-search",
       "ok": true,
-      "ms": 468,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\book-search.log",
+      "ms": 551,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\book-search.log",
       "code": 0
     },
     {
       "name": "character-owner",
       "ok": true,
-      "ms": 491,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\character-owner.log",
+      "ms": 519,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\character-owner.log",
       "code": 0
     },
     {
       "name": "sound",
       "ok": true,
-      "ms": 17321,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\sound.log",
+      "ms": 17458,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\sound.log",
       "code": 0
     },
     {
       "name": "table-audio",
       "ok": true,
-      "ms": 35,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\table-audio.log",
+      "ms": 58,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\table-audio.log",
       "code": 0
     },
     {
       "name": "pack-gates",
       "ok": true,
-      "ms": 607,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\pack-gates.log",
+      "ms": 748,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\pack-gates.log",
       "code": 0
     },
     {
       "name": "studio-grid",
       "ok": true,
-      "ms": 175,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\studio-grid.log",
+      "ms": 192,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\studio-grid.log",
       "code": 0
     },
     {
       "name": "studio-server",
       "ok": true,
-      "ms": 962,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\studio-server.log",
+      "ms": 1297,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\studio-server.log",
       "code": 0
     },
     {
       "name": "content",
       "ok": true,
-      "ms": 1001,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\content.log",
+      "ms": 1079,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\content.log",
       "code": 0
     },
     {
       "name": "studio-web",
       "ok": true,
-      "ms": 40,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\studio-web.log",
+      "ms": 64,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\studio-web.log",
       "code": 0
     },
     {
       "name": "5e-sheet",
       "ok": true,
-      "ms": 7829,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\5e-sheet.log",
+      "ms": 7837,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\5e-sheet.log",
       "code": 0
     },
     {
       "name": "5e-sheet-details",
       "ok": true,
-      "ms": 4741,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\5e-sheet-details.log",
+      "ms": 5081,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\5e-sheet-details.log",
       "code": 0
     },
     {
       "name": "performance-scale",
       "ok": true,
-      "ms": 5593,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\performance-scale.log",
+      "ms": 5818,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\performance-scale.log",
       "code": 0
     },
     {
       "name": "feature-parity",
       "ok": true,
-      "ms": 806,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\feature-parity.log",
+      "ms": 926,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\feature-parity.log",
       "code": 0
     },
     {
       "name": "resilience",
       "ok": true,
-      "ms": 4672,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\resilience.log",
+      "ms": 4443,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\resilience.log",
       "code": 0
     },
     {
       "name": "disaster-recovery",
       "ok": true,
-      "ms": 485,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\disaster-recovery.log",
+      "ms": 643,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\disaster-recovery.log",
       "code": 0
     },
     {
       "name": "release-qualification",
       "ok": true,
-      "ms": 39,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\release-qualification.log",
+      "ms": 58,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\release-qualification.log",
+      "code": 0
+    },
+    {
+      "name": "migration-converters",
+      "ok": true,
+      "ms": 163,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\migration-converters.log",
+      "code": 0
+    },
+    {
+      "name": "campaign-migration",
+      "ok": true,
+      "ms": 186,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\campaign-migration.log",
+      "code": 0
+    },
+    {
+      "name": "migration-tools",
+      "ok": true,
+      "ms": 172,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\migration-tools.log",
+      "code": 0
+    },
+    {
+      "name": "migration-torture",
+      "ok": true,
+      "ms": 224,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\migration-torture.log",
       "code": 0
     },
     {
       "name": "dice-rails",
       "ok": true,
-      "ms": 684,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\dice-rails.log",
+      "ms": 813,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\dice-rails.log",
       "code": 0
     },
     {
       "name": "media-memory",
       "ok": true,
-      "ms": 159,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\media-memory.log",
+      "ms": 177,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\media-memory.log",
       "code": 0
     },
     {
       "name": "map-memory",
       "ok": true,
-      "ms": 141,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\map-memory.log",
+      "ms": 160,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\map-memory.log",
       "code": 0
     },
     {
       "name": "undo-memory",
       "ok": true,
-      "ms": 508,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\undo-memory.log",
+      "ms": 561,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\undo-memory.log",
       "code": 0
     },
     {
       "name": "table-memory",
       "ok": true,
-      "ms": 555,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\table-memory.log",
+      "ms": 576,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\table-memory.log",
       "code": 0
     },
     {
       "name": "startup-ui",
       "ok": true,
-      "ms": 7327,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\startup-ui.log",
+      "ms": 8946,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\startup-ui.log",
       "code": 0
     },
     {
       "name": "studio-tools",
       "ok": true,
-      "ms": 10445,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\studio-tools.log",
+      "ms": 13030,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\studio-tools.log",
+      "code": 0
+    },
+    {
+      "name": "studio-editor-polish-ui",
+      "ok": true,
+      "ms": 8962,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\studio-editor-polish-ui.log",
+      "code": 0
+    },
+    {
+      "name": "migrate-ui",
+      "ok": true,
+      "ms": 3078,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\migrate-ui.log",
       "code": 0
     },
     {
       "name": "book-desktop",
       "ok": true,
-      "ms": 13613,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\book-desktop.log",
+      "ms": 11985,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\book-desktop.log",
       "code": 0
     },
     {
       "name": "desktop-layout",
       "ok": true,
-      "ms": 2351,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\desktop-layout.log",
+      "ms": 3022,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\desktop-layout.log",
       "code": 0
     },
     {
       "name": "visual-polish-ui",
       "ok": true,
-      "ms": 6234,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\visual-polish-ui.log",
+      "ms": 7407,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\visual-polish-ui.log",
       "code": 0
     },
     {
       "name": "window-book-ux-ui",
       "ok": true,
-      "ms": 5226,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\window-book-ux-ui.log",
+      "ms": 9106,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\window-book-ux-ui.log",
       "code": 0
     },
     {
       "name": "performance-ui",
       "ok": true,
-      "ms": 14914,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\performance-ui.log",
+      "ms": 19280,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\performance-ui.log",
       "code": 0
     },
     {
       "name": "feature-parity-ui",
       "ok": true,
-      "ms": 3415,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\feature-parity-ui.log",
+      "ms": 4590,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\feature-parity-ui.log",
       "code": 0
     },
     {
       "name": "resilience-ui",
       "ok": true,
-      "ms": 7279,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\resilience-ui.log",
+      "ms": 8648,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\resilience-ui.log",
       "code": 0
     },
     {
       "name": "disaster-recovery-ui",
       "ok": true,
-      "ms": 1714,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\disaster-recovery-ui.log",
+      "ms": 2413,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\disaster-recovery-ui.log",
       "code": 0
     },
     {
       "name": "character",
       "ok": true,
-      "ms": 8150,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\character.log",
+      "ms": 11761,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\character.log",
       "code": 0
     },
     {
       "name": "wizard",
       "ok": true,
-      "ms": 33326,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\wizard.log",
+      "ms": 34784,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\wizard.log",
       "code": 0
     },
     {
       "name": "wizard-pages",
       "ok": true,
-      "ms": 6130,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\wizard-pages.log",
+      "ms": 6905,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\wizard-pages.log",
       "code": 0
     },
     {
       "name": "saving-ui",
       "ok": true,
-      "ms": 2397,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\saving-ui.log",
+      "ms": 2791,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\saving-ui.log",
       "code": 0
     },
     {
       "name": "item-rejoin-ui",
       "ok": true,
-      "ms": 14276,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\item-rejoin-ui.log",
+      "ms": 13793,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\item-rejoin-ui.log",
       "code": 0
     },
     {
       "name": "damage-scales-ui",
       "ok": true,
-      "ms": 48672,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\damage-scales-ui.log",
+      "ms": 49534,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\damage-scales-ui.log",
       "code": 0
     },
     {
       "name": "ruleset-independence-ui",
       "ok": true,
-      "ms": 4712,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\ruleset-independence-ui.log",
+      "ms": 5952,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\ruleset-independence-ui.log",
       "code": 0
     },
     {
       "name": "dice-memory",
       "ok": true,
-      "ms": 2068,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\dice-memory.log",
+      "ms": 2194,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\dice-memory.log",
       "code": 0
     },
     {
       "name": "memory-ui",
       "ok": true,
-      "ms": 6785,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-ITV30D\\memory-ui.log",
+      "ms": 7969,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-WzAkwW\\memory-ui.log",
       "code": 0
     }
   ],
   "comparison": {
     "hasBaseline": true,
-    "baselineCommit": "f2238337",
-    "baselineAt": "2026-12-14T22:19:58.504Z",
+    "baselineCommit": "79aea066",
+    "baselineAt": "2026-12-15T00:05:29.772Z",
     "blockers": [],
     "warnings": [],
     "notes": [
-      "Total JS gzipped delta vs baseline: +0.1% (1330.8 KB vs 1329.4 KB).",
-      "Total suite duration vs baseline: +1.3% (340.0s vs 335.5s)."
+      "Total JS gzipped delta vs baseline: +0.4% (1335.8 KB vs 1330.8 KB).",
+      "Total suite duration vs baseline: +13.4% (385.6s vs 340.0s)."
     ]
   }
 }

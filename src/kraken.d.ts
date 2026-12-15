@@ -210,6 +210,14 @@ export type KrakenApi = {
   // A module's sound kept for good, never added twice (the same name and size there already).
   keepSound?: (kind: string, group: string, name: string, bytes: Uint8Array) => Promise<KrakenSound | null>;
   openSoundFolder: () => Promise<string>;
+  migrate?: {
+    scan: (input?: { path?: string }) => Promise<any>;
+    importCampaign: (input: { path: string; name?: string; dryRun?: boolean }) => Promise<any>;
+    importPack: (input: { path: string }) => Promise<any>;
+    verifyPack: (input: { path: string }) => Promise<any>;
+    ruleset: (input: Record<string, unknown>) => Promise<any>;
+    pick: (mode?: "file" | "folder") => Promise<string | null>;
+  };
   onAgentCommand: (handler: (command: KrakenAgentCommand) => Promise<unknown>) => () => void;
 };
 

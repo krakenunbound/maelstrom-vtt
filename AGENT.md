@@ -56,7 +56,8 @@ doesn't get it (it could reach the tools withheld from the assistant).
 | In the app | Tool |
 |---|---|
 | **The DM assistant** (GM only; skill: [skills/kraken-dm-assistant/SKILL.md](skills/kraken-dm-assistant/SKILL.md)) | |
-| Modules, Packs tab: list the FG modules and their Kraken packs, Make pack, Make N packs, open the packs folder | `kraken_packs` (list, make, folder) |
+| Modules, Packs tab: list the FG modules and their Kraken packs, Make pack, Make N packs, open the packs folder | `kraken_packs` (list, make, folder, foundry, foundry-make) |
+| **Migration & Onboarding** (skills: [skills/migrate-library/SKILL.md](skills/migrate-library/SKILL.md), [skills/campaign-migration/SKILL.md](skills/campaign-migration/SKILL.md)): auto-scan FG/Foundry/Roll20/PDF/Dungeondraft folders or paths, import live FG campaigns & Foundry worlds & Roll20 exports, auto-detect & import any `.mod`/unpacked FG folder/Foundry module/`.kpack`, verify `.kpack` integrity & health reports, scaffold/validate/smoke-test declarative v2 `game.json` rulesets | `kraken_migrate_scan`, `kraken_migrate_campaign`, `kraken_pack_import`, `kraken_pack_verify`, `kraken_ruleset_tools` |
 | The image window's corner and strip: lock, player vision preview, tools, navigation pad, pins; Share on/off for the table map; Assets' Make it a map | `kraken_image` (preview, make), `kraken_map` share true/false, `kraken_windows` kind assets |
 | Updates (the start screen alone): what Kraken found at launch, download, restart and install (never while hosting) | `kraken_updates` (status, download, install) |
 | Images (Campaign > Images): open a book's picture in the image window (the GM's alone, the same master everywhere: the map tools then work on it), put it in play, play test, close | `kraken_image` (open, play, test, close); `kraken_library` list kind image |

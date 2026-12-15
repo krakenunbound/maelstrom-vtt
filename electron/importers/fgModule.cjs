@@ -4,6 +4,7 @@ const path = require("path");
 const { strFromU8 } = require("fflate");
 const { DOMParser, XMLSerializer } = require("@xmldom/xmldom");
 const packs = require("../packs.cjs");
+const { sanitizeXml, healMediaReferences, buildFgReport } = require("./fgSanitizer.cjs");
 
 // Reads a Fantasy Grounds module (.mod zip, or an unpacked folder) the user
 // owns and turns its records into Kraken records. Nothing from the module is
@@ -133,13 +134,37 @@ function convert(node) {
   return out;
 }
 
-function parseXml(text) {
-  const errors = [];
-  const doc = new DOMParser({
-    errorHandler: { warning: () => undefined, error: (message) => errors.push(message), fatalError: (message) => errors.push(message) },
-  }).parseFromString(text.replace(/^﻿/, ""), "text/xml");
-  if (!doc.documentElement || errors.length > 0) throw new Error(`Could not read the module's XML: ${errors[0] ?? "empty"}`);
-  return doc.documentElement;
+function parseXml(text, healedOut = null) {
+  const tryParse = (input) => {
+    const errors = [];
+    const doc = new DOMParser({
+      errorHandler: { warning: () => undefined, error: (message) => errors.push(message), fatalError: (message) => errors.push(message) },
+    }).parseFromString(input.replace(/^\uFEFF/, ""), "text/xml");
+    return { doc, errors };
+  };
+  let attempt = tryParse(text);
+  if (attempt.doc?.documentElement && attempt.errors.length === 0) return attempt.doc.documentElement;
+  // Self-heal common real-world FG XML defects (bare &, HTML entities, control bytes, <br>, bare <).
+  const { xml: cleaned, healed } = sanitizeXml(text);
+  attempt = tryParse(cleaned);
+  if (attempt.doc?.documentElement && attempt.errors.length === 0) {
+    if (healedOut && healed.length) healedOut.push(...healed);
+    return attempt.doc.documentElement;
+  }
+  // If xmldom still produced a usable DOM with only non-fatal warnings after sanitization,
+  // allow recovery only when the root tag matches <root> and fatal errors are absent.
+  const fatal = [];
+  const tolerant = new DOMParser({
+    errorHandler: { warning: () => undefined, error: () => undefined, fatalError: (message) => fatal.push(message) },
+  }).parseFromString(cleaned, "text/xml");
+  if (tolerant?.documentElement && fatal.length === 0 && /^(root|definition)$/i.test(tolerant.documentElement.tagName)) {
+    if (healedOut) {
+      if (healed.length) healedOut.push(...healed);
+      healedOut.push({ kind: "xml-recovery", count: attempt.errors.length, note: `Recovered from ${attempt.errors.length} non-fatal XML error${attempt.errors.length === 1 ? "" : "s"} (${attempt.errors[0]})` });
+    }
+    return tolerant.documentElement;
+  }
+  throw new Error(`Could not read the module's XML: ${attempt.errors[0] ?? "empty"}`);
 }
 
 // A module's files. xmlOnly: decompress just its XML (the records), not its
@@ -147,11 +172,20 @@ function parseXml(text) {
 function readFiles(source, { xmlOnly = false } = {}) {
   const stat = fs.statSync(source);
   if (stat.isDirectory()) {
+    const all = fs.readdirSync(source, { recursive: true }).map((item) => String(item).replaceAll("\\", "/"));
+    const byLower = new Map(all.map((item) => [item.toLowerCase(), item]));
     const read = (name) => {
-      const file = path.join(source, name);
-      return fs.existsSync(file) ? fs.readFileSync(file) : null;
+      const clean = String(name).replaceAll("\\", "/");
+      const file = path.join(source, clean);
+      if (fs.existsSync(file) && fs.statSync(file).isFile()) return fs.readFileSync(file);
+      const hit = byLower.get(clean.toLowerCase());
+      if (hit) {
+        const resolved = path.join(source, hit);
+        if (fs.existsSync(resolved) && fs.statSync(resolved).isFile()) return fs.readFileSync(resolved);
+      }
+      return null;
     };
-    return { get: read, list: () => fs.readdirSync(source, { recursive: true }).map((item) => String(item).replaceAll("\\", "/")) };
+    return { get: read, list: () => all };
   }
   const names = [];
   const zip = packs.readEntries(source, (name) => {
@@ -159,7 +193,8 @@ function readFiles(source, { xmlOnly = false } = {}) {
     return !xmlOnly || /\.xml$/i.test(name);
   });
   const byName = new Map(Object.entries(zip).map(([name, bytes]) => [name.replaceAll("\\", "/"), bytes]));
-  return { get: (name) => byName.get(name) ?? null, list: () => names };
+  const byLower = new Map(Object.entries(zip).map(([name, bytes]) => [name.replaceAll("\\", "/").toLowerCase(), bytes]));
+  return { get: (name) => byName.get(name) ?? byLower.get(String(name).toLowerCase()) ?? null, list: () => names };
 }
 
 function slug(text) {
@@ -354,7 +389,12 @@ function priced(item) {
 // the app's (KRAKEN_MODULE_CACHE, else the backend's KRAKEN_USER_DATA); with
 // none, modules are parsed each time.
 const crypto = require("crypto");
-const CONVERTER = crypto.createHash("sha1").update(fs.readFileSync(__filename)).digest("hex").slice(0, 12);
+const CONVERTER = crypto
+  .createHash("sha1")
+  .update(fs.readFileSync(__filename))
+  .update(fs.readFileSync(path.join(__dirname, "fgSanitizer.cjs")))
+  .digest("hex")
+  .slice(0, 12);
 function cacheFolder() {
   if (process.env.KRAKEN_MODULE_CACHE) return process.env.KRAKEN_MODULE_CACHE;
   return process.env.KRAKEN_USER_DATA ? path.join(process.env.KRAKEN_USER_DATA, "module-cache") : "";
@@ -543,7 +583,8 @@ function parseModule(file, only) {
   const files = readFiles(file, { xmlOnly: true });
   const definitionBytes = files.get("definition.xml");
   if (!definitionBytes) throw new Error("That is not a .mod module (no definition.xml).");
-  const definition = parseXml(xmlText(definitionBytes));
+  const xmlHealed = [];
+  const definition = parseXml(xmlText(definitionBytes), xmlHealed);
   const field = (tag) => {
     const found = elements(definition).find((node) => node.tagName === tag);
     return found ? (found.textContent || "").trim() : "";
@@ -566,7 +607,7 @@ function parseModule(file, only) {
     const text = xmlText(bytes);
     // A 3.5E book keeps its classes, races, gear... under <reference>: that section too, when they are wanted.
     const wanted = only && [...only].some((type) => Object.values(REFERENCE_TYPES).includes(type)) && REFERENCE_SECTION.test(text) ? new Set([...only, "reference"]) : only;
-    const root = parseXml(wanted ? pickRoots(text, wanted) : text);
+    const root = parseXml(wanted ? pickRoots(text, wanted) : text, xmlHealed);
     for (const typeNode of elements(root)) {
       const type = typeNode.tagName.toLowerCase();
       if (SKIP_ROOTS.has(type)) continue;
@@ -597,7 +638,10 @@ function parseModule(file, only) {
   }
   // Its media files: pictures, and the sounds, music and video a book's Assets play.
   const images = files.list().filter((item) => /\.(png|jpe?g|webp|gif|webm|mp4|ogg|mp3|wav|m4a)$/i.test(item));
-  return { info, records: spreadReference(records), images };
+  const spread = spreadReference(records);
+  const { mediaHealed, missingMedia } = healMediaReferences(spread, images, name);
+  const report = buildFgReport({ moduleName: name, records: spread, fileList: images, xmlHealed, mediaHealed, missingMedia });
+  return { info, records: spread, images, report };
 }
 
 // Put a module's records into a campaign's record store, replacing any

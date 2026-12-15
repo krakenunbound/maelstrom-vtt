@@ -34,8 +34,10 @@ function foundryOwnDataPath({ platform, env, home, readFile = (file) => fs.readF
   }
 }
 
-// { folder, from: "settings" | "foundry" | "default" }.
-function foundryDataFolder({ given = "", platform, env, home, readFile, exists = fs.existsSync } = {}) {
+// { folder, from: "env" | "settings" | "foundry" | "default" }.
+function foundryDataFolder({ given = "", platform, env = process.env, home, readFile, exists = fs.existsSync } = {}) {
+  const fromEnv = String(env?.FOUNDRY_DATA ?? "").trim();
+  if (fromEnv) return { folder: dataOf(fromEnv, exists), from: "env" };
   const chosen = String(given ?? "").trim();
   if (chosen) return { folder: dataOf(chosen, exists), from: "settings" };
   const own = foundryOwnDataPath({ platform, env, home, readFile });

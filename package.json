@@ -16,6 +16,7 @@
     "qualify": "node scripts/qualify-release.mjs",
     "qualify:fast": "node scripts/qualify-release.mjs --fast",
     "qualify:baseline": "node scripts/qualify-release.mjs --update-baseline",
+    "migration-torture": "node scripts/check-migration-torture.mjs",
     "check:startup": "node scripts/check-startup-ui.mjs",
     "check:memory": "npm run build && node --expose-gc scripts/check-media-memory.mjs && node --import tsx scripts/check-map-memory.mjs && node --expose-gc scripts/check-undo-memory.mjs && node scripts/check-table-memory.mjs && node scripts/check-dice-memory.mjs && node scripts/check-memory-ui.mjs",
     "check": "tsx scripts/check-morning.ts && tsx scripts/check-foundry-parity.ts",

@@ -117,6 +117,15 @@ contextBridge.exposeInMainWorld("kraken", {
       return () => ipcRenderer.removeListener("packs-event", listener);
     },
   },
+  // Unified migration hub (FG campaigns/modules, Foundry worlds/modules, pack verification, v2 ruleset tools).
+  migrate: {
+    scan: (input) => ipcRenderer.invoke("migrate-scan", input),
+    importCampaign: (input) => ipcRenderer.invoke("migrate-campaign", input),
+    importPack: (input) => ipcRenderer.invoke("migrate-pack-import", input),
+    verifyPack: (input) => ipcRenderer.invoke("migrate-pack-verify", input),
+    ruleset: (input) => ipcRenderer.invoke("migrate-ruleset", input),
+    pick: (mode) => ipcRenderer.invoke("migrate-pick", mode),
+  },
   // The DM assistant (the GM's window only).
   assistant: {
     status: () => ipcRenderer.invoke("assistant-status"),

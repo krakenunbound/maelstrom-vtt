@@ -49,10 +49,21 @@ const EXTENSION = ".kpack";
 const KRAKEN_RULESET = {
   siegecore: "Castles & Crusades",
   cncrpg: "Castles & Crusades",
+  "castles & crusades": "Castles & Crusades",
   "3.5e": "D&D 3.5E",
+  "d&d 3.5e": "D&D 3.5E",
+  pfrpg: "PFRPG",
+  pf1: "PFRPG",
+  pf1e: "PFRPG",
+  pathfinder: "PFRPG",
+  "pathfinder 1e": "PFRPG",
   "2e": "AD&D 2E",
+  "ad&d 2e": "AD&D 2E",
   mgt2: "Traveller",
+  mgt2e: "Traveller",
+  traveller: "Traveller",
   "5e": "D&D 5E",
+  "d&d 5e": "D&D 5E",
   descendingdarkness: "Descending Darkness",
   "descending darkness": "Descending Darkness",
   dd: "Descending Darkness",
@@ -362,7 +373,7 @@ function makePack(source, { read, describe, folder = packFolder(), onProgress = 
     records: records.length,
     pictures: [...kept.map((item) => item.name), ...Object.keys(extra)],
     made: new Date().toISOString(),
-    from: from ?? { kind: "fg-module", name: info.name, ruleset: info.ruleset || "" },
+    from: from ?? { kind: "fg-module", name: info.name, ruleset: info.ruleset || "", ...(module.report ? { report: module.report } : {}) },
   };
   const fd = fs.openSync(temporary, "w");
   let failed = null;
@@ -410,7 +421,7 @@ function makePack(source, { read, describe, folder = packFolder(), onProgress = 
   }
   fs.renameSync(temporary, target);
   if (flat !== target && fs.existsSync(flat)) fs.rmSync(flat, { force: true });
-  return { file: target, name: manifest.name, title: manifest.title, ruleset: manifest.ruleset, records: records.length, pictures: kept.length + Object.keys(extra).length, bytes: fs.statSync(target).size };
+  return { file: target, name: manifest.name, title: manifest.title, ruleset: manifest.ruleset, records: records.length, pictures: kept.length + Object.keys(extra).length, bytes: fs.statSync(target).size, ...(manifest.from?.report ? { report: manifest.from.report } : {}) };
 }
 
 // kind, group and order for a new pack, as the lists file it (no parent: that is found among the other packs).

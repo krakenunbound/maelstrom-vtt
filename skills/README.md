@@ -9,6 +9,8 @@ now), one subfolder per kind. The agent tools are still named `kraken_*`.
 
 | I want to... | Guide | Where it goes |
 |---|---|---|
+| Migrate an entire FG / Foundry / Roll20 / PDF library | [migrate-library](migrate-library/SKILL.md) | `Campaigns` & `Packs` |
+| Migrate a live FG campaign, Foundry world, or Roll20 export | [campaign-migration](campaign-migration/SKILL.md) | `Campaigns` |
 | Know what can be made and where it goes | [kraken-content](kraken-content/SKILL.md) | `Documents/Maelstrom VTT` |
 | Make a dice pack to share | [dice-set](dice-set/SKILL.md) | `Dice` (one `.kpack`) |
 | Make a dice tower picture | [dice-tower](dice-tower/SKILL.md) | `Dice Towers` |

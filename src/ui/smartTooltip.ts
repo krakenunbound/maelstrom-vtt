@@ -124,6 +124,10 @@ function findTitled(start: EventTarget | null): HTMLElement | null {
   return null;
 }
 
+export function hideSmartTooltip() {
+  hide();
+}
+
 export function installSmartTooltips() {
   if (installed || typeof window === "undefined" || typeof document === "undefined") return;
   installed = true;

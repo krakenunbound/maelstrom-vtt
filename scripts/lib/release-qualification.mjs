@@ -84,11 +84,19 @@ export const CHECK_CATEGORY_MAP = {
   // Visual Regression
   "startup-ui": ["visual", "install"],
   "studio-tools": ["visual"],
+  "studio-editor-polish-ui": ["visual", "functional"],
+  "migrate-ui": ["visual", "campaign"],
   "book-desktop": ["visual"],
   "desktop-layout": ["visual"],
   "visual-polish-ui": ["visual"],
   "window-book-ux-ui": ["visual", "functional"],
   "feature-parity-ui": ["visual", "functional"],
+
+  // Migration & Onboarding
+  "migration-converters": ["campaign", "ruleset"],
+  "campaign-migration": ["campaign", "recovery"],
+  "migration-tools": ["agent", "campaign"],
+  "migration-torture": ["campaign", "ruleset", "recovery"],
 
   // Multiplayer Synchronization
   "ready-check": ["multiplayer"],

@@ -14,8 +14,9 @@ const path = require("node:path");
 const os = require("node:os");
 const { unzipSync } = require("fflate");
 const { modulePacks } = require("./foundryPack.cjs");
+const { adapterFor, convertSystemDoc } = require("./foundrySystems.cjs");
 
-const SYSTEM_RULESET = { dnd5e: "5E", D35E: "3.5E", ars: "2E", pf2e: "PF2E", pf1: "PF1", ose: "OSE", "castles-and-crusades": "SiegeCore", siegecore: "SiegeCore", swade: "SWADE", "cyberpunk-red-core": "CPRED", mgt2e: "MGT2", twodsix: "MGT2", cairn: "Cairn", "foundry-ironsworn": "Ironsworn", "fate-core-official": "Fate Core", ModularFate: "Fate Core", "blades-in-the-dark": "Forged in the Dark", basicfantasyrpg: "Basic Fantasy" };
+const SYSTEM_RULESET = { dnd5e: "5E", D35E: "3.5E", ars: "2E", pf2e: "PF2E", pf1: "PFRPG", pf1e: "PFRPG", ose: "OSE", "castles-and-crusades": "SiegeCore", siegecore: "SiegeCore", cnc: "SiegeCore", swade: "SWADE", "cyberpunk-red-core": "CPRED", mgt2e: "MGT2", twodsix: "MGT2", cairn: "Cairn", "foundry-ironsworn": "Ironsworn", "foundry-starforged": "Starforged", starforged: "Starforged", "fate-core-official": "Fate Core", ModularFate: "Fate Core", "blades-in-the-dark": "Forged in the Dark", basicfantasyrpg: "Basic Fantasy" };
 
 const slug = (text) => String(text ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "x";
 const stripTags = (html) => String(html ?? "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\n{3,}/g, "\n\n").trim();
@@ -398,7 +399,7 @@ function genericData(doc, media, link, picture, textKey = "text") {
 }
 
 // A Foundry system as Maelstrom's game (packs.cjs files it by this name); the games Maelstrom has.
-const MVTT_GAMES = new Set(["5E", "3.5E", "2E", "SiegeCore", "MGT2", "Cairn", "Ironsworn", "Starforged", "Basic Fantasy", "Fate Core", "Fate Accelerated", "Forged in the Dark", "Any"]);
+const MVTT_GAMES = new Set(["5E", "3.5E", "PFRPG", "2E", "SiegeCore", "MGT2", "Cairn", "Ironsworn", "Starforged", "Basic Fantasy", "Fate Core", "Fate Accelerated", "Forged in the Dark", "Any"]);
 const SPELL_TYPES = new Set(["spell", "power", "ritual", "psionicPower"]);
 const FEATURE_TYPES = new Set(["feat", "feature", "ability", "talent", "action", "trait", "edge", "hindrance", "classFeature", "special"]);
 const CHARACTER_TYPES = new Set(["character", "pc", "player", "hero"]);
@@ -482,13 +483,14 @@ function readFoundryModule(source) {
       return byBase.get(`stem:${stem}`) ?? "";
     };
     const dnd5e = !system || system === "dnd5e";
+    const sysAdapter = dnd5e ? "dnd5e" : adapterFor(system);
     const ruleset = SYSTEM_RULESET[system] ?? (system || "Any");
     // What did not come over, for the GM (makeFoundryPack's answer, the pack's manifest): never silent.
-    const report = { game: { system: system || "", ruleset, hasGame: MVTT_GAMES.has(ruleset) }, skipped: [], playlists: [], otherModules: {}, deadLinks: 0, picturesElsewhere: [], pages: [], filedAsItems: [], scenesWithoutPicture: [], plainBackgrounds: [] };
+    const report = { game: { system: system || "", ruleset, hasGame: MVTT_GAMES.has(ruleset), adapter: sysAdapter || "generic" }, skipped: [], playlists: [], otherModules: {}, deadLinks: 0, picturesElsewhere: [], pages: [], filedAsItems: [], scenesWithoutPicture: [], plainBackgrounds: [] };
     // Files made for the pack (not in the module): plain backgrounds for scenes whose art is all in tiles.
     const generated = {};
     if (!report.game.hasGame) report.game.note = `Maelstrom has no game for the Foundry system "${system}": the pack is filed under ${ruleset} and shows in no campaign until there is one. Its creatures, items and spells keep only their name, picture, description and type.`;
-    else if (!dnd5e) report.game.note = `Foundry system "${system}": creatures, items and spells keep their name, picture, description and type (not the system's own numbers).`;
+    else if (!dnd5e && !sysAdapter) report.game.note = `Foundry system "${system}": creatures, items and spells keep their name, picture, description and type (not the system's own numbers).`;
     // Every document of every pack, an Adventure's contents unpacked; packs Foundry v10 and older kept as NeDB
     // files are read too. Older documents (v9: "data", not "system"; a journal's text with no pages) as v11's.
     const modern = (doc) => {
@@ -608,17 +610,22 @@ function readFoundryModule(source) {
     const shared = new Map();
     for (const a of docs.actors) for (const src of new Set([a.img, a.prototypeToken?.texture?.src].filter(Boolean))) shared.set(src, (shared.get(src) ?? 0) + 1);
     const placeholder = (src) => !src || (shared.get(src) ?? 0) >= 3 || /mystery-man|FoundryToken/i.test(src);
-    // Creatures as NPCs, characters as a book's pregenerated characters; dnd5e's in the 5E sheet's fields, any other
-    // system's by the fields every Foundry document has.
+    // Creatures as NPCs, characters as a book's pregenerated characters; dnd5e's in the 5E sheet's fields, supported
+    // non-5E systems through foundrySystems.cjs adapters, any unknown system's by common Foundry fields.
+    const sysHelpers = { media, placeholder, link, picture, richText };
     for (const a of docs.actors) {
       const type = actorType(a);
-      const data = type === "pregencharsheet" ? (dnd5e ? characterSheet(a, media, link) : { ...genericData(a, media, link, picture, "notes"), game: `foundry:${system}` }) : dnd5e ? actorToNpc(a, media, placeholder, link, picture) : genericData(a, media, link, picture);
+      const data = dnd5e
+        ? (type === "pregencharsheet" ? characterSheet(a, media, link) : actorToNpc(a, media, placeholder, link, picture))
+        : (convertSystemDoc(system, type, a, sysHelpers) ?? (type === "pregencharsheet" ? { ...genericData(a, media, link, picture, "notes"), game: `foundry:${system}` } : genericData(a, media, link, picture)));
       add(type, `${type}.${a._id}`, a.name, data);
     }
     // Items: spells and features as records of their own, the rest as items.
     for (const i of docs.items) {
       const type = itemType(i);
-      const data = type === "spell" ? (dnd5e ? spellData(i, media, link, picture) : genericData(i, media, link, picture, "description")) : type === "feat" || type === "specialability" ? (dnd5e ? featData(i, media, link, picture) : genericData(i, media, link, picture)) : dnd5e ? itemData(i, media, link, picture) : genericData(i, media, link, picture, "description");
+      const data = dnd5e
+        ? (type === "spell" ? spellData(i, media, link, picture) : type === "feat" || type === "specialability" ? featData(i, media, link, picture) : itemData(i, media, link, picture))
+        : (convertSystemDoc(system, type, i, sysHelpers) ?? genericData(i, media, link, picture, type === "feat" || type === "specialability" ? "text" : "description"));
       if (dnd5e && ["class", "subclass", "background", "race"].includes(i.type)) report.filedAsItems.push(`${i.name} (${i.type})`);
       add(type, `${type}.${i._id}`, i.name, data);
     }

@@ -191,11 +191,23 @@ function makePacks(ids) {
   const queued = [];
   for (const id of wanted) {
     const found = files.find((item) => !item.pack && (item.id === id || item.name === id || item.title === id));
-    if (!found) throw new Error(`No module "${id}" on this computer.`);
-    if (packJob.current === found.id || packJob.queue.includes(found.id)) continue;
-    packJob.failed = packJob.failed.filter((failed) => failed.id !== found.id);
-    packJob.queue.push(found.id);
-    queued.push(found.id);
+    let queueId = found?.id ?? "";
+    if (!queueId) {
+      // Also accept a direct path to any .mod file or unpacked FG module folder anywhere on disk.
+      if (fs.existsSync(id)) {
+        const stat = fs.statSync(id);
+        const isUnpacked = stat.isDirectory() && fs.readdirSync(id).some((entry) => /^definition\.xml$/i.test(entry));
+        const isMod = stat.isFile() && /\.mod$/i.test(id);
+        if (!isUnpacked && !isMod) throw new Error(`"${id}" is not a Fantasy Grounds .mod file or unpacked module folder (no definition.xml).`);
+        queueId = `fgpath:${path.resolve(id)}`;
+      } else {
+        throw new Error(`No module "${id}" on this computer.`);
+      }
+    }
+    if (packJob.current === queueId || packJob.queue.includes(queueId)) continue;
+    packJob.failed = packJob.failed.filter((failed) => failed.id !== queueId);
+    packJob.queue.push(queueId);
+    queued.push(queueId);
   }
   setImmediate(nextPack);
   return { queued, waiting: packJob.queue.length + (packJob.current ? 1 : 0) };
@@ -254,7 +266,12 @@ function nextPack() {
   if (packJob.current || packJob.queue.length === 0) return;
   const id = packJob.queue.shift();
   const foundry = id.startsWith("foundry:") ? id.slice(8) : null;
-  const found = foundry ? { file: fs.existsSync(foundry) ? foundry : path.join(foundryDataFolder(), "modules", foundry) } : books().files().find((item) => !item.pack && item.id === id);
+  const fgPath = id.startsWith("fgpath:") ? id.slice(7) : null;
+  const found = foundry
+    ? { file: fs.existsSync(foundry) ? foundry : path.join(foundryDataFolder(), "modules", foundry) }
+    : fgPath
+      ? (fs.existsSync(fgPath) ? { file: fgPath } : null)
+      : books().files().find((item) => !item.pack && item.id === id);
   if (!found) return setImmediate(nextPack);
   packJob.current = id;
   packJob.progress = { done: 0, total: 0 };
@@ -1606,6 +1623,45 @@ const calls = {
   "packs-make": (ids) => makePacks(ids),
   "packs-foundry": () => foundryModulesView(),
   "packs-foundry-make": (ids) => makeFoundryPacks(ids),
+  // Unified migration & onboarding (Migrate to Maelstrom hub + MCP tools):
+  "migrate-scan": (input) => require("./importers/migrateService.cjs").scanEnvironment({ targetPath: input?.path ?? "", fgDataDir: require("./importers/fgModule.cjs").fgDataFolder(), foundryDataDir: foundryDataFolder() }),
+  "migrate-campaign": (input) => {
+    const svc = require("./importers/migrateService.cjs");
+    const result = svc.importCampaign(input?.path, {
+      campaignFile: campaignFile(),
+      name: input?.name ?? "",
+      books: books(),
+      foundryDataDir: foundryDataFolder(),
+      ownMapsFolderFor: (c) => {
+        const named = campaignNamedFolder(c.name);
+        return named ? path.join(named, "Maps") : "";
+      },
+      ownAssetsFolderFor: (c) => {
+        const named = campaignNamedFolder(c.name);
+        return named ? path.join(named, "Assets") : "";
+      },
+      dryRun: Boolean(input?.dryRun),
+    });
+    return result;
+  },
+  "migrate-pack-verify": (input) => require("./importers/migrateService.cjs").verifyPack(input?.path),
+  "migrate-pack-import": (input) => {
+    const svc = require("./importers/migrateService.cjs");
+    const info = svc.classifyPath(input?.path);
+    if (!info.exists) throw new Error(`Path not found: ${info.path}`);
+    if (info.kind === "fg-module" || info.kind === "fg-module-folder") return { kind: info.kind, ...makePacks([info.path]) };
+    if (info.kind === "foundry-module") return { kind: info.kind, ...makeFoundryPacks([info.path]) };
+    if (info.kind === "kpack") {
+      const targetDir = packs.gameFolder(packs.packFolder(), info.ruleset || "Any");
+      fs.mkdirSync(targetDir, { recursive: true });
+      const dest = path.join(targetDir, path.basename(info.path));
+      if (path.resolve(info.path) !== path.resolve(dest)) fs.copyFileSync(info.path, dest);
+      contentRefresh();
+      return { kind: "kpack", installed: dest, title: info.title, ruleset: info.ruleset };
+    }
+    throw new Error(`Unsupported pack source kind "${info.kind}" for "${info.path}".`);
+  },
+  "migrate-ruleset": (input) => require("./importers/migrateService.cjs").rulesetTools(input?.action, input ?? {}),
   // The packs folder (made if new): the window's process opens it.
   "packs-folder": () => {
     fs.mkdirSync(packs.packFolder(), { recursive: true });
@@ -1659,6 +1715,13 @@ const agentContext = {
   updater: (action) => ask("updater", { action }),
   assistant: () => assistant,
   packs: { view: (input) => packsView(input ?? {}), make: (ids) => makePacks(ids), job: () => packJob, foundry: () => foundryModulesView(), makeFoundry: (ids) => makeFoundryPacks(ids) },
+  migrate: {
+    scan: (input) => calls["migrate-scan"](input),
+    campaign: (input) => calls["migrate-campaign"](input),
+    packImport: (input) => calls["migrate-pack-import"](input),
+    packVerify: (input) => calls["migrate-pack-verify"](input),
+    ruleset: (input) => calls["migrate-ruleset"](input),
+  },
   // The GM's Folders window: Maelstrom's folders, and everything in them read again with the table running.
   folders: { list: () => contentFolders(), refresh: () => contentRefresh(), data: (input) => (input ? setStudioSettings(input) : studioSettingsView()) },
   // Maelstrom's art packs (kraken_art_packs): the start screen's list and downloads.
