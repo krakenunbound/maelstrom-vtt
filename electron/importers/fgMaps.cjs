@@ -135,7 +135,93 @@ function foundryImageScene(record, moduleName, sceneId, label, sceneOf = () => n
   };
 }
 
-function imageScene(record, moduleName, sceneId, label = moduleName, names = new Map(), sceneOf = () => null) {
+function projectedImageScene(record, moduleName, sceneId, label) {
+  const proj = record.data?.scene;
+  if (!proj || proj.sceneVersion !== 1 || proj.coordSpace !== "top-left-px") return null;
+  if (!proj.bitmap) return null;
+  const picture = modulePicture(proj.bitmap, moduleName);
+  if (!picture) return null;
+  const size = pictureSize(picture.bytes);
+  // Never silently draw stale projected geometry over a changed bitmap
+  if (!size || size.width !== proj.width || size.height !== proj.height) return null;
+  const ext = proj.bitmap.includes(".") ? proj.bitmap.slice(proj.bitmap.lastIndexOf(".")).toLowerCase() : ".png";
+  const file = `${sceneId}${ext}`;
+  const tiles = (proj.tiles ?? []).map((tile) => {
+    const pic = tile.bitmap ? modulePicture(tile.bitmap, moduleName) : null;
+    return pic ? { ...tile, bytes: pic.bytes } : tile;
+  });
+  return {
+    scene: {
+      _id: sceneId,
+      name: record.name,
+      width: size.width,
+      height: size.height,
+      padding: 0,
+      backgroundColor: "#000000",
+      grid: proj.grid ?? { size: 50, type: 1, distance: 5, units: "ft", color: "#000000", alpha: 0.2 },
+      background: { src: file },
+      walls: proj.walls ?? [],
+      lights: proj.lights ?? [],
+      ...(Array.isArray(proj.regions) && proj.regions.length ? { regions: proj.regions } : {}),
+      tokens: proj.tokens ?? [],
+      notes: [],
+      darkness: proj.darkness ?? 0,
+      ...(proj.ambient ? { ambient: proj.ambient } : {}),
+      ...(proj.tokenLock ? { tokenLock: true } : {}),
+      ...(proj.playerDrawing === false ? { playerDrawing: false } : {}),
+      ...(proj.previewVision ? { previewVision: true } : {}),
+    },
+    gridOffset: proj.gridOffset ?? { x: 0, y: 0 },
+    legacyGridOffset: proj.legacyGridOffset ?? null,
+    file,
+    bytes: picture.bytes,
+    pins: proj.pins ?? [],
+    fx: proj.fx ?? [],
+    tiles,
+    texts: proj.texts ?? [],
+    groups: proj.groups ?? [],
+    baseAt: proj.baseAt ?? { x: 0, y: 0 },
+    label,
+    fromProjection: true,
+  };
+}
+
+function projectScene(record, moduleName, label = moduleName, names = new Map()) {
+  const raw = imageScene(record, moduleName, "proj", label, names, () => null, { skipProjection: true });
+  if (!raw?.scene) return null;
+  const bitmap = record.data?.foundryScene?.background?.src
+    ?? (list(record.data?.image?.layers?.layer).find((l) => l.type === "image" && l.bitmap)?.bitmap ?? record.data?.image?.bitmap ?? "");
+  const cleanBitmap = String(bitmap).split("@")[0].replaceAll("\\", "/");
+  return {
+    sceneVersion: 1,
+    coordSpace: "top-left-px",
+    bitmap: cleanBitmap,
+    width: raw.scene.width,
+    height: raw.scene.height,
+    grid: raw.scene.grid,
+    gridOffset: raw.gridOffset ?? { x: 0, y: 0 },
+    legacyGridOffset: raw.legacyGridOffset ?? null,
+    darkness: raw.scene.darkness ?? 0,
+    ...(raw.scene.ambient ? { ambient: raw.scene.ambient } : {}),
+    ...(raw.scene.tokenLock ? { tokenLock: true } : {}),
+    ...(raw.scene.playerDrawing === false ? { playerDrawing: false } : {}),
+    ...(raw.scene.previewVision ? { previewVision: true } : {}),
+    walls: raw.scene.walls ?? [],
+    lights: raw.scene.lights ?? [],
+    pins: raw.pins ?? [],
+    fx: raw.fx ?? [],
+    tiles: (raw.tiles ?? []).map(({ bytes, ...rest }) => rest),
+    texts: raw.texts ?? [],
+    groups: raw.groups ?? [],
+    baseAt: raw.baseAt ?? { x: 0, y: 0 },
+  };
+}
+
+function imageScene(record, moduleName, sceneId, label = moduleName, names = new Map(), sceneOf = () => null, { skipProjection = false } = {}) {
+  if (!skipProjection && record.data?.scene) {
+    const projected = projectedImageScene(record, moduleName, sceneId, label);
+    if (projected) return projected;
+  }
   if (record.data?.foundryScene) return foundryImageScene(record, moduleName, sceneId, label, sceneOf);
   const image = record.data?.image ?? {};
   const layers = list(image.layers?.layer);
@@ -476,4 +562,4 @@ function mapPicture(record) {
   return String(layer?.bitmap ?? image.bitmap ?? "");
 }
 
-module.exports = { fgModuleBundle, pictureSize, imageScene, isMap, mapPicture };
+module.exports = { fgModuleBundle, pictureSize, imageScene, projectScene, isMap, mapPicture };

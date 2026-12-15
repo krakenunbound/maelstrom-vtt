@@ -36,6 +36,7 @@ const { unzipSync, inflateSync, strFromU8, strToU8, Zip, ZipPassThrough, ZipDefl
 
 const MANIFEST = "kraken-pack.json";
 const RECORDS = "records.json";
+const NAVIGATION = "navigation.json";
 const FORMAT = "kraken-pack";
 // 2: a book's pages kept in categories (a 3.5E Monster Manual's creatures)
 // and a rulebook's tables are read; a pack made before is remade from its module.
@@ -83,7 +84,9 @@ const KRAKEN_RULESET = {
 const krakenRuleset = (fgRuleset) => KRAKEN_RULESET[String(fgRuleset ?? "").trim().toLowerCase()] ?? String(fgRuleset ?? "").trim();
 
 function packFolder() {
-  return process.env.KRAKEN_PACKS || require("./kfolders.cjs").folderOf("packs");
+  if (process.env.KRAKEN_PACKS) return process.env.KRAKEN_PACKS;
+  if (fs.existsSync(path.join(__dirname, "kfolders.cjs"))) return require("./kfolders.cjs").folderOf("packs");
+  return path.join(os.tmpdir(), "maelstrom-packs");
 }
 // Kraken's own games' books, shipped as packs like any other (games/packs,
 // made from games/modules by npm run build-packs): the app holds no book of
@@ -185,17 +188,20 @@ function readManifest(file) {
   return manifest;
 }
 
-// A pack read whole (its description and records; pictures stay packed).
+// A pack read whole (its description, records, and optional navigation descriptors; pictures stay packed).
 function readPack(file) {
-  const found = readEntries(file, [MANIFEST, RECORDS]);
+  const found = readEntries(file, [MANIFEST, RECORDS, NAVIGATION]);
   if (!found[MANIFEST]) throw new Error("That is not a Maelstrom pack (no kraken-pack.json).");
   const manifest = JSON.parse(strFromU8(found[MANIFEST]));
   if (manifest?.format !== FORMAT) throw new Error("That is not a Maelstrom pack.");
   if (Number(manifest.version) > VERSION) throw new Error("That pack was made by a newer Maelstrom: update Maelstrom to open it.");
   const records = found[RECORDS] ? JSON.parse(strFromU8(found[RECORDS])) : [];
+  const navigation = found[NAVIGATION] ? JSON.parse(strFromU8(found[NAVIGATION])) : [];
   return {
     info: { name: manifest.name, displayName: manifest.title || manifest.name, ruleset: manifest.from?.ruleset ?? "", kraken: manifest.ruleset, author: manifest.author ?? "", file },
+    manifest,
     records: Array.isArray(records) ? records : [],
+    navigation: Array.isArray(navigation) ? navigation : [],
     images: Array.isArray(manifest.pictures) ? manifest.pictures : [],
   };
 }
@@ -352,6 +358,9 @@ function makePack(source, { read, describe, folder = packFolder(), onProgress = 
   const hasClientXml = files.names.some((item) => /^client\.xml$/i.test(item.name));
   const hasDbXml = files.names.some((item) => /^db\.xml$/i.test(item.name));
   const records = module.records.map(({ id, type, name, visibility, source: from, data }) => ({ id, type, name, visibility, source: from, data }));
+  const navigation = Array.isArray(module.navigation)
+    ? module.navigation.map(({ id, type, name, visibility, source: from, data }) => ({ id, type, name, visibility, source: from, data }))
+    : [];
   const manifest = {
     format: FORMAT,
     version: VERSION,
@@ -391,6 +400,7 @@ function makePack(source, { read, describe, folder = packFolder(), onProgress = 
   try {
     add(MANIFEST, strToU8(JSON.stringify(manifest, null, 1)), true);
     add(RECORDS, strToU8(JSON.stringify(records)), true);
+    if (navigation.length > 0) add(NAVIGATION, strToU8(JSON.stringify(navigation)), true);
     // The pictures in batches of about 64 MB, so a 400 MB module is never all unpacked at once.
     let batch = [];
     let size = 0;
@@ -427,7 +437,10 @@ function makePack(source, { read, describe, folder = packFolder(), onProgress = 
 // kind, group and order for a new pack, as the lists file it (no parent: that is found among the other packs).
 function filing(info, about, records) {
   try {
-    const { organize } = require("../shared/packs/organize.mjs");
+    const modPath = fs.existsSync(path.join(__dirname, "shared", "packs", "organize.mjs"))
+      ? "./shared/packs/organize.mjs"
+      : "../shared/packs/organize.mjs";
+    const { organize } = require(modPath);
     const placed = organize({ title: info.displayName || about.title || info.name, name: info.name, category: about.category || "", hasBook: Boolean(about.hasBook), hasStory: records.some((record) => record.type === "encounter") });
     return { kind: placed.kind, ...(placed.group ? { group: placed.group } : {}), order: placed.order };
   } catch {

@@ -19,8 +19,10 @@ const { sanitizeXml, healMediaReferences, buildFgReport } = require("./fgSanitiz
 //   a string, windowreference -> { class, recordname }, no type with children
 //   -> object, empty element -> true (a flag such as <public />).
 
-// Roots that are not records: the library index, and FG's list views.
-const SKIP_ROOTS = new Set(["library", "list"]);
+// Roots holding navigation/index descriptors rather than ordinary sidebar records:
+// preserved in module.navigation (and optional navigation.json in .kpack) so links
+// to library.* and list.* resolve without polluting ordinary sidebar lists.
+const NAVIGATION_ROOTS = new Set(["library", "list"]);
 
 // Fantasy Grounds' data folder (its modules, campaigns, extensions, vault), the first of:
 //   1. KRAKEN_FG_DATA (tests and scripts);
@@ -43,6 +45,7 @@ let fgOwn;
 function fgOwnDataFolder() {
   if (fgOwn !== undefined) return fgOwn;
   fgOwn = "";
+  if (process.env.KPACK_TOOLS_HEADLESS === "1") return fgOwn;
   if (process.platform === "win32") {
     try {
       const output = require("child_process").execFileSync("reg", ["query", "HKCU\\Software\\SmiteWorks\\Fantasy Grounds", "/v", "DataDir"], { encoding: "utf8", windowsHide: true, timeout: 5000, stdio: ["ignore", "pipe", "ignore"] });
@@ -578,6 +581,7 @@ function parseModule(file, only) {
     const pack = packs.readPack(file);
     // A pack made before the reader turned FG's \n into line breaks keeps the two characters: read them as FG shows them.
     pack.records = spreadReference(pack.records.map((record) => lineBreaks(record)));
+    pack.navigation = only ? [] : (Array.isArray(pack.navigation) ? pack.navigation.map((record) => lineBreaks(record)) : []);
     return only ? { ...pack, records: pack.records.filter((record) => wantedRecord(only, record)) } : pack;
   }
   const files = readFiles(file, { xmlOnly: true });
@@ -596,10 +600,14 @@ function parseModule(file, only) {
   const plain = slug(name);
   const prefix = plain || `book-${crypto.createHash("sha1").update(String(name)).digest("hex").slice(0, 10)}`;
   const records = [];
+  const navigation = [];
   const seen = new Set();
-  // db.xml first: if a path is in both files, the GM copy wins.
+  const seenNav = new Set();
+  // Precedence: db.xml (GM) first, then common.xml (shared), then client.xml (player).
+  // Once a path is recorded from db.xml, later public files never overwrite or broaden its visibility.
   for (const [part, visibility] of [
     ["db.xml", "gm"],
+    ["common.xml", "all"],
     ["client.xml", "all"],
   ]) {
     const bytes = files.get(part);
@@ -610,38 +618,164 @@ function parseModule(file, only) {
     const root = parseXml(wanted ? pickRoots(text, wanted) : text, xmlHealed);
     for (const typeNode of elements(root)) {
       const type = typeNode.tagName.toLowerCase();
-      if (SKIP_ROOTS.has(type)) continue;
+      const isNav = NAVIGATION_ROOTS.has(type);
+      if (isNav && only) continue;
       for (const { node, category, type: innerType, parent, whole } of rootRecords(typeNode)) {
         const fgPath = whole ? typeNode.tagName : `${parent ?? typeNode.tagName}.${node.tagName}`;
-        if (seen.has(fgPath)) continue;
-        seen.add(fgPath);
+        const bucketSeen = isNav ? seenNav : seen;
+        if (bucketSeen.has(fgPath)) continue;
+        bucketSeen.add(fgPath);
         const data = convert(node);
         let converted = data && typeof data === "object" ? data : { value: data };
         // A contents record FG wraps whole in one <category> (refmanualindex > category > chapters): its chapters.
-        if ((innerType ?? type) === "refindex" && !converted.chapters && converted.category?.chapters) {
+        if (!isNav && (innerType ?? type) === "refindex" && !converted.chapters && converted.category?.chapters) {
           const { category: wrapper, ...rest } = converted;
           converted = { ...rest, chapters: wrapper.chapters };
         }
         const kind = innerType ?? type;
-        const fields = kind === "npc" ? siegeNpc(converted) : kind === "item" ? priced(converted) : converted;
+        const fields = isNav ? converted : kind === "npc" ? siegeNpc(converted) : kind === "item" ? priced(converted) : converted;
         const isPublic = visibility === "all" || fields.public === true;
-        records.push({
+        const entry = {
           id: `${prefix}:${fgPath}`.slice(0, 160),
           type: innerType ?? type,
           name: typeof fields.name === "string" ? fields.name : node.tagName,
           visibility: isPublic ? "all" : "gm",
           source: name,
           data: { ...fields, fgPath: `${fgPath}@${name}`, ...(category ? { fgCategory: category } : {}) },
-        });
+        };
+        if (isNav) navigation.push(entry);
+        else records.push(entry);
       }
     }
   }
+  // Synthesize pregencharsheet collection descriptor when pregen records exist without an explicit list descriptor
+  // (matches Core's navigation contract; visibility is "all" only when at least one pregen is public).
+  if (!only && !seenNav.has("pregencharsheet") && records.some((r) => r.type === "pregencharsheet")) {
+    const hasPublicPregen = records.some((r) => r.type === "pregencharsheet" && r.visibility === "all");
+    seenNav.add("pregencharsheet");
+    navigation.push({
+      id: `${prefix}:pregencharsheet`.slice(0, 160),
+      type: "list",
+      name: "Pregenerated Characters",
+      visibility: hasPublicPregen ? "all" : "gm",
+      source: name,
+      data: { name: "Pregenerated Characters", recordtype: "pregencharsheet", source: "pregencharsheet", fgPath: `pregencharsheet@${name}` },
+    });
+  }
   // Its media files: pictures, and the sounds, music and video a book's Assets play.
-  const images = files.list().filter((item) => /\.(png|jpe?g|webp|gif|webm|mp4|ogg|mp3|wav|m4a)$/i.test(item));
+  const allEntries = files.list();
+  const images = allEntries.filter((item) => /\.(png|jpe?g|webp|gif|webm|mp4|ogg|mp3|wav|m4a)$/i.test(item));
+  // FG Unity map packs (no db.xml, or maps paired with images/<Map>.xml sidecars holding gridsize/gridoffset/occluders/lights):
+  // synthesize real Maelstrom image records with collision-resistant identities and full field preservation (including 0 / false).
+  const sidecarDiagnostics = { expectedPairs: 0, synthesized: 0, issues: [] };
+  const wantImages = !only || only.has("image");
+  if (wantImages) {
+    const existingBitmaps = new Set();
+    for (const r of records) {
+      if (r.type !== "image") continue;
+      const rawLayers = r.data?.image?.layers?.layer;
+      for (const layer of Array.isArray(rawLayers) ? rawLayers : rawLayers ? [rawLayers] : []) {
+        const bm = String(layer?.bitmap ?? "").split("@")[0].replaceAll("\\", "/").toLowerCase();
+        if (bm) existingBitmaps.add(bm);
+      }
+    }
+    const xmlByStem = new Map();
+    const xmlByStemExact = new Map();
+    for (const entry of allEntries) {
+      if (!/\.xml$/i.test(entry)) continue;
+      const lower = entry.toLowerCase();
+      if (lower === "definition.xml" || lower === "db.xml" || lower === "client.xml" || lower === "common.xml") continue;
+      const stemExact = entry.replace(/\.xml$/i, "");
+      const stemLower = lower.replace(/\.xml$/i, "");
+      xmlByStemExact.set(stemExact, entry);
+      if (!xmlByStem.has(stemLower)) xmlByStem.set(stemLower, []);
+      xmlByStem.get(stemLower).push(entry);
+    }
+    const hasOwn = (obj, k) => Object.prototype.hasOwnProperty.call(obj, k) && obj[k] !== undefined;
+    for (const imgEntry of images) {
+      if (!/\.(png|jpe?g|webp|gif)$/i.test(imgEntry)) continue;
+      const lowerImg = imgEntry.toLowerCase();
+      if (existingBitmaps.has(lowerImg)) continue;
+      const stemExact = imgEntry.replace(/\.[^.]+$/, "");
+      const stemLower = lowerImg.replace(/\.[^.]+$/, "");
+      let sidecarPath = xmlByStemExact.get(stemExact) ?? null;
+      if (!sidecarPath) {
+        const candidates = xmlByStem.get(stemLower) ?? [];
+        if (candidates.length === 1) sidecarPath = candidates[0];
+        else if (candidates.length > 1) {
+          sidecarDiagnostics.issues.push({ code: "SIDECAR_AMBIGUOUS", bitmap: imgEntry, candidates });
+          continue;
+        }
+      }
+      if (!sidecarPath) continue;
+      sidecarDiagnostics.expectedPairs += 1;
+      const sidecarBytes = files.get(sidecarPath);
+      if (!sidecarBytes) {
+        sidecarDiagnostics.issues.push({ code: "SIDECAR_UNREADABLE", bitmap: imgEntry, sidecar: sidecarPath });
+        continue;
+      }
+      try {
+        const sidecarRoot = parseXml(xmlText(sidecarBytes), xmlHealed);
+        const sidecar = convert(sidecarRoot);
+        if (!sidecar || typeof sidecar !== "object") {
+          sidecarDiagnostics.issues.push({ code: "SIDECAR_EMPTY", bitmap: imgEntry, sidecar: sidecarPath });
+          continue;
+        }
+        const baseName = path.posix.basename(imgEntry).replace(/\.[^.]+$/, "");
+        // Collision-resistant identity derived from the full relative path including extension
+        const pathHash = crypto.createHash("sha1").update(imgEntry).digest("hex").slice(0, 10);
+        const readable = slug(stemLower).slice(0, 36) || "map";
+        const fgPath = `image.sidecar-${readable}-${pathHash}`;
+        if (seen.has(fgPath)) {
+          sidecarDiagnostics.issues.push({ code: "SIDECAR_DUPLICATE_ID", bitmap: imgEntry, fgPath });
+          continue;
+        }
+        seen.add(fgPath);
+        const imagePayload = {};
+        for (const [k, v] of Object.entries(sidecar)) {
+          if (k === "occluders" || k === "lights" || k === "layers") continue;
+          if (v !== undefined) imagePayload[k] = v;
+        }
+        const primaryLayer = {
+          name: baseName,
+          type: "image",
+          bitmap: `${imgEntry}@${name}`,
+          ...(hasOwn(sidecar, "occluders") ? { occluders: sidecar.occluders } : {}),
+          ...(hasOwn(sidecar, "lights") ? { lights: sidecar.lights } : {}),
+        };
+        if (hasOwn(sidecar, "layers") && sidecar.layers && typeof sidecar.layers === "object") {
+          const existingLayers = Array.isArray(sidecar.layers.layer) ? sidecar.layers.layer : sidecar.layers.layer ? [sidecar.layers.layer] : [];
+          imagePayload.layers = { ...sidecar.layers, layer: [primaryLayer, ...existingLayers] };
+        } else {
+          imagePayload.layers = { layer: primaryLayer };
+        }
+        records.push({
+          id: `${prefix}:${fgPath}`.slice(0, 160),
+          type: "image",
+          name: baseName,
+          visibility: "gm",
+          source: name,
+          data: {
+            name: baseName,
+            fgPath: `${fgPath}@${name}`,
+            sourcePath: imgEntry,
+            sidecarPath,
+            image: imagePayload,
+          },
+        });
+        sidecarDiagnostics.synthesized += 1;
+      } catch (err) {
+        sidecarDiagnostics.issues.push({ code: "SIDECAR_PARSE_ERROR", bitmap: imgEntry, sidecar: sidecarPath, message: err instanceof Error ? err.message : String(err) });
+      }
+    }
+  }
   const spread = spreadReference(records);
   const { mediaHealed, missingMedia } = healMediaReferences(spread, images, name);
   const report = buildFgReport({ moduleName: name, records: spread, fileList: images, xmlHealed, mediaHealed, missingMedia });
-  return { info, records: spread, images, report };
+  if (sidecarDiagnostics.expectedPairs > 0 || sidecarDiagnostics.issues.length > 0) {
+    report.sidecars = sidecarDiagnostics;
+  }
+  return { info, records: spread, navigation, images, report };
 }
 
 // Put a module's records into a campaign's record store, replacing any
@@ -705,11 +839,41 @@ function namedModule(name) {
   throw new Error(`No module "${given}".`);
 }
 
+function isSameOwnModule(other, ownModule) {
+  const o = String(other ?? "").trim();
+  const own = String(ownModule ?? "").trim();
+  if (!o || !own) return false;
+  if (o === own) return true;
+  if (!fs.existsSync(own)) return false;
+  const base = path.basename(own, path.extname(own));
+  if (base.toLowerCase() === o.toLowerCase()) return true;
+  if (packs.isPack(own)) {
+    try {
+      const m = packs.readManifest(own);
+      if (String(m?.name ?? "").trim().toLowerCase() === o.toLowerCase()) return true;
+    } catch {
+      /* ignore */
+    }
+  } else if (fs.statSync(own).isDirectory()) {
+    const defPath = path.join(own, "definition.xml");
+    if (fs.existsSync(defPath)) {
+      try {
+        const m = /<name[^>]*>([^<]+)<\/name>/i.exec(fs.readFileSync(defPath, "utf8").slice(0, 4096));
+        if (m && m[1].trim().toLowerCase() === o.toLowerCase()) return true;
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+  return false;
+}
+
 function modulePicture(reference, ownModule) {
   const parts = String(reference ?? "").split("@");
   if (parts.length > 2) return null;
   const [inner, other] = parts;
-  const moduleName = (other || ownModule || "").trim();
+  const sameOwn = other ? isSameOwnModule(other, ownModule) : false;
+  const moduleName = (other && !sameOwn ? other : ownModule || "").trim();
   let mime = PICTURE_TYPES[path.extname(inner).toLowerCase()];
   if (!inner || !moduleName || !mime) return null;
   const wanted = inner.replace(/^\/+/, "").replaceAll("\\", "/");
@@ -717,7 +881,7 @@ function modulePicture(reference, ownModule) {
   let source;
   let stat;
   try {
-    source = other && other.trim() !== String(ownModule ?? "").trim() ? namedModule(other) : resolveModule(moduleName);
+    source = other && !sameOwn ? namedModule(other) : resolveModule(moduleName);
     stat = fs.statSync(source);
   } catch {
     return null;

@@ -8,8 +8,13 @@
 //   Actor character-> a 5E character spec (one class only), built by the host from the campaign's books
 // Both the current layout (system, items' activities, damage.base) and the older one (data, damage.parts) are read.
 // Plain functions: the host's import (content.cjs foundryImport) and its check.
+const fs = require("node:fs");
+const path = require("node:path");
 const { richText, actorToNpc } = require("./foundryModule.cjs");
-const { sanitizeFormatted, FORMATTED_TAGS, plainOf } = require("../../shared/text/formatted.mjs");
+const formattedPath = fs.existsSync(path.join(__dirname, "..", "shared", "text", "formatted.mjs"))
+  ? "../shared/text/formatted.mjs"
+  : "../../shared/text/formatted.mjs";
+const { sanitizeFormatted, FORMATTED_TAGS, plainOf } = require(formattedPath);
 
 const list = (v) => (Array.isArray(v) ? v : v && typeof v === "object" ? Object.values(v) : v == null ? [] : [v]);
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);

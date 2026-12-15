@@ -699,7 +699,8 @@ function createBookShelf({ folder, cache = "", also = [], packsFolder = "", modu
     }
     const module = readModule(found.file);
     const records = new Map(module.records.map((record) => [record.data.fgPath, record]));
-    const book = { info: found, module, records, stamp: fileStamp(found.file) };
+    const nav = new Map((module.navigation ?? []).map((record) => [record.data?.fgPath, record]).filter(([k]) => Boolean(k)));
+    const book = { info: found, module, records, nav, stamp: fileStamp(found.file) };
     opened.set(found.id, book);
     if (opened.size > 24) opened.delete(opened.keys().next().value);
     return book;
@@ -709,22 +710,41 @@ function createBookShelf({ folder, cache = "", also = [], packsFolder = "", modu
   // 5E book's races in reference.racedata: reference.racedata.dwarf), found
   // under the container's categories too.
   function findRecord(book, fgPath) {
-    const own = book.records.get(fgPath) ?? (/^reference\./.test(fgPath) ? book.records.get(fgPath.replace(/^reference\./, "")) : book.records.get(`reference.${fgPath}`));
+    const getOwn = (key) => book.records.get(key) ?? book.nav?.get(key) ?? null;
+    const own = getOwn(fgPath) ?? (/^reference\./.test(fgPath) ? getOwn(fgPath.replace(/^reference\./, "")) : getOwn(`reference.${fgPath}`));
     if (own) return own;
     const [inner, moduleName = book.info.name] = String(fgPath).split("@");
-    const cut = inner.lastIndexOf(".");
-    if (cut < 0) return null;
-    const container = book.records.get(`${inner.slice(0, cut)}@${moduleName}`);
-    const key = inner.slice(cut + 1);
-    const data = container?.data;
-    if (!data || typeof data !== "object") return null;
-    const groups = [data, ...[].concat(data.category ?? []).flatMap((group) => (group && typeof group === "object" ? [group] : []))];
-    for (const group of groups) {
-      const child = group[key];
-      const title = child && typeof child === "object" ? child.name ?? child.description ?? child.title : null;
+    const parts = inner.split(".");
+    for (let cut = parts.length - 1; cut >= 1; cut--) {
+      const parentKey = `${parts.slice(0, cut).join(".")}@${moduleName}`;
+      const container = getOwn(parentKey) ?? (/^reference\./.test(parentKey) ? getOwn(parentKey.replace(/^reference\./, "")) : getOwn(`reference.${parentKey}`));
+      if (!container?.data || typeof container.data !== "object") continue;
+      let cur = container.data;
+      let ok = true;
+      for (const seg of parts.slice(cut)) {
+        if (!cur || typeof cur !== "object") {
+          ok = false;
+          break;
+        }
+        if (Object.prototype.hasOwnProperty.call(cur, seg)) {
+          cur = cur[seg];
+          continue;
+        }
+        const catGroups = [].concat(cur.category ?? []).filter((g) => g && typeof g === "object");
+        const inCat = catGroups.find((g) => Object.prototype.hasOwnProperty.call(g, seg));
+        if (inCat) {
+          cur = inCat[seg];
+          continue;
+        }
+        ok = false;
+        break;
+      }
+      if (!ok || cur === undefined) continue;
+      const key = parts[parts.length - 1];
+      const title = cur && typeof cur === "object" ? cur.name ?? cur.description ?? cur.title : null;
       if (typeof title === "string" && title.trim()) {
-        const kind = inner.slice(0, cut).split(".").pop().replace(/data$|lists?$/, "") || container.type;
-        return { id: `${container.id}:${key}`, type: kind, name: title.trim(), data: { ...child, fgPath: `${inner}@${moduleName}` } };
+        const kind = parts.slice(0, cut).pop().replace(/data$|lists?$/, "") || container.type;
+        return { id: `${container.id}:${parts.slice(cut).join(".")}`, type: kind, name: title.trim(), data: { ...cur, fgPath: `${inner}@${moduleName}` } };
       }
     }
     return null;
@@ -1070,12 +1090,18 @@ function createBookShelf({ folder, cache = "", also = [], packsFolder = "", modu
           : byOrder(byOrder(chapter?.subchapters)[Number(at[2])]?.refpages)[Number(at[3])];
         if (entry) record = { name: String(entry.name ?? ""), data: entry };
       }
-      // A link to a page by its own name whose words are kept inside the contents: found there.
+      // A link to a page by its own name whose words are kept inside the contents: check direct chapter refpages and subchapters.
       if (!record && !at) {
-        for (const chapter of byOrder(chaptersOf(indexOf(book)?.data)))
-          for (const section of byOrder(chapter.subchapters))
-            for (const entry of byOrder(section.refpages))
+        for (const chapter of byOrder(chaptersOf(indexOf(book)?.data))) {
+          for (const entry of byOrder(chapter.refpages)) {
+            if (!record && /refmanualdata\.([^.@]+)/.exec(entry.listlink?.recordname ?? "")?.[1] === String(pageId) && (entry.blocks || typeof entry.text === "string")) record = { name: String(entry.name ?? ""), data: entry };
+          }
+          for (const section of byOrder(chapter.subchapters)) {
+            for (const entry of byOrder(section.refpages)) {
               if (!record && /refmanualdata\.([^.@]+)/.exec(entry.listlink?.recordname ?? "")?.[1] === String(pageId) && (entry.blocks || typeof entry.text === "string")) record = { name: String(entry.name ?? ""), data: entry };
+            }
+          }
+        }
       }
       if (!record) throw new Error(`No page "${pageId}" in ${book.info.title}.`);
       const resolve = resolver(book);
