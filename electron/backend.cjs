@@ -286,6 +286,7 @@ function nextPack() {
     packJob.current = null;
     packJob.progress = null;
     books().refresh();
+    if (packJob.queue.length === 0) contentRefresh();
     emit("packs-event", { id, ok });
     setImmediate(nextPack);
   };
@@ -1645,19 +1646,49 @@ const calls = {
     return result;
   },
   "migrate-pack-verify": (input) => require("./importers/migrateService.cjs").verifyPack(input?.path),
-  "migrate-pack-import": (input) => {
+  "migrate-pack-import": async (input) => {
     const svc = require("./importers/migrateService.cjs");
     const info = svc.classifyPath(input?.path);
     if (!info.exists) throw new Error(`Path not found: ${info.path}`);
-    if (info.kind === "fg-module" || info.kind === "fg-module-folder") return { kind: info.kind, ...makePacks([info.path]) };
-    if (info.kind === "foundry-module") return { kind: info.kind, ...makeFoundryPacks([info.path]) };
-    if (info.kind === "kpack") {
-      const targetDir = packs.gameFolder(packs.packFolder(), info.ruleset || "Any");
+    if (info.kind === "fg-module" || info.kind === "fg-module-folder") return { kind: info.kind, title: info.title, ruleset: info.ruleset, ...makePacks([info.path]) };
+    if (info.kind === "foundry-module") return { kind: info.kind, title: info.title, ruleset: info.ruleset, ...makeFoundryPacks([info.path]) };
+    if (info.kind === "kpack" || info.kind === "kpack-dice" || info.kind === "kpack-sound" || info.kind === "kpack-art") {
+      const targetDir =
+        info.kind === "kpack-dice"
+          ? kraken.folderOf("dice")
+          : info.kind === "kpack-sound"
+            ? kraken.folderOf("soundpacks")
+            : info.kind === "kpack-art"
+              ? kraken.folderOf("artpacks")
+              : packs.gameFolder(packs.packFolder(), info.ruleset || "Any");
       fs.mkdirSync(targetDir, { recursive: true });
       const dest = path.join(targetDir, path.basename(info.path));
-      if (path.resolve(info.path) !== path.resolve(dest)) fs.copyFileSync(info.path, dest);
+      if (path.resolve(info.path) !== path.resolve(dest)) {
+        fs.copyFileSync(info.path, `${dest}.part`);
+        fs.renameSync(`${dest}.part`, dest);
+      }
       contentRefresh();
-      return { kind: "kpack", installed: dest, title: info.title, ruleset: info.ruleset };
+      return { kind: info.kind, installed: dest, title: info.title, ruleset: info.ruleset || "Any" };
+    }
+    if (info.kind === "dungeondraft-pack") {
+      const folder = path.dirname(info.path);
+      const current = studioSettings().dungeondraftFolders ?? [];
+      if (!current.some((f) => path.resolve(f).toLowerCase() === path.resolve(folder).toLowerCase())) {
+        await setStudioSettings({ dungeondraftFolders: [...current, folder] });
+      }
+      return { kind: info.kind, installed: folder, title: info.title, note: "Linked folder for Map Studio." };
+    }
+    if (info.kind === "uvtt-map") {
+      const mapsDir = hosted ? campaignMapsFolder() : "";
+      if (!mapsDir) throw new Error("Open a campaign first to import Universal VTT maps into it.");
+      fs.mkdirSync(mapsDir, { recursive: true });
+      const dest = path.join(mapsDir, path.basename(info.path));
+      if (path.resolve(info.path) !== path.resolve(dest)) {
+        fs.copyFileSync(info.path, `${dest}.part`);
+        fs.renameSync(`${dest}.part`, dest);
+      }
+      contentRefresh();
+      return { kind: info.kind, installed: dest, title: info.title };
     }
     throw new Error(`Unsupported pack source kind "${info.kind}" for "${info.path}".`);
   },

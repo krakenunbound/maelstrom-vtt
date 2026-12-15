@@ -4,13 +4,13 @@ Maelstrom VTT is a free virtual tabletop. The game master (GM) runs Maelstrom on
 
 ![The GM's table: the crypt of The Empty Watchtower in torchlight](../screenshots/gm-crypt.jpg)
 
-> **Maelstrom 1.0.** The first full release; the version is in the app's title bar. Please report what you find (see [Troubleshooting and FAQ](troubleshooting-and-faq.md)).
+> **Maelstrom 1.4.** The version is in the app's title bar; see [Release notes](release-notes.md) for what is new, and please report what you find (see [Troubleshooting and FAQ](troubleshooting-and-faq.md)).
 
 ## What Maelstrom does
 
 - **You host, players use a browser.** Make a campaign, press Play, and give your players the address. They see only what you let them see. Hidden tokens, GM notes and secret doors never reach their browsers.
 - **Eleven games come in the box.** A core rules pack can add another game with its own character sheet, dice and optional creation wizard.
-- **Your Fantasy Grounds library.** If you own Fantasy Grounds modules, Maelstrom reads them where they are: books, story, encounters, NPCs, items, and maps with walls, doors and lights.
+- **Bring your existing VTT library.** Migrate live campaigns, worlds, books, and modules from **Fantasy Grounds**, **Foundry VTT**, and **Roll20** in minutes — preserving PCs, Party Sheets, NPCs, stories, and maps with walls, doors, and lights.
 - **Maps that play.** Walls and doors, line of sight, light and darkness, fog of war, weather, a shared ruler, and Map Studio, Maelstrom's own map maker.
 - **A combat tracker that does the work.** It rolls attacks, damage, saves and initiative by each game's rules and applies the results.
 - **3D dice, sound and music**, a calendar, a party sheet with the party's token and stash, treasure parcels and the bookkeeping of arrows, rations and torches.

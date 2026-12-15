@@ -66,7 +66,7 @@ Unlock a map to edit it.
 
 ![The map editor: walls, doors and lights](../screenshots/map-editor.jpg)
 
-- **Walls, doors and windows:** drawn where your hand puts them, snapping to the grid and to wall ends. Maps from your Fantasy Grounds modules and Maelstrom's own adventures bring their walls and doors with them.
+- **Walls, doors and windows:** drawn where your hand puts them, snapping to the grid and to wall ends. **Hold `Alt` and drag** with any wall/door/terrain tool to freehand-trace rough caverns and curved shapes (automatically simplified into clean segments). Maps from your Fantasy Grounds modules, Foundry bundles, and Maelstrom's own adventures bring their walls and doors with them.
 - **Grid:** square or hex, its size and offset. See [Lining the grid up with the picture](#lining-the-grid-up-with-the-picture).
 - **Lights:** placed on the map, with colour and animation. A light's right-click menu can turn it into **magical darkness**.
 - **Doors:** right-click a door at play for its menu: what it is made of, and the sound it makes opening and closing. Pick any sound or folder in your sound library (a folder plays one of its sounds at random) and listen to it with the speaker button; **Its kind's sound** goes back to the sound for its kind. A secret door is marked found here too.

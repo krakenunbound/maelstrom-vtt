@@ -13,6 +13,20 @@ On the start screen choose **My Campaigns**, then **New campaign**:
 
 A campaign made with one of Maelstrom's included games sees that game's own books. A campaign for Castles & Crusades, D&D 3.5E, AD&D 2E or Traveller uses your own books for its content (see [Records, books and packs](records-books-and-packs.md)). **Worldbuilding** has no rules at all: maps, tokens, chat and dice for any game.
 
+## Migrating a campaign from another VTT
+
+Moving an active campaign over takes a few clicks from **My Campaigns > Migrate from FG / Foundry…**:
+
+- **Fantasy Grounds (`campaigns/<name>`):** Imports your PCs (normalized and wired straight into the Party Sheet), homebrew NPCs, Story entries (with read-aloud frames), Notes, Items, Spells, Tables, campaign Maps with line-of-sight walls/doors/grids, copied images/tokens/portraits, and matches your active `modulestate.xml` books.
+- **Foundry VTT (`worlds/<id>`):** Reads both v11+ LevelDB and v10 NeDB worlds read-only (never touches your Foundry data), importing Actors/PCs, Items, Journal stories, RollTables, and Scenes with walls, doors, lights, and grids.
+- **Roll20 / VTTES (`.json`):** Imports characters, handouts, rollable tables, and pages with dynamic lighting walls.
+
+Every migrated campaign starts with an automatic verified backup so you can restore or inspect it anytime.
+
+### Campaign Health Check
+
+Open **Settings > Campaign > Saving & Recovery** (or the campaign menu) to run a **Campaign Health Check & Repair** before game night — it scans for missing assets, broken record links, and backup integrity, with one-click repair options.
+
 ### Your own ruleset pictures
 
 Each ruleset shows Maelstrom's own emblem on the picker. To show a picture of your own instead (a logo from your books, say), put it in `%APPDATA%\kraken-vtt\assets\rulesets` (on Linux, `~/.config/kraken-vtt/assets/rulesets`), named after the ruleset: `D&D 3.5E.png`, `Castles & Crusades.webp`. It shows on your computer only. Maelstrom never ships a game's official logo.

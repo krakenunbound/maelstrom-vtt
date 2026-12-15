@@ -158,13 +158,15 @@ Any key in `rolls` (`check`, `save`, `skill`, `morale`, or custom kinds like `ac
 | `die` | `string` | Dice formula template with `{expr}` interpolation (e.g. `"2d6"`, `"{max(1, row.dots + mod)}d6"`). |
 | `advantageDie` | `string` | Die formula used when `advantage`/`boon` modifier is active (e.g. `"2d20kh1"` or `"3d6kh2"`). |
 | `disadvantageDie` | `string` | Die formula used when `disadvantage`/`bane` modifier is active (e.g. `"2d20kl1"` or `"3d6kl2"`). |
-| `mode` | `"roll-over" \| "roll-under" \| "pool-count" \| "pool-highest" \| "sum"` | Resolution mechanic. |
-| `modifier` | `expr` | Modifier added to roll total (variables: `row`, `key`, `mod`, character data). |
+| `mode` | `"roll-over" \| "roll-under" \| "pool-count" \| "pool-highest" \| "highest-term" \| "sum"` | Resolution mechanic (`highest-term` evaluates each dice term separately — e.g. exploding Trait `1{row.die}!` + Wild Die `1d6!` — and keeps the highest term plus modifier). |
+| `modifier` | `expr` | Modifier added to roll total (variables: `row`, `key`, `mod`, `option(key, fallback)`, character data). |
 | `target` | `expr` | Target number / DC (overridden if caller passes explicit `dc`). |
-| `successAt` | `number` | For `pool-count`: minimum die face that counts as a success (default `5`). |
+| `successAt` / `doubleAt` / `botchAt` | `number` | For `pool-count`: face threshold for 1 success (default `5`), optional face threshold for 2 successes (e.g. `10`), and optional botch face (e.g. `1`). |
+| `botchCancels` / `poolMod` | `boolean` | For `pool-count`: `botchCancels` subtracts botch dice from successes; `poolMod` adds/subtracts `modifier` directly to the number of dice rolled. |
+| `termLabels` | `string[]` | For `highest-term`: labels rendered on RollCard breakdown chips (default `["Trait", "Wild"]`). |
 | `naturalSuccess` / `naturalFail` | `number` | Natural die total that forces critical success / failure. |
 | `showMargin` / `marginLabel` | `boolean` / `string` | Appends `[Effect +3]` / `[Margin -1]` to chat roll cards. |
-| `outcomes` | `{ when, label, success }[]` | Ordered custom outcome tiers. Variables available: `total`, `rawDiceSum`, `natural`, `highest`, `lowest`, `sixes`, `ones`, `successes`, `target`, `margin`, `diceCount`. |
+| `outcomes` | `{ when, label, success, tone? }[]` | Ordered custom outcome tiers (`tone`: `"crit" \| "success" \| "partial" \| "fail" \| "fumble"`). Variables: `total`, `rawDiceSum`, `natural`, `highest`, `lowest`, `sixes`, `ones`, `successes`, `rawSuccesses`, `botches`, `botch`, `termTotals`, `term1`, `term2`, `termHighest`, `termIndex`, `allTermOnes`, `target`, `margin`, `diceCount`. |
 | `tag` / `label` | `string` | Chat tag (`[TASK]`) and label template (`"{row.name}"`). |
 
 ### Check the target
@@ -194,10 +196,20 @@ Every custom sheet uses Maelstrom's core frame (`"level": "arrange"`). Recommend
 | `coins` | Currency boxes synced with Party Sheet & parcels | `path` (`"coins"`), `upper` |
 | `notes` | Text inputs, number boxes, selects, and textareas (`lines: true` for line lists) | `fields: [{ path, label, kind, bare?, lines?, edit? }]` |
 | `heading` / `hint` | Section headings (with `targets: true` badge) and formatted hint lines | `text`, `hint`, `when` |
-| `button` | Standalone action or roll button | `hook`, `label`, `title`, `action`, `when`, `disabled` |
-| `tags` / `links` | Tag pills and record links | `path`, `label` |
-| `load` / `supplies` | Encumbrance bar & rest/rations/ammo bookkeeping controls | driven by `bookkeeping` |
+| `button` | Standalone action or roll button (supports `{ packAction: "<id>" }`) | `hook`, `label`, `title`, `action`, `when`, `disabled` |
+| `rating` | Interactive clickable dot pips (`0..max`) for dot-rating systems | `label`, `path`, `max`, `min`, `hook`, `note` |
+| `clock` | Interactive SVG segmented progress clock (`4/6/8/10/12` wedges; click `+1`, right-click `-1`) | `label`, `path`, `segments`, `color`, `hook`, `note` |
+| `tags` / `links` | Tag pills and record links | `from`, `path`, `label` |
+| `load` / `supplies` | Encumbrance bar & rest/rations/ammo bookkeeping controls (including `bookkeeping.rests`) | driven by `bookkeeping` |
 | `row` | Side-by-side horizontal grouping of parts | `parts: [...]` |
+
+Interactive field kinds (`FieldSpec.kind`) also include `stepper` (`min`, `max`, `step`) and `step-die` (`steps: ["d4", "d6", "d8", "d10", "d12"]`).
+
+### Scoped Sheet Theming (`theme`), Custom Sidebar Lists (`records`) & Windows (`windows`)
+
+- **`theme`**: `{ accent?, surface?, ink?, muted?, border?, headerBg?, font?, className? }` applies scoped CSS variables directly to the ruleset's character sheet frame without altering other games or the desktop chrome.
+- **`records`**: `{ "<type>": { label, group?: "Character" | "Campaign" | "World", icon?, starter? } }` automatically loads custom record types from activated `.kpack` books and adds their list buttons to the sidebar.
+- **`windows`**: `[{ id, label, title?, icon?, description?, gm?, actions: [{ id?, label, packAction?, roll?, description?, gmOnly? }] }]` adds declarative ruleset tool windows to the sidebar.
 
 ### Automatic Edit Whitelist
 
@@ -209,9 +221,9 @@ Maelstrom automatically walks `sheet.header`, `sheet.top`, and every tab in `she
 
 ### `combat` Reference
 
-- **`combat.initiative`**: `{ die, bonus, fixed?, order: "high" | "low", bySide: boolean }`
+- **`combat.initiative`**: `{ mode?: "standard" | "fixed" | "cards" | "popcorn" | "none", die, bonus, fixed?, order: "high" | "low", bySide?: boolean, eachRound?: boolean, reshuffleOnJoker?: boolean, noneMessage?: string }` (`cards` deals from a 54-card Action Deck with suit tie-breaking and automatic Joker reshuffle).
 - **`combat.health`**:
-  - Classic HP/Wounds mode (`damageMode: "wounds"`): `{ max: "hp.total", woundsPath: "hp.wounds", armor: "ac.total", deadAt: 0, dyingAt: 0 }`
+  - Classic HP/Wounds mode (`damageMode: "wounds"`): `{ max: "hp.total", woundsPath: "hp.wounds", current?: "hull.current", armor: "ac.total", deadAt: 0, dyingAt: 0, statuses?: [{ when, label, color?, percent?, skips? }] }`
   - Characteristic Pool Cascade mode (`damageMode: "pool-cascade"`, e.g. Cepheus / Traveller):
     ```json
     {
@@ -222,9 +234,14 @@ Maelstrom automatically walks `sheet.header`, `sheet.top`, and every tab in `she
       "deadAt": 0
     }
     ```
-- **`combat.attack`**: `{ die, advantageDie, disadvantageDie, mode, modifier, target, descending, showMargin, marginLabel, addMarginToDamage, naturalHit, naturalMiss, attacksPath }`
-- **`combat.damage`** accepts `{ minDamage, armorSubtracts, bonus, targetScale?, resolve? }`. The last two fields are optional formulas for damage rolls against a target.
+- **`combat.attack`**: `{ die, advantageDie, disadvantageDie, mode, modifier, target, descending, showMargin, marginLabel, addMarginToDamage, naturalHit, naturalMiss, successAt?, doubleAt?, botchAt?, botchCancels?, poolMod?, outcomes?, attacksPath }`
+- **`combat.damage`** accepts `{ minDamage, armorSubtracts, bonus, critMultiplier?, targetScale?, resolve? }`.
 - **`combat.npc`**: `{ hp, ac, armor, init, morale, xp, attacksPath }` — expressions evaluated against each NPC record when added to the tracker!
+- **`tracker.columns` & `party.columns`**: `[{ label, expr, color? }]` display ruleset-specific stats on Combat Tracker rows and Party Sheet member rows. `party.attack: false` hides the d20 Party Attack control; `party.xpLabel` / `party.xpHelp` customize the advancement tab.
+- **`actions.customConditions` & `actions.sheetActions`**:
+  - `customConditions`: `[{ id, label, icon?, fx?, tone?, text?, words?, skips?, blocksAct? }]` adds first-class conditions recognized by Effects permissions, inline chips, and tracker turn/action gates.
+  - `sheetActions`: `[{ id, label, when?, whenError?, gmOnly?, set?: [{ path, expr, when? }], roll?: { kind?, formula?, label? }, effect?: { label, duration? }, say? }]` executes declarative actions via sheet buttons (`{ packAction: "<id>" }`), PackWindow buttons, or `kraken_pack_action`.
+- **`bookkeeping.rests`**: `[{ id, label, gmOnly?, hours?, clearWounds?, healExpr?, set?: [{ path, expr }], reset?: string[], rations?, message? }]` adds custom recovery actions to Supplies and Rest the Party.
 
 ### Damage scales and exceptions on a single hit
 
@@ -265,10 +282,11 @@ Keep `blank: true` in a v2 custom game. With no wizard, **New character** opens 
 2. A `roll-stats` part with `into: "abilities"` writes each stat to `abilities.<key>.score` by default. Match the sheet keys. A stat's `formula` overrides the part formula.
 3. Optional `bonusRoll` on the part takes `min`, optional `max`, `formula` and optional `label`. Compare each **initial total** with the inclusive limits. A qualifying score adds one roll. It cannot chain. Labels can include `{label}` and `{formula}`. The `typed` variant with `min` and `max` takes final scores directly and skips the extra roll.
 4. Omit `wizard.finish.build` to use `packgame.customBuild`. The builder reads the submitted spec. Use `build.statsPath` and `build.statValueField` for other storage layouts, `build.copyFields` for selected fields and `build.rolls` for starting rolls. Recheck calculated fields after editing the sheet.
+5. Multi-pick book records (`kind: "choose-records"`, `{ fromType, into, label?, min?, max?, optional? }`) and point-buy stat allocation (`kind: "allocate-points"`, `{ into, budget, start?, min?, max?, allowUnspent?, stats: [{ key, label, min?, max?, start? }] }`) are built into the core wizard renderer.
 
 A pack describes supported steps as data. It needs no executable extension. For additional part definitions see `WizardPart` in `shared/rulesets/types.d.ts`.
 
 ### `advancement`
 
-- Set `"mode": "none"` (with `"noLevelsMessage"`) for skill-based/level-less games.
-- For level-based games: `{ mode: "xp" | "milestone", levelPath: "level", maxLevel: 20, hpDie: "{classHitDie}", onLevelUp: [{ set: "hp.total", expr: "hp.total + gain + abilities.con.bonus" }], message: "Now level {level}!" }`.
+- Set `"mode": "none"` (with `"noLevelsMessage"`) for skill-based/level-less games (also automatically hides `Level X` on Character Selection).
+- For level-based games: `{ mode: "xp" | "milestone", levelPath: "level", maxLevel: 20, nextXp?: expr, hpDie: "{classHitDie}", onLevelUp: [{ set: "hp.total", expr: "hp.total + gain + abilities.con.bonus" }], message: "Now level {level}!" }`.

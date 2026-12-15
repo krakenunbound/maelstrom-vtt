@@ -72,7 +72,7 @@
     <button type="button" class="theme-btn" onclick="document.body.classList.toggle('light')" title="Toggle Dark / Parchment theme">Theme</button>
   </div>
   <div class="search-status" id="sstat"></div>
-  <nav><div class="nav-group"><button type="button" class="nav-chapter active" data-ch="overview" onclick="showChapter('overview')">Overview</button><div class="nav-subs" data-subs="overview"><a href="#overview-chapters" onclick="jumpTo('overview','overview-chapters');return false;">Chapters</a><a href="#overview-where-content-lives-documents-maelstrom-vtt" onclick="jumpTo('overview','overview-where-content-lives-documents-maelstrom-vtt');return false;">Where Content Lives (Documents/Maelstrom VTT/)</a><a href="#overview-build-and-test-a-ruleset-with-an-ai-assistant" onclick="jumpTo('overview','overview-build-and-test-a-ruleset-with-an-ai-assistant');return false;">Build and test a ruleset with an AI assistant</a></div></div>
+  <nav><div class="nav-group"><button type="button" class="nav-chapter active" data-ch="overview" onclick="showChapter('overview')">Overview</button><div class="nav-subs" data-subs="overview"><a href="#overview-chapters" onclick="jumpTo('overview','overview-chapters');return false;">Chapters</a><a href="#overview-where-content-lives-documents-maelstrom-vtt" onclick="jumpTo('overview','overview-where-content-lives-documents-maelstrom-vtt');return false;">Where Content Lives (Documents/Maelstrom VTT/)</a><a href="#overview-build-and-test-a-ruleset-with-an-ai-assistant" onclick="jumpTo('overview','overview-build-and-test-a-ruleset-with-an-ai-assistant');return false;">Build and test a ruleset with an AI assistant</a><a href="#overview-migrating-existing-vtt-libraries-validating-packs" onclick="jumpTo('overview','overview-migrating-existing-vtt-libraries-validating-packs');return false;">Migrating existing VTT libraries &amp; validating packs</a></div></div>
 <div class="nav-group"><button type="button" class="nav-chapter" data-ch="ruleset-guide" onclick="showChapter('ruleset-guide')">1. Ruleset Guide</button><div class="nav-subs" data-subs="ruleset-guide"><a href="#ruleset-guide-1-1-how-maelstrom-core-works" onclick="jumpTo('ruleset-guide','ruleset-guide-1-1-how-maelstrom-core-works');return false;">1.1 How Maelstrom Core Works</a><a href="#ruleset-guide-1-2-anatomy-of-a-ruleset-kpack" onclick="jumpTo('ruleset-guide','ruleset-guide-1-2-anatomy-of-a-ruleset-kpack');return false;">1.2 Anatomy of a Ruleset .kpack</a><a href="#ruleset-guide-1-3-choosing-a-ruleset-profile" onclick="jumpTo('ruleset-guide','ruleset-guide-1-3-choosing-a-ruleset-profile');return false;">1.3 Choosing a Ruleset Profile</a><a href="#ruleset-guide-1-4-cross-compatible-adventures-acceptfrom" onclick="jumpTo('ruleset-guide','ruleset-guide-1-4-cross-compatible-adventures-acceptfrom');return false;">1.4 Cross-Compatible Adventures (acceptFrom)</a><a href="#ruleset-guide-1-5-three-complete-starter-templates" onclick="jumpTo('ruleset-guide','ruleset-guide-1-5-three-complete-starter-templates');return false;">1.5 Three Complete Starter Templates</a><a href="#ruleset-guide-1-6-packaging-validating-and-installing" onclick="jumpTo('ruleset-guide','ruleset-guide-1-6-packaging-validating-and-installing');return false;">1.6 Packaging, Validating, and Installing</a></div></div>
 <div class="nav-group"><button type="button" class="nav-chapter" data-ch="schema-reference" onclick="showChapter('schema-reference')">2. Schema &amp; API</button><div class="nav-subs" data-subs="schema-reference"><a href="#schema-reference-2-1-top-level-game-json-fields" onclick="jumpTo('schema-reference','schema-reference-2-1-top-level-game-json-fields');return false;">2.1 Top-Level game.json Fields</a><a href="#schema-reference-2-2-safe-formula-expression-engine" onclick="jumpTo('schema-reference','schema-reference-2-2-safe-formula-expression-engine');return false;">2.2 Safe Formula &amp; Expression Engine</a><a href="#schema-reference-2-3-declarative-derive-pipeline" onclick="jumpTo('schema-reference','schema-reference-2-3-declarative-derive-pipeline');return false;">2.3 Declarative derive Pipeline</a><a href="#schema-reference-2-4-dice-formulas-declarative-rolls" onclick="jumpTo('schema-reference','schema-reference-2-4-dice-formulas-declarative-rolls');return false;">2.4 Dice Formulas &amp; Declarative rolls</a><a href="#schema-reference-2-5-declarative-character-sheet-sheet" onclick="jumpTo('schema-reference','schema-reference-2-5-declarative-character-sheet-sheet');return false;">2.5 Declarative Character Sheet (sheet)</a><a href="#schema-reference-2-6-combat-tracker-combat-drag-and-drop-drop-wizard-wizard-advancement" onclick="jumpTo('schema-reference','schema-reference-2-6-combat-tracker-combat-drag-and-drop-drop-wizard-wizard-advancement');return false;">2.6 Combat Tracker (combat), Drag-and-Drop (drop), Wizard (wizard) &amp; Advancement</a></div></div>
 <div class="nav-group"><button type="button" class="nav-chapter" data-ch="books-modules" onclick="showChapter('books-modules')">3. Books &amp; Modules</button><div class="nav-subs" data-subs="books-modules"><a href="#books-modules-3-1-kraken-pack-json-format-v3" onclick="jumpTo('books-modules','books-modules-3-1-kraken-pack-json-format-v3');return false;">3.1 kraken-pack.json (Format v3)</a><a href="#books-modules-3-2-records-json-record-structure" onclick="jumpTo('books-modules','books-modules-3-2-records-json-record-structure');return false;">3.2 records.json Record Structure</a><a href="#books-modules-3-3-book-reader-anatomy-refindex-refpage" onclick="jumpTo('books-modules','books-modules-3-3-book-reader-anatomy-refindex-refpage');return false;">3.3 Book Reader Anatomy (refindex &amp; refpage)</a><a href="#books-modules-3-4-formatted-text-tags-live-links" onclick="jumpTo('books-modules','books-modules-3-4-formatted-text-tags-live-links');return false;">3.4 Formatted Text Tags &amp; Live Links</a><a href="#books-modules-3-5-licensing-sharing-guidelines" onclick="jumpTo('books-modules','books-modules-3-5-licensing-sharing-guidelines');return false;">3.5 Licensing &amp; Sharing Guidelines</a><a href="#books-modules-testing-book-tables" onclick="jumpTo('books-modules','books-modules-testing-book-tables');return false;">Testing book tables</a></div></div>
@@ -197,6 +197,13 @@ use a GM and a browser player to check dice, rolls and access to tables.
 Record expected and observed results. Fix conversion errors in the pack.
 Report unsupported mechanics separately. Leave the MVTT source unchanged.</code></pre></div>
 <p>For a PDF, follow <code>skills/pdf-to-kpack/SKILL.md</code> from the source project before starting. Keep the original PDF, working files and test profile private. A text draft still needs review against the printed pages. Check records, links and tables as well as the text. Run the conversion verifier and test the exact candidate in MVTT. A rebuilt file needs fresh play evidence.</p>
+<hr>
+<h2 id="overview-migrating-existing-vtt-libraries-validating-packs">Migrating existing VTT libraries &amp; validating packs</h2>
+<ul>
+<li><strong>In-app Migration Hub:</strong> On the Start Screen, open <strong>My Campaigns &gt; Migrate from FG / Foundry…</strong> to auto-detect and convert Fantasy Grounds campaigns/modules, Foundry VTT worlds/modules, Roll20/VTTES <code>.json</code> exports, or any browsed/dropped <code>.mod</code>, <code>.zip</code>, folder, or <code>.kpack</code>.</li>
+<li><strong>In-table Smart Importer (<code>Library &gt; Modules &gt; Import</code>):</strong> Click <strong>Import / Convert…</strong> on the Modules header and point at any folder — Maelstrom auto-detects and converts FG <code>.mod</code>/unpacked books/campaigns, Foundry modules/worlds, Roll20 exports, UVTT maps, Dungeondraft packs, and <code>.kpack</code> books/dice/sound/art packs in one place.</li>
+<li><strong>Agent MCP helpers:</strong> <code>kraken_migrate_scan</code>, <code>kraken_migrate_campaign</code>, <code>kraken_pack_import</code>, <code>kraken_pack_verify</code>, and <code>kraken_ruleset_tools</code> (<code>scaffold</code>, <code>validate</code>, <code>smoke</code>) automate ruleset scaffolding, health inspection, and verification.</li>
+</ul>
 </article>
 <article class="chapter" id="ch-ruleset-guide" data-ch="ruleset-guide"><h1 id="ruleset-guide-chapter-1-building-a-drop-in-ruleset-pack">Chapter 1: Building a Drop-In Ruleset Pack</h1>
 <h2 id="ruleset-guide-1-1-how-maelstrom-core-works">1.1 How Maelstrom Core Works</h2>
@@ -940,13 +947,13 @@ Transient <code>_cls</code> is available to all later <code>derive</code> steps 
 </tr>
 <tr>
 <td><code>mode</code></td>
-<td><code>&quot;roll-over&quot; | &quot;roll-under&quot; | &quot;pool-count&quot; | &quot;pool-highest&quot; | &quot;sum&quot;</code></td>
-<td>Resolution mechanic.</td>
+<td><code>&quot;roll-over&quot; | &quot;roll-under&quot; | &quot;pool-count&quot; | &quot;pool-highest&quot; | &quot;highest-term&quot; | &quot;sum&quot;</code></td>
+<td>Resolution mechanic (<code>highest-term</code> evaluates each dice term separately — e.g. exploding Trait <code>1{row.die}!</code> + Wild Die <code>1d6!</code> — and keeps the highest term plus modifier).</td>
 </tr>
 <tr>
 <td><code>modifier</code></td>
 <td><code>expr</code></td>
-<td>Modifier added to roll total (variables: <code>row</code>, <code>key</code>, <code>mod</code>, character data).</td>
+<td>Modifier added to roll total (variables: <code>row</code>, <code>key</code>, <code>mod</code>, <code>option(key, fallback)</code>, character data).</td>
 </tr>
 <tr>
 <td><code>target</code></td>
@@ -954,9 +961,19 @@ Transient <code>_cls</code> is available to all later <code>derive</code> steps 
 <td>Target number / DC (overridden if caller passes explicit <code>dc</code>).</td>
 </tr>
 <tr>
-<td><code>successAt</code></td>
+<td><code>successAt</code> / <code>doubleAt</code> / <code>botchAt</code></td>
 <td><code>number</code></td>
-<td>For <code>pool-count</code>: minimum die face that counts as a success (default <code>5</code>).</td>
+<td>For <code>pool-count</code>: face threshold for 1 success (default <code>5</code>), optional face threshold for 2 successes (e.g. <code>10</code>), and optional botch face (e.g. <code>1</code>).</td>
+</tr>
+<tr>
+<td><code>botchCancels</code> / <code>poolMod</code></td>
+<td><code>boolean</code></td>
+<td>For <code>pool-count</code>: <code>botchCancels</code> subtracts botch dice from successes; <code>poolMod</code> adds/subtracts <code>modifier</code> directly to the number of dice rolled.</td>
+</tr>
+<tr>
+<td><code>termLabels</code></td>
+<td><code>string[]</code></td>
+<td>For <code>highest-term</code>: labels rendered on RollCard breakdown chips (default <code>[&quot;Trait&quot;, &quot;Wild&quot;]</code>).</td>
 </tr>
 <tr>
 <td><code>naturalSuccess</code> / <code>naturalFail</code></td>
@@ -970,8 +987,8 @@ Transient <code>_cls</code> is available to all later <code>derive</code> steps 
 </tr>
 <tr>
 <td><code>outcomes</code></td>
-<td><code>{ when, label, success }[]</code></td>
-<td>Ordered custom outcome tiers. Variables available: <code>total</code>, <code>rawDiceSum</code>, <code>natural</code>, <code>highest</code>, <code>lowest</code>, <code>sixes</code>, <code>ones</code>, <code>successes</code>, <code>target</code>, <code>margin</code>, <code>diceCount</code>.</td>
+<td><code>{ when, label, success, tone? }[]</code></td>
+<td>Ordered custom outcome tiers (<code>tone</code>: <code>&quot;crit&quot; | &quot;success&quot; | &quot;partial&quot; | &quot;fail&quot; | &quot;fumble&quot;</code>). Variables: <code>total</code>, <code>rawDiceSum</code>, <code>natural</code>, <code>highest</code>, <code>lowest</code>, <code>sixes</code>, <code>ones</code>, <code>successes</code>, <code>rawSuccesses</code>, <code>botches</code>, <code>botch</code>, <code>termTotals</code>, <code>term1</code>, <code>term2</code>, <code>termHighest</code>, <code>termIndex</code>, <code>allTermOnes</code>, <code>target</code>, <code>margin</code>, <code>diceCount</code>.</td>
 </tr>
 <tr>
 <td><code>tag</code> / <code>label</code></td>
@@ -1042,17 +1059,27 @@ Transient <code>_cls</code> is available to all later <code>derive</code> steps 
 </tr>
 <tr>
 <td><code>button</code></td>
-<td>Standalone action or roll button</td>
+<td>Standalone action or roll button (supports <code>{ packAction: &quot;&lt;id&gt;&quot; }</code>)</td>
 <td><code>hook</code>, <code>label</code>, <code>title</code>, <code>action</code>, <code>when</code>, <code>disabled</code></td>
+</tr>
+<tr>
+<td><code>rating</code></td>
+<td>Interactive clickable dot pips (<code>0..max</code>) for dot-rating systems</td>
+<td><code>label</code>, <code>path</code>, <code>max</code>, <code>min</code>, <code>hook</code>, <code>note</code></td>
+</tr>
+<tr>
+<td><code>clock</code></td>
+<td>Interactive SVG segmented progress clock (<code>4/6/8/10/12</code> wedges; click <code>+1</code>, right-click <code>-1</code>)</td>
+<td><code>label</code>, <code>path</code>, <code>segments</code>, <code>color</code>, <code>hook</code>, <code>note</code></td>
 </tr>
 <tr>
 <td><code>tags</code> / <code>links</code></td>
 <td>Tag pills and record links</td>
-<td><code>path</code>, <code>label</code></td>
+<td><code>from</code>, <code>path</code>, <code>label</code></td>
 </tr>
 <tr>
 <td><code>load</code> / <code>supplies</code></td>
-<td>Encumbrance bar &amp; rest/rations/ammo bookkeeping controls</td>
+<td>Encumbrance bar &amp; rest/rations/ammo bookkeeping controls (including <code>bookkeeping.rests</code>)</td>
 <td>driven by <code>bookkeeping</code></td>
 </tr>
 <tr>
@@ -1061,15 +1088,22 @@ Transient <code>_cls</code> is available to all later <code>derive</code> steps 
 <td><code>parts: [...]</code></td>
 </tr>
 </tbody></table></div>
+<p>Interactive field kinds (<code>FieldSpec.kind</code>) also include <code>stepper</code> (<code>min</code>, <code>max</code>, <code>step</code>) and <code>step-die</code> (<code>steps: [&quot;d4&quot;, &quot;d6&quot;, &quot;d8&quot;, &quot;d10&quot;, &quot;d12&quot;]</code>).</p>
+<h3 id="schema-reference-scoped-sheet-theming-theme-custom-sidebar-lists-records-windows-windows">Scoped Sheet Theming (<code>theme</code>), Custom Sidebar Lists (<code>records</code>) &amp; Windows (<code>windows</code>)</h3>
+<ul>
+<li><strong><code>theme</code></strong>: <code>{ accent?, surface?, ink?, muted?, border?, headerBg?, font?, className? }</code> applies scoped CSS variables directly to the ruleset&#39;s character sheet frame without altering other games or the desktop chrome.</li>
+<li><strong><code>records</code></strong>: <code>{ &quot;&lt;type&gt;&quot;: { label, group?: &quot;Character&quot; | &quot;Campaign&quot; | &quot;World&quot;, icon?, starter? } }</code> automatically loads custom record types from activated <code>.kpack</code> books and adds their list buttons to the sidebar.</li>
+<li><strong><code>windows</code></strong>: <code>[{ id, label, title?, icon?, description?, gm?, actions: [{ id?, label, packAction?, roll?, description?, gmOnly? }] }]</code> adds declarative ruleset tool windows to the sidebar.</li>
+</ul>
 <h3 id="schema-reference-automatic-edit-whitelist">Automatic Edit Whitelist</h3>
 <p>Maelstrom automatically walks <code>sheet.header</code>, <code>sheet.top</code>, and every tab in <code>sheet.tabs</code> to build the host&#39;s security edit whitelist (<code>edit: { text, number, string, list, remove }</code>). Players can immediately edit every editable control on your sheet while unauthorized paths remain safely rejected. You only need an explicit <code>edit</code> block if you want to allow extra programmatic paths not shown on the sheet.</p>
 <hr>
 <h2 id="schema-reference-2-6-combat-tracker-combat-drag-and-drop-drop-wizard-wizard-advancement">2.6 Combat Tracker (<code>combat</code>), Drag-and-Drop (<code>drop</code>), Wizard (<code>wizard</code>) &amp; Advancement</h2>
 <h3 id="schema-reference-combat-reference"><code>combat</code> Reference</h3>
 <ul>
-<li><strong><code>combat.initiative</code></strong>: <code>{ die, bonus, fixed?, order: &quot;high&quot; | &quot;low&quot;, bySide: boolean }</code></li>
+<li><strong><code>combat.initiative</code></strong>: <code>{ mode?: &quot;standard&quot; | &quot;fixed&quot; | &quot;cards&quot; | &quot;popcorn&quot; | &quot;none&quot;, die, bonus, fixed?, order: &quot;high&quot; | &quot;low&quot;, bySide?: boolean, eachRound?: boolean, reshuffleOnJoker?: boolean, noneMessage?: string }</code> (<code>cards</code> deals from a 54-card Action Deck with suit tie-breaking and automatic Joker reshuffle).</li>
 <li><strong><code>combat.health</code></strong>:<ul>
-<li>Classic HP/Wounds mode (<code>damageMode: &quot;wounds&quot;</code>): <code>{ max: &quot;hp.total&quot;, woundsPath: &quot;hp.wounds&quot;, armor: &quot;ac.total&quot;, deadAt: 0, dyingAt: 0 }</code></li>
+<li>Classic HP/Wounds mode (<code>damageMode: &quot;wounds&quot;</code>): <code>{ max: &quot;hp.total&quot;, woundsPath: &quot;hp.wounds&quot;, current?: &quot;hull.current&quot;, armor: &quot;ac.total&quot;, deadAt: 0, dyingAt: 0, statuses?: [{ when, label, color?, percent?, skips? }] }</code></li>
 <li>Characteristic Pool Cascade mode (<code>damageMode: &quot;pool-cascade&quot;</code>, e.g. Cepheus / Traveller):<div class="code-box"><div class="code-head"><span>json</span><button type="button" class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>{
   &quot;damageMode&quot;: &quot;pool-cascade&quot;,
   &quot;cascadePaths&quot;: [&quot;abilities.end.current&quot;, &quot;abilities.str.current&quot;, &quot;abilities.dex.current&quot;],
@@ -1080,9 +1114,16 @@ Transient <code>_cls</code> is available to all later <code>derive</code> steps 
 </li>
 </ul>
 </li>
-<li><strong><code>combat.attack</code></strong>: <code>{ die, advantageDie, disadvantageDie, mode, modifier, target, descending, showMargin, marginLabel, addMarginToDamage, naturalHit, naturalMiss, attacksPath }</code></li>
-<li><strong><code>combat.damage</code></strong> accepts <code>{ minDamage, armorSubtracts, bonus, targetScale?, resolve? }</code>. The last two fields are optional formulas for damage rolls against a target.</li>
+<li><strong><code>combat.attack</code></strong>: <code>{ die, advantageDie, disadvantageDie, mode, modifier, target, descending, showMargin, marginLabel, addMarginToDamage, naturalHit, naturalMiss, successAt?, doubleAt?, botchAt?, botchCancels?, poolMod?, outcomes?, attacksPath }</code></li>
+<li><strong><code>combat.damage</code></strong> accepts <code>{ minDamage, armorSubtracts, bonus, critMultiplier?, targetScale?, resolve? }</code>.</li>
 <li><strong><code>combat.npc</code></strong>: <code>{ hp, ac, armor, init, morale, xp, attacksPath }</code> — expressions evaluated against each NPC record when added to the tracker!</li>
+<li><strong><code>tracker.columns</code> &amp; <code>party.columns</code></strong>: <code>[{ label, expr, color? }]</code> display ruleset-specific stats on Combat Tracker rows and Party Sheet member rows. <code>party.attack: false</code> hides the d20 Party Attack control; <code>party.xpLabel</code> / <code>party.xpHelp</code> customize the advancement tab.</li>
+<li><strong><code>actions.customConditions</code> &amp; <code>actions.sheetActions</code></strong>:<ul>
+<li><code>customConditions</code>: <code>[{ id, label, icon?, fx?, tone?, text?, words?, skips?, blocksAct? }]</code> adds first-class conditions recognized by Effects permissions, inline chips, and tracker turn/action gates.</li>
+<li><code>sheetActions</code>: <code>[{ id, label, when?, whenError?, gmOnly?, set?: [{ path, expr, when? }], roll?: { kind?, formula?, label? }, effect?: { label, duration? }, say? }]</code> executes declarative actions via sheet buttons (<code>{ packAction: &quot;&lt;id&gt;&quot; }</code>), PackWindow buttons, or <code>kraken_pack_action</code>.</li>
+</ul>
+</li>
+<li><strong><code>bookkeeping.rests</code></strong>: <code>[{ id, label, gmOnly?, hours?, clearWounds?, healExpr?, set?: [{ path, expr }], reset?: string[], rations?, message? }]</code> adds custom recovery actions to Supplies and Rest the Party.</li>
 </ul>
 <h3 id="schema-reference-damage-scales-and-exceptions-on-a-single-hit">Damage scales and exceptions on a single hit</h3>
 <p>Use <code>resolve</code> when the number on a damage die and the wounds a target takes use different units. This example defines ten dots per ring. Store <code>band</code> on the defender and <code>unit</code> on each attack row. Set <code>bridge</code> to true only on an action that counts in the defender&#39;s own units.</p>
@@ -1116,12 +1157,13 @@ Transient <code>_cls</code> is available to all later <code>derive</code> steps 
 <li>A <code>roll-stats</code> part with <code>into: &quot;abilities&quot;</code> writes each stat to <code>abilities.&lt;key&gt;.score</code> by default. Match the sheet keys. A stat&#39;s <code>formula</code> overrides the part formula.</li>
 <li>Optional <code>bonusRoll</code> on the part takes <code>min</code>, optional <code>max</code>, <code>formula</code> and optional <code>label</code>. Compare each <strong>initial total</strong> with the inclusive limits. A qualifying score adds one roll. It cannot chain. Labels can include <code>{label}</code> and <code>{formula}</code>. The <code>typed</code> variant with <code>min</code> and <code>max</code> takes final scores directly and skips the extra roll.</li>
 <li>Omit <code>wizard.finish.build</code> to use <code>packgame.customBuild</code>. The builder reads the submitted spec. Use <code>build.statsPath</code> and <code>build.statValueField</code> for other storage layouts, <code>build.copyFields</code> for selected fields and <code>build.rolls</code> for starting rolls. Recheck calculated fields after editing the sheet.</li>
+<li>Multi-pick book records (<code>kind: &quot;choose-records&quot;</code>, <code>{ fromType, into, label?, min?, max?, optional? }</code>) and point-buy stat allocation (<code>kind: &quot;allocate-points&quot;</code>, <code>{ into, budget, start?, min?, max?, allowUnspent?, stats: [{ key, label, min?, max?, start? }] }</code>) are built into the core wizard renderer.</li>
 </ol>
 <p>A pack describes supported steps as data. It needs no executable extension. For additional part definitions see <code>WizardPart</code> in <code>shared/rulesets/types.d.ts</code>.</p>
 <h3 id="schema-reference-advancement"><code>advancement</code></h3>
 <ul>
-<li>Set <code>&quot;mode&quot;: &quot;none&quot;</code> (with <code>&quot;noLevelsMessage&quot;</code>) for skill-based/level-less games.</li>
-<li>For level-based games: <code>{ mode: &quot;xp&quot; | &quot;milestone&quot;, levelPath: &quot;level&quot;, maxLevel: 20, hpDie: &quot;{classHitDie}&quot;, onLevelUp: [{ set: &quot;hp.total&quot;, expr: &quot;hp.total + gain + abilities.con.bonus&quot; }], message: &quot;Now level {level}!&quot; }</code>.</li>
+<li>Set <code>&quot;mode&quot;: &quot;none&quot;</code> (with <code>&quot;noLevelsMessage&quot;</code>) for skill-based/level-less games (also automatically hides <code>Level X</code> on Character Selection).</li>
+<li>For level-based games: <code>{ mode: &quot;xp&quot; | &quot;milestone&quot;, levelPath: &quot;level&quot;, maxLevel: 20, nextXp?: expr, hpDie: &quot;{classHitDie}&quot;, onLevelUp: [{ set: &quot;hp.total&quot;, expr: &quot;hp.total + gain + abilities.con.bonus&quot; }], message: &quot;Now level {level}!&quot; }</code>.</li>
 </ul>
 </article>
 <article class="chapter" id="ch-books-modules" data-ch="books-modules"><h1 id="books-modules-chapter-3-books-adventures-content-modules-kpack">Chapter 3: Books, Adventures &amp; Content Modules (<code>.kpack</code>)</h1>

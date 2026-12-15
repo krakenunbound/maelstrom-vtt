@@ -66,7 +66,8 @@ Links work as in Fantasy Grounds: a page, a picture, or a record the book holds 
 
 A Maelstrom pack (`.kpack`) is one book in one file: a rulebook, a bestiary, an adventure, a map or token pack. It is Maelstrom's equivalent of a Fantasy Grounds `.mod` or a Foundry compendium pack.
 
-- **Make packs** in **Modules**, on the **Packs** tab: **Make pack** for one book, or **Make N packs** for all of them. Each pack holds the book's pages, records, maps with walls and doors, and pictures.
+- **Make packs** in **Library > Modules**, on the **Packs** tab: **Make pack** for one Fantasy Grounds book, **Make N packs** for all of them, **Make N Foundry packs** for detected Foundry modules, or use **Import file…** / **Import folder…** to convert any `.mod`, unpacked FG folder, Foundry `.zip`/folder, or `.kpack` from anywhere on disk. Each pack holds the book's pages, records, maps with walls and doors, and pictures.
+- **Unified Migration Hub:** On the Start Screen, click **My Campaigns > Migrate from FG / Foundry…** to scan installed Fantasy Grounds campaigns/modules and Foundry VTT worlds/modules, or drag-and-drop any file or folder in one place.
 - **Where they go:** `Documents/Maelstrom VTT/Packs` (on Linux, `~/Documents/Maelstrom VTT/Packs`). Set `KRAKEN_PACKS` for another folder. **Open folder** on the Packs tab opens it.
 - **Names:** one file per book, straight in that folder, named after the module's file (`B2 The Keep on the Borderlands (AD&D 2E).mod` makes `B2 The Keep on the Borderlands (AD&D 2E).kpack`). Renaming a pack's file is harmless: Maelstrom also knows it by the book's name inside.
 - **On another computer:** install Maelstrom and start it once (it makes the folder), then copy your `.kpack` files into `Documents/Maelstrom VTT/Packs`. Everything opens standalone on any computer.
@@ -113,6 +114,17 @@ An item's window has **Identified**, and the name and notes the players see unti
 - **Parcels:** see [Character sheets and wizards](character-sheets-and-wizards.md#parcels-and-treasure).
 - **Quests** (Campaign > Quests): XP, text and status. Drop one on the party sheet's XP tab.
 
-## Importing from Fantasy Grounds
+## Importing from Fantasy Grounds, Foundry VTT, Roll20 & D&D Beyond
 
-Maelstrom reads Fantasy Grounds modules (`.mod`) in place and can import their content into a campaign. Maps from them bring their walls, doors and lights. Maelstrom also opens Foundry map sets (adventure bundles) with their walls, doors, lights and music (see [Maps and scenes](maps-and-scenes.md#foundry-map-sets-and-universal-vtt-maps)). A book's sounds go into your sound library when it is made active.
+Maelstrom gives you two effortless ways to bring in your existing library:
+
+1. **At the table — `Library > Modules > Import` tab** (or click **Import / Convert…** right on the Modules header): Point at **any folder** (such as an unpacked Fantasy Grounds export folder, a Fantasy Grounds or Foundry `Data` folder, or a Downloads folder) or drag-and-drop files onto it. Maelstrom recursively scans the folder, figures out what every item is (FG `.mod`, unpacked FG books, FG campaigns, Foundry modules/`.zip`/worlds, Roll20 exports, Universal VTT maps, Dungeondraft packs, and `.kpack` books/dice/sound/art packs), flags anything already installed, lets you filter by game or hide already-installed books, and converts or installs your selection in one click.
+2. **Start Screen — `My Campaigns > Migrate from FG / Foundry…`:** Auto-detects installed Fantasy Grounds campaigns & modules and Foundry VTT worlds & modules, and includes the same smart folder scanner in its **Browse / Drop Any File** tab.
+3. **Classic Packs view — `Library > Modules > Packs` tab:** Batch-convert detected FG `.mod` modules (`Make N packs`), Foundry modules (`Make N Foundry packs`), or pick individual files/folders.
+
+What the converters preserve:
+
+- **Fantasy Grounds (`.mod` and unpacked folders):** Self-healing XML parser repairs common dirty XML (control bytes, bare `&`, HTML entities, `AC < 15`, `<br>`) and case-mismatched media paths, embeds a conversion health report inside the `.kpack`, and brings in books, story entries, encounters, NPCs, items, spells, tables, sounds, and maps with walls, doors, lights, weather, and pins. Encrypted vault `.dat` files cannot be read.
+- **Foundry VTT (modules, adventure bundles & live worlds):** Converts compendiums (both v11+ LevelDB and v10 NeDB, read-only) with mechanical stat adapters for D&D 5E, Castles & Crusades, D&D 3.5E, Pathfinder 1E (`pf1` → `PFRPG`), AD&D 2E, Traveller, Cairn, Basic Fantasy, Ironsworn/Starforged, Fate Core, and Forged in the Dark, plus map sets with walls, doors, lights, tokens, regions, and music (see [Maps and scenes](maps-and-scenes.md#foundry-map-sets-and-universal-vtt-maps)).
+- **Live Campaigns & Worlds:** Import full Fantasy Grounds `campaigns/<name>` folders, Foundry `worlds/<id>` folders, or Roll20/VTTES `.json` exports straight into playable Maelstrom campaigns (see [Campaigns and backups](campaigns-and-backups.md#migrating-a-campaign-from-another-vtt)).
+- **Characters:** Import Fantasy Grounds XML characters, Foundry actor JSON, or D&D Beyond 5E character JSON right from **Characters > Import**.

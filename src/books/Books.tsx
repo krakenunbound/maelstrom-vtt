@@ -6,6 +6,7 @@ import type { BookInfo, Session } from "../session/useSession";
 import { Icon } from "../ui/icons";
 import { slotDrag } from "../ui/linkDrag";
 import { PacksPanel } from "./Packs";
+import { SmartImportPanel } from "./SmartImportPanel";
 import { GM } from "../ui/gmTitle";
 import { useBookWindows } from "./reader/useBookWindows";
 import { type ShelfKind } from "./reader/bookLinks";
@@ -19,7 +20,7 @@ export { startBookLinkDrag } from "./reader/bookLinks";
 export { BookWindow } from "./reader/BookWindow";
 export { BookPageWindow } from "./reader/BookPageWindow";
 
-export function BooksWindow({ session, onOpenAdventure, start = "books" }: { session: Session; onOpenAdventure?: () => void; start?: "books" | "activation" | "packs" }) {
+export function BooksWindow({ session, onOpenAdventure, start = "books" }: { session: Session; onOpenAdventure?: () => void; start?: "books" | "activation" | "packs" | "import" }) {
   const gm = session.role === "dm";
   const { openBook } = useBookWindows();
   const [list, setList] = useState<BookInfo[] | null>(null);
@@ -33,9 +34,10 @@ export function BooksWindow({ session, onOpenAdventure, start = "books" }: { ses
   // fits the ruleset, and Packs) and Books (only the campaign's active books;
   // a player, only those the GM opened to them).
   const modules = start !== "books";
-  const [tab, setTab] = useState<"books" | "activation" | "packs" | "export">(start);
-  // Packs are made by the GM's own app (the host), from the FG modules on its computer.
+  const [tab, setTab] = useState<"books" | "activation" | "import" | "packs" | "export">(start);
+  // Packs and smart folder imports run in the GM's desktop host app.
   const canPack = gm && typeof window !== "undefined" && Boolean(window.kraken?.packs);
+  const canImport = gm && typeof window !== "undefined" && Boolean(window.kraken?.migrate);
   const shelfKey = `${session.bookShelf.active.join("|")}/${session.bookShelf.shared.join("|")}@${session.contentAt}`;
   const loadBooks = (refresh = false) =>
     session
@@ -88,6 +90,11 @@ export function BooksWindow({ session, onOpenAdventure, start = "books" }: { ses
             <button type="button" role="tab" aria-selected={tab === "activation"} className={tab === "activation" ? "dice-chip on" : "dice-chip"} data-books-tab="activation" onClick={() => setTab("activation")}>
               Activation
             </button>
+            {canImport ? (
+              <button type="button" role="tab" aria-selected={tab === "import"} className={tab === "import" ? "dice-chip on" : "dice-chip"} data-books-tab="import" title="Point at any folder or file (FG, Foundry, Roll20, UVTT, .kpack) and Maelstrom figures it out" onClick={() => setTab("import")}>
+                Import
+              </button>
+            ) : null}
             {canPack ? (
               <button type="button" role="tab" aria-selected={tab === "packs"} className={tab === "packs" ? "dice-chip on" : "dice-chip"} data-books-tab="packs" title="Your books in Maelstrom's own files (.kpack), to use on any computer" onClick={() => setTab("packs")}>
                 Packs
@@ -98,6 +105,11 @@ export function BooksWindow({ session, onOpenAdventure, start = "books" }: { ses
             </button>
           </div>
           <div className="books-top-actions">
+            {tab === "activation" && canImport ? (
+              <button type="button" className="ghost" data-action="books-import-open" title="Point at any folder or file — Maelstrom auto-detects and converts books, modules, maps, and campaigns" onClick={() => setTab("import")}>
+                <Icon name="open" size={15} /> Import / Convert…
+              </button>
+            ) : null}
             {tab === "activation" && window.kraken?.openKrakenFolder ? (
               <button type="button" className="ghost" data-action="books-packs-folder" title="Open Documents/Maelstrom VTT/Packs to drop .kpack books into" onClick={() => void window.kraken?.openKrakenFolder?.("packs")}>
                 <Icon name="open" size={15} /> Packs folder
@@ -116,15 +128,16 @@ export function BooksWindow({ session, onOpenAdventure, start = "books" }: { ses
           </div>
         </div>
       ) : null}
+      {gm && tab === "import" && canImport ? <SmartImportPanel onDone={() => void loadBooks(true)} /> : null}
       {gm && tab === "packs" && canPack ? <PacksPanel ruleset={ruleset} /> : null}
       {gm && tab === "export" ? <ModuleExport session={session} /> : null}
       {activation ? <ModuleSets session={session} /> : null}
-      {gm && (tab === "packs" || tab === "export") ? null : activation ? (
+      {gm && (tab === "import" || tab === "packs" || tab === "export") ? null : activation ? (
         <p className="hint books-intro" title={GM("A Player's Handbook starts open to the players. Adventures are the GM's alone: show the players their pictures and maps from the book instead.")}>
           The modules for {ruleset || "this campaign's game"}. <b>Active</b> puts a book in this campaign; <b>Players</b> lets the players read it too. {GM("Adventures stay the GM's.")}
         </p>
       ) : null}
-      <div className="books-list" role="list" hidden={(gm && (tab === "packs" || tab === "export")) || (inside && !modules)}>
+      <div className="books-list" role="list" hidden={(gm && (tab === "import" || tab === "packs" || tab === "export")) || (inside && !modules)}>
         {error ? <p className="hint">{error}</p> : null}
         {list && shown.length === 0 ? <p className="hint">{empty}</p> : null}
         {!list && !error ? <p className="hint">Gathering the books…</p> : null}
@@ -180,7 +193,7 @@ export function BooksWindow({ session, onOpenAdventure, start = "books" }: { ses
         ) : null}
       </div>
       {inside && !modules ? <BookFindHits session={session} query={search} /> : null}
-      <div className="books-search-row" hidden={gm && (tab === "packs" || tab === "export")}>
+      <div className="books-search-row" hidden={gm && (tab === "import" || tab === "packs" || tab === "export")}>
         <input type="search" className="books-search" placeholder={inside && !modules ? "Search inside books" : "Search"} aria-label={inside && !modules ? "Search inside books" : "Search books"} value={search} onChange={(event) => setSearch(event.target.value)} />
         {!modules ? (
           <button type="button" className={inside ? "ghost books-inside on" : "ghost books-inside"} data-action="books-search-inside" aria-pressed={inside} title={inside ? "Searching inside the books (click to search their titles)" : "Search inside books: the words of every page and record"} aria-label="Search inside books" onClick={() => setInside((on) => !on)}>

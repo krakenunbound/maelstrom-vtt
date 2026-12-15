@@ -57,3 +57,11 @@ Report unsupported mechanics separately. Leave the MVTT source unchanged.
 ```
 
 For a PDF, follow `skills/pdf-to-kpack/SKILL.md` from the source project before starting. Keep the original PDF, working files and test profile private. A text draft still needs review against the printed pages. Check records, links and tables as well as the text. Run the conversion verifier and test the exact candidate in MVTT. A rebuilt file needs fresh play evidence.
+
+---
+
+## Migrating existing VTT libraries & validating packs
+
+- **In-app Migration Hub:** On the Start Screen, open **My Campaigns > Migrate from FG / Foundry…** to auto-detect and convert Fantasy Grounds campaigns/modules, Foundry VTT worlds/modules, Roll20/VTTES `.json` exports, or any browsed/dropped `.mod`, `.zip`, folder, or `.kpack`.
+- **In-table Smart Importer (`Library > Modules > Import`):** Click **Import / Convert…** on the Modules header and point at any folder — Maelstrom auto-detects and converts FG `.mod`/unpacked books/campaigns, Foundry modules/worlds, Roll20 exports, UVTT maps, Dungeondraft packs, and `.kpack` books/dice/sound/art packs in one place.
+- **Agent MCP helpers:** `kraken_migrate_scan`, `kraken_migrate_campaign`, `kraken_pack_import`, `kraken_pack_verify`, and `kraken_ruleset_tools` (`scaffold`, `validate`, `smoke`) automate ruleset scaffolding, health inspection, and verification.

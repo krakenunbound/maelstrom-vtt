@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { hideSmartTooltip } from "../ui/smartTooltip";
+import { SmartImportPanel } from "../books/SmartImportPanel";
 import "./migrate-modal.css";
 
 type ScanEnv = {
@@ -323,34 +324,12 @@ export function MigrateModal({
           ) : null}
 
           {tab === "drop" ? (
-            inspected ? (
-              <div className="migrate-row" data-migrate-inspected={inspected.kind}>
-                <div className="migrate-row-info">
-                  <b>{inspected.title || inspected.name || inspected.path}</b>
-                  <small>
-                    Detected: <b>{inspected.kind}</b>
-                    {inspected.ruleset ? ` · ${inspected.ruleset}` : ""}
-                    {inspected.details?.characters !== undefined ? ` · ${inspected.details.characters} PCs` : ""}
-                    {inspected.details?.totalRecords !== undefined ? ` · ${inspected.details.totalRecords} records` : ""}
-                  </small>
-                </div>
-                {inspected.kind === "fg-campaign" || inspected.kind === "foundry-world" ? (
-                  <button type="button" className="migrate-btn primary" disabled={Boolean(busyKey)} onClick={() => void importCampaignPath(inspected.path, inspected.title || inspected.name)}>
-                    Import Campaign
-                  </button>
-                ) : inspected.kind === "fg-module" || inspected.kind === "fg-module-folder" || inspected.kind === "foundry-module" || inspected.kind === "kpack" ? (
-                  <button type="button" className="migrate-btn primary" disabled={Boolean(busyKey)} onClick={() => void importPackPath(inspected.path, inspected.title || inspected.name)}>
-                    {inspected.kind === "kpack" ? "Install .kpack" : "Convert to .kpack"}
-                  </button>
-                ) : (
-                  <button type="button" className="migrate-btn" onClick={() => void browse("folder")}>
-                    Pick Another…
-                  </button>
-                )}
-              </div>
-            ) : (
-              <div className="migrate-empty">Use “Browse File…”, “Browse Folder…”, or drag-and-drop above to inspect and import any FG/Foundry campaign, module, or .kpack.</div>
-            )
+            <SmartImportPanel
+              initialResult={inspected}
+              showDropzone={false}
+              showQuickScans={false}
+              onCampaignImported={onCampaignImported}
+            />
           ) : null}
         </div>
       </div>

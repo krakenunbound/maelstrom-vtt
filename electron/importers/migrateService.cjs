@@ -37,6 +37,7 @@ function peekZipKind(zipFile) {
     });
     const lower = names.map((n) => n.toLowerCase());
     if (lower.includes("kraken-pack.json")) return "kpack";
+    if (lower.includes("dice.json")) return "kpack-dice";
     if (lower.includes("definition.xml")) return "fg-module";
     if (lower.some((n) => n === "module.json" || /^[^/]+\/module\.json$/.test(n))) return "foundry-module";
     if (lower.some((n) => n === "bundle.json" || /^[^/]+\/bundle\.json$/.test(n))) return "map-bundle";
@@ -47,7 +48,105 @@ function peekZipKind(zipFile) {
   }
 }
 
-function classifyPath(targetPath) {
+function installedPackIndex() {
+  const index = new Set();
+  const root = packs.packFolder();
+  const walk = (dir, depth = 0) => {
+    if (depth > 3 || !fs.existsSync(dir)) return;
+    let entries = [];
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(full, depth + 1);
+      } else if (/\.kpack$/i.test(entry.name)) {
+        index.add(entry.name.replace(/\.kpack$/i, "").toLowerCase());
+        try {
+          const m = packs.readManifest(full);
+          if (m?.title) index.add(String(m.title).trim().toLowerCase());
+          if (m?.name) index.add(String(m.name).trim().toLowerCase());
+        } catch {
+          /* ignore */
+        }
+      }
+    }
+  };
+  walk(root);
+  return index;
+}
+
+const SKIP_DIRS = new Set(["node_modules", ".git", ".vscode", "__macosx", "cache", "backups", "backup", "logs", "vault", "temp", "tmp"]);
+
+function enrichItem(item, installedSet) {
+  if (!item || !item.exists) return item;
+  const titleKey = String(item.title || item.name || "").trim().toLowerCase();
+  const baseKey = path.basename(item.path, path.extname(item.path)).trim().toLowerCase();
+  const installed = Boolean(installedSet && (installedSet.has(titleKey) || installedSet.has(baseKey)));
+  const meta = {
+    "fg-module": { category: "books", kindLabel: "Fantasy Grounds .mod", actionLabel: "Convert to .kpack", importable: true },
+    "fg-module-folder": { category: "books", kindLabel: "Unpacked FG module", actionLabel: "Convert to .kpack", importable: true },
+    "foundry-module": { category: "books", kindLabel: "Foundry VTT module", actionLabel: "Convert to .kpack", importable: true },
+    "kpack": { category: "books", kindLabel: "Maelstrom .kpack book", actionLabel: "Install pack", importable: true },
+    "kpack-dice": { category: "packs", kindLabel: "Maelstrom Dice pack", actionLabel: "Install dice pack", importable: true },
+    "kpack-sound": { category: "packs", kindLabel: "Maelstrom Sound pack", actionLabel: "Install sound pack", importable: true },
+    "kpack-art": { category: "packs", kindLabel: "Maelstrom Art pack", actionLabel: "Install art pack", importable: true },
+    "fg-campaign": { category: "campaigns", kindLabel: "Fantasy Grounds campaign", actionLabel: "Import campaign", importable: true },
+    "foundry-world": { category: "campaigns", kindLabel: "Foundry VTT world", actionLabel: "Import world", importable: true },
+    "roll20-export": { category: "campaigns", kindLabel: "Roll20 campaign export", actionLabel: "Import campaign", importable: true },
+    "uvtt-map": { category: "maps", kindLabel: "Universal VTT map", actionLabel: "Add to campaign maps", importable: true },
+    "map-bundle": { category: "maps", kindLabel: "Foundry map bundle", actionLabel: "Open map bundle", importable: false, hint: "Use Open a map bundle… at the table to load map bundles." },
+    "dungeondraft-pack": { category: "maps", kindLabel: "Dungeondraft art pack", actionLabel: "Link for Map Studio", importable: true },
+    "fg-character-xml": { category: "characters", kindLabel: "Fantasy Grounds character XML", actionLabel: "Import in Characters", importable: false, hint: "Open Characters > Import inside a campaign to import character sheets." },
+    "ddb-character": { category: "characters", kindLabel: "D&D Beyond 5E character", actionLabel: "Import in Characters", importable: false, hint: "Open Characters > Import inside a 5E campaign to import D&D Beyond sheets." },
+    "foundry-document": { category: "characters", kindLabel: "Foundry actor/item JSON", actionLabel: "Import in Characters", importable: false, hint: "Open Characters > Import inside a campaign to import Foundry JSON." },
+    "pdf": { category: "info", kindLabel: "PDF rulebook/adventure", actionLabel: "AI PDF workflow", importable: false, hint: "PDF books convert best with the AI pdf-to-kpack workflow (not automatic)." },
+  }[item.kind];
+  if (!meta) return item;
+  const showInstalled = (meta.category === "books" && item.kind !== "kpack-invalid") ? installed : false;
+  return { ...item, ...meta, alreadyInstalled: showInstalled };
+}
+
+function readFgDefinitionFast(dir) {
+  try {
+    const entries = fs.readdirSync(dir);
+    const defName = entries.find((e) => e.toLowerCase() === "definition.xml");
+    if (!defName) return null;
+    const raw = fs.readFileSync(path.join(dir, defName), "utf8").slice(0, 8192);
+    const pick = (tag) => {
+      const m = raw.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`, "i"));
+      return m ? m[1].replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim() : "";
+    };
+    const title = pick("displayname") || pick("name") || path.basename(dir);
+    const ruleset = pick("ruleset");
+    const author = pick("author");
+    return { title, ruleset, author };
+  } catch {
+    return null;
+  }
+}
+
+function isRealFgCampaignDir(dir) {
+  if (hasInsensitiveFile(dir, "base.xml") || hasInsensitiveFile(dir, "extension.xml") || hasInsensitiveFile(dir, "definition.xml")) return false;
+  if (hasInsensitiveFile(dir, "campaign.xml")) return true;
+  if (hasInsensitiveFile(dir, "db.xml")) {
+    try {
+      const entries = fs.readdirSync(dir);
+      const dbName = entries.find((e) => e.toLowerCase() === "db.xml");
+      if (!dbName) return false;
+      const head = fs.readFileSync(path.join(dir, dbName), "utf8").slice(0, 4096);
+      return /<(charsheet|encounter|image|npc|item|notes|combattracker|partysheet|battle|tables|story)\b/i.test(head);
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+function classifySinglePath(targetPath, installedSet = null) {
   const full = path.resolve(String(targetPath ?? "").trim());
   if (!fs.existsSync(full)) return { exists: false, path: full, kind: "missing" };
   const stat = fs.statSync(full);
@@ -57,43 +156,56 @@ function classifyPath(targetPath) {
     if (ext === ".kpack") {
       try {
         const m = packs.readManifest(full);
-        return { exists: true, path: full, kind: "kpack", title: m.title || m.name, ruleset: m.ruleset, records: m.records, version: m.version, from: m.from };
+        const k = String(m.kind || "").toLowerCase();
+        const kind = k === "dice-pack" ? "kpack-dice" : k === "sound-pack" ? "kpack-sound" : k === "art-pack" ? "kpack-art" : "kpack";
+        return enrichItem({ exists: true, path: full, kind, title: m.title || m.name || path.basename(full, ".kpack"), ruleset: m.ruleset, records: m.records, version: m.version, from: m.from }, installedSet);
       } catch (error) {
-        return { exists: true, path: full, kind: "kpack-invalid", error: error.message };
+        if (peekZipKind(full) === "kpack-dice") {
+          return enrichItem({ exists: true, path: full, kind: "kpack-dice", title: path.basename(full, ".kpack"), ruleset: "Any" }, installedSet);
+        }
+        return { exists: true, path: full, kind: "kpack-invalid", title: path.basename(full), error: error.message };
       }
     }
     if (ext === ".mod") {
       try {
         const books = require("../books.cjs");
         const desc = books.describe(full);
-        return { exists: true, path: full, kind: "fg-module", title: desc?.title || path.basename(full, ".mod"), fgRuleset: desc?.ruleset || "", ruleset: packs.krakenRuleset(desc?.ruleset || ""), hasBook: Boolean(desc?.hasBook), hasStory: Boolean(desc?.hasStory) };
+        return enrichItem({ exists: true, path: full, kind: "fg-module", title: desc?.title || path.basename(full, ".mod"), fgRuleset: desc?.ruleset || "", ruleset: packs.krakenRuleset(desc?.ruleset || ""), hasBook: Boolean(desc?.hasBook), hasStory: Boolean(desc?.hasStory) }, installedSet);
       } catch (error) {
-        return { exists: true, path: full, kind: "fg-module", title: path.basename(full, ".mod"), warning: error.message };
+        return enrichItem({ exists: true, path: full, kind: "fg-module", title: path.basename(full, ".mod"), warning: error.message }, installedSet);
       }
     }
     if (ext === ".zip") {
       const zipKind = peekZipKind(full);
-      return { exists: true, path: full, kind: zipKind, title: path.basename(full, ".zip") };
+      return enrichItem({ exists: true, path: full, kind: zipKind, title: path.basename(full, ".zip") }, installedSet);
     }
-    if (ext === ".dd2vtt" || ext === ".uvtt") {
-      return { exists: true, path: full, kind: "uvtt-map", title: path.basename(full, ext) };
+    if (ext === ".dd2vtt" || ext === ".uvtt" || ext === ".df2vtt") {
+      return enrichItem({ exists: true, path: full, kind: "uvtt-map", title: path.basename(full, ext) }, installedSet);
     }
     if (ext === ".dungeondraft_pack") {
-      return { exists: true, path: full, kind: "dungeondraft-pack", title: path.basename(full, ext) };
+      return enrichItem({ exists: true, path: full, kind: "dungeondraft-pack", title: path.basename(full, ext) }, installedSet);
     }
     if (ext === ".pdf") {
-      return { exists: true, path: full, kind: "pdf", title: path.basename(full, ext) };
+      return enrichItem({ exists: true, path: full, kind: "pdf", title: path.basename(full, ext) }, installedSet);
     }
     if (ext === ".xml") {
-      return { exists: true, path: full, kind: "fg-character-xml", title: path.basename(full, ext) };
+      try {
+        const head = fs.readFileSync(full, "utf8").slice(0, 2048);
+        if (/<character\b/i.test(head) && !/<(modulestate|campaign|includefile|announcement|properties)\b/i.test(head)) {
+          return enrichItem({ exists: true, path: full, kind: "fg-character-xml", title: path.basename(full, ext) }, installedSet);
+        }
+      } catch {
+        /* ignore */
+      }
+      return { exists: true, path: full, kind: "xml", title: path.basename(full, ext) };
     }
     if (ext === ".json") {
       try {
         const raw = JSON.parse(fs.readFileSync(full, "utf8"));
-        if (raw && (raw.system || raw.data) && raw.name && raw.type) return { exists: true, path: full, kind: "foundry-document", title: raw.name, docType: raw.type };
+        if (raw && (raw.system || raw.data) && raw.name && raw.type) return enrichItem({ exists: true, path: full, kind: "foundry-document", title: raw.name, docType: raw.type }, installedSet);
         if (raw?.format === "maelstrom-game") return { exists: true, path: full, kind: "ruleset-definition", title: raw.name };
-        if (raw?.data?.classes && raw?.data?.stats && raw?.data?.name) return { exists: true, path: full, kind: "ddb-character", title: raw.data.name };
-        if (raw?.schema_version && (raw?.handouts || raw?.characters || raw?.pages)) return { exists: true, path: full, kind: "roll20-export", title: raw.name || path.basename(full, ext) };
+        if (raw?.data?.classes && raw?.data?.stats && raw?.data?.name) return enrichItem({ exists: true, path: full, kind: "ddb-character", title: raw.data.name }, installedSet);
+        if (raw?.schema_version && (raw?.handouts || raw?.characters || raw?.pages)) return enrichItem({ exists: true, path: full, kind: "roll20-export", title: raw.name || path.basename(full, ext) }, installedSet);
       } catch {
         /* ignore */
       }
@@ -103,51 +215,99 @@ function classifyPath(targetPath) {
   }
 
   // Directory classification
-  if (hasInsensitiveFile(full, "definition.xml")) {
-    const books = require("../books.cjs");
-    const desc = books.describe(full);
-    return { exists: true, path: full, kind: "fg-module-folder", title: desc?.title || path.basename(full), fgRuleset: desc?.ruleset || "", ruleset: packs.krakenRuleset(desc?.ruleset || ""), hasBook: Boolean(desc?.hasBook), hasStory: Boolean(desc?.hasStory) };
+  // Skip internal FG ruleset/extension Lua+XML directories (not directly importable modules/campaigns)
+  if (hasInsensitiveFile(full, "base.xml")) {
+    return { exists: true, path: full, kind: "fg-ruleset", title: path.basename(full), skipInFolder: true };
   }
-  if (hasInsensitiveFile(full, "campaign.xml") || (hasInsensitiveFile(full, "db.xml") && !hasInsensitiveFile(full, "definition.xml"))) {
+  if (hasInsensitiveFile(full, "extension.xml")) {
+    return { exists: true, path: full, kind: "fg-extension", title: path.basename(full), skipInFolder: true };
+  }
+  if (hasInsensitiveFile(full, "definition.xml")) {
+    const fast = readFgDefinitionFast(full);
+    return enrichItem({ exists: true, path: full, kind: "fg-module-folder", title: fast?.title || path.basename(full), fgRuleset: fast?.ruleset || "", ruleset: packs.krakenRuleset(fast?.ruleset || "") }, installedSet);
+  }
+  if (isRealFgCampaignDir(full)) {
     const meta = fgCampaign.readCampaignMeta(full);
-    return { exists: true, path: full, kind: "fg-campaign", ...meta };
+    return enrichItem({ exists: true, path: full, kind: "fg-campaign", title: meta.name || path.basename(full), ...meta }, installedSet);
   }
   if (hasInsensitiveFile(full, "world.json")) {
     const meta = foundryWorld.readWorldMeta(full);
-    return { exists: true, path: full, kind: "foundry-world", ...meta };
+    return enrichItem({ exists: true, path: full, kind: "foundry-world", ...meta }, installedSet);
   }
   if (hasInsensitiveFile(full, "module.json")) {
     try {
       const m = JSON.parse(fs.readFileSync(path.join(full, "module.json"), "utf8"));
       const sys = (m.relationships?.systems ?? [])[0]?.id ?? (m.packs ?? []).find((p) => p.system)?.system ?? "";
       const mapped = foundryModule.SYSTEM_RULESET[sys] ?? (sys || "Any");
-      return { exists: true, path: full, kind: "foundry-module", id: m.id ?? path.basename(full), title: m.title || path.basename(full), system: sys, ruleset: packs.krakenRuleset(mapped), packs: (m.packs ?? []).map((p) => p.type) };
+      return enrichItem({ exists: true, path: full, kind: "foundry-module", id: m.id ?? path.basename(full), title: m.title || path.basename(full), system: sys, ruleset: packs.krakenRuleset(mapped), packs: (m.packs ?? []).map((p) => p.type) }, installedSet);
     } catch (error) {
-      return { exists: true, path: full, kind: "foundry-module", title: path.basename(full), warning: error.message };
+      return enrichItem({ exists: true, path: full, kind: "foundry-module", title: path.basename(full), warning: error.message }, installedSet);
     }
   }
   if (hasInsensitiveFile(full, "kraken-pack.json")) {
     return { exists: true, path: full, kind: "kpack-source", title: path.basename(full) };
   }
+  return null;
+}
 
-  // Generic folder: scan immediate children (1 level) for migratable items
+function classifyPath(targetPath, { maxDepth = 4, maxItems = 2000 } = {}) {
+  const full = path.resolve(String(targetPath ?? "").trim());
+  if (!fs.existsSync(full)) return { exists: false, path: full, kind: "missing" };
+  const installedSet = installedPackIndex();
+  const direct = classifySinglePath(full, installedSet);
+  if (direct) return direct;
+
+  // Generic folder: smart recursive scan (stops descending into self-contained modules/campaigns/worlds/rulesets)
   const items = [];
-  try {
-    for (const entry of fs.readdirSync(full, { withFileTypes: true })) {
+  const seen = new Set();
+  const RECOGNIZED_FILE_KINDS = new Set([
+    "fg-module", "foundry-module", "kpack", "kpack-dice", "kpack-sound", "kpack-art",
+    "roll20-export", "uvtt-map", "map-bundle", "dungeondraft-pack",
+    "fg-character-xml", "ddb-character", "foundry-document", "pdf",
+  ]);
+  const walk = (dir, depth) => {
+    if (depth > maxDepth || items.length >= maxItems) return;
+    let entries = [];
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (items.length >= maxItems) break;
       if (entry.name.startsWith(".")) continue;
-      const child = path.join(full, entry.name);
+      const child = path.join(dir, entry.name);
       if (entry.isDirectory()) {
-        if (hasInsensitiveFile(child, "definition.xml") || hasInsensitiveFile(child, "campaign.xml") || hasInsensitiveFile(child, "world.json") || hasInsensitiveFile(child, "module.json")) {
-          items.push(classifyPath(child));
+        if (SKIP_DIRS.has(entry.name.toLowerCase())) continue;
+        const found = classifySinglePath(child, installedSet);
+        if (found) {
+          if (!found.skipInFolder && !seen.has(found.path)) {
+            seen.add(found.path);
+            items.push({ ...found, relPath: path.relative(full, found.path).replaceAll("\\", "/") });
+          }
+          continue; // Self-contained unit — don't recurse into its internal assets/scripts
         }
-      } else if (/\.(mod|zip|kpack|dd2vtt|uvtt|dungeondraft_pack|pdf|xml|json)$/i.test(entry.name)) {
-        items.push(classifyPath(child));
+        walk(child, depth + 1);
+      } else if (/\.(mod|zip|kpack|dd2vtt|df2vtt|uvtt|dungeondraft_pack|pdf|xml|json)$/i.test(entry.name)) {
+        const found = classifySinglePath(child, installedSet);
+        if (found && RECOGNIZED_FILE_KINDS.has(found.kind) && !seen.has(found.path)) {
+          seen.add(found.path);
+          items.push({ ...found, relPath: path.relative(full, found.path).replaceAll("\\", "/") });
+        }
       }
     }
-  } catch {
-    /* ignore */
+  };
+  walk(full, 0);
+
+  const catOrder = { books: 0, campaigns: 1, packs: 2, maps: 3, characters: 4, info: 5 };
+  items.sort((a, b) => (catOrder[a.category] ?? 9) - (catOrder[b.category] ?? 9) || String(a.title || a.name || "").localeCompare(String(b.title || b.name || "")));
+
+  const summary = { books: 0, campaigns: 0, packs: 0, maps: 0, characters: 0, info: 0, importable: 0 };
+  for (const item of items) {
+    if (item.category && summary[item.category] !== undefined) summary[item.category] += 1;
+    if (item.importable) summary.importable += 1;
   }
-  return { exists: true, path: full, kind: "folder", itemCount: items.length, items };
+  return { exists: true, path: full, kind: "folder", title: path.basename(full) || full, itemCount: items.length, truncated: items.length >= maxItems, summary, items };
 }
 
 function scanEnvironment({ targetPath = "", fgDataDir = fgModule.fgDataFolder(), foundryDataDir = foundryData.foundryDataFolder().folder } = {}) {

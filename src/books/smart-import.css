@@ -1,0 +1,213 @@
+.smart-import {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.smart-import-drop {
+  border: 1.5px dashed color-mix(in srgb, var(--brass, #d4a85a) 55%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--brass, #d4a85a) 7%, transparent);
+  padding: 14px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.smart-import-drop.over {
+  border-color: var(--brass, #e8c66a);
+  background: color-mix(in srgb, var(--brass, #d4a85a) 16%, transparent);
+}
+
+.smart-import-drop-copy {
+  flex: 1;
+  min-width: 220px;
+}
+
+.smart-import-drop-copy b {
+  display: block;
+  font-size: 0.94rem;
+  color: var(--brass, #f3d79e);
+}
+
+.smart-import-drop-copy small {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.8rem;
+  opacity: 0.82;
+  line-height: 1.35;
+}
+
+.smart-import-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.smart-import-banner {
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 0.84rem;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.14));
+  background: color-mix(in srgb, var(--panel, #181c24) 75%, transparent);
+}
+
+.smart-import-banner.ok {
+  border-color: rgba(74, 222, 128, 0.45);
+  background: rgba(34, 197, 94, 0.12);
+}
+
+.smart-import-banner.warn {
+  border-color: rgba(251, 191, 36, 0.48);
+  background: rgba(245, 158, 11, 0.13);
+}
+
+.smart-import-banner.err {
+  border-color: rgba(248, 113, 113, 0.5);
+  background: rgba(239, 68, 68, 0.13);
+}
+
+.smart-import-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.smart-import-path {
+  font-size: 0.78rem;
+  opacity: 0.75;
+  word-break: break-all;
+}
+
+.smart-import-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.smart-import-chip {
+  font-size: 0.74rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--brass, #d4a85a) 16%, transparent);
+  color: var(--brass, #f3d79e);
+  font-weight: 600;
+}
+
+.smart-import-chip.done {
+  background: rgba(34, 197, 94, 0.18);
+  color: #86efac;
+}
+
+.smart-import-chip.muted {
+  background: rgba(148, 163, 184, 0.16);
+  color: inherit;
+  opacity: 0.8;
+}
+
+.smart-import-filter {
+  flex: 1;
+  min-width: 140px;
+}
+
+.smart-import-list {
+  flex: 1;
+  min-height: 120px;
+  overflow: auto;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: rgba(0, 0, 0, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.smart-import-group h4 {
+  margin: 0 0 6px;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--brass, #e8c66a);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.smart-import-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px;
+  border-radius: 7px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.smart-import-row:last-child {
+  border-bottom: 0;
+}
+
+.smart-import-row:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.smart-import-row input[type="checkbox"] {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.smart-import-row-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.smart-import-row-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.smart-import-row-title b {
+  font-size: 0.89rem;
+  word-break: break-word;
+}
+
+.smart-import-row-meta {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.77rem;
+  opacity: 0.76;
+  word-break: break-word;
+}
+
+.smart-import-row-state {
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.smart-import-row-state.ok {
+  color: #86efac;
+}
+
+.smart-import-row-state.err {
+  color: #fca5a5;
+}
+
+.smart-import-empty {
+  padding: 20px 14px;
+  text-align: center;
+  font-size: 0.84rem;
+  opacity: 0.78;
+}

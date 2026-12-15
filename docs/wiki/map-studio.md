@@ -7,8 +7,8 @@ Map Studio is Maelstrom's own map maker, built into the GM's app. You paint a ma
 ## What it can do
 
 - **Paint** floors and art from your packs, and stamp props.
-- **Generate a dungeon** to start from.
-- **Walls, doors and windows**, drawn with wall art along them that also blocks line of sight.
+- **Generate a dungeon** to start from — choose your **Wall style**, **Room floor**, and **Corridor floor** (with live texture swatches) in advance before generating, so rooms, corridors, and walls come out styled the way you want on the first click.
+- **Walls, doors and windows**, drawn with wall art along them that also blocks line of sight. Click point-to-point for crisp rooms, or **hold `Alt` and drag** to freehand-trace rough caves, cavern walls, and irregular shapes with automatic polyline simplification.
 - **Lights and time of day.**
 - **Weather**, painted into areas with masks.
 - **Traps and regions:** traps, pits, difficult terrain and teleports, which then play at the table (see [Maps and scenes](maps-and-scenes.md#traps-and-regions)).
