@@ -46,6 +46,36 @@ export function DiceHubWindow({ session, embedded = false }: { session: Session;
                   <option value="chat">Chat only (faster)</option>
                 </select>
               </SettingRow>
+              <SettingRow label="Chat tray dice size" hint="Size of the clickable dice buttons at the bottom of the Chat window (also /scaledice 60–160).">
+                <div className="dice-size-control">
+                  <input
+                    type="range"
+                    min={60}
+                    max={160}
+                    step={5}
+                    value={Math.round((settings.tray ?? 1) * 100)}
+                    onChange={(event) => diceStore.update({ tray: Number(event.target.value) / 100 })}
+                    aria-label="Chat tray dice size"
+                    data-setting="dice-tray-size"
+                  />
+                  <span>{Math.round((settings.tray ?? 1) * 100)}%</span>
+                </div>
+              </SettingRow>
+              <SettingRow label="Table 3D roll size" hint="Size of the 3D dice rolling across the table (also /scaleroll 50–250).">
+                <div className="dice-size-control">
+                  <input
+                    type="range"
+                    min={50}
+                    max={250}
+                    step={10}
+                    value={Math.round((settings.roll ?? 1) * 100)}
+                    onChange={(event) => diceStore.update({ roll: Number(event.target.value) / 100 })}
+                    aria-label="Table 3D roll size"
+                    data-setting="dice-roll-size"
+                  />
+                  <span>{Math.round((settings.roll ?? 1) * 100)}%</span>
+                </div>
+              </SettingRow>
               <Toggle label="Dice trails" hint="Themed particle trails and bounce effects behind rolling 3D dice on this screen." setting="dice-trails" checked={settings.trails !== false} onChange={(on) => diceStore.update({ trails: on })} />
               <SettingRow label="Dice tower (this screen)" hint="Follow the table setting, or choose whether your dice tower sits in the chat or floats on the table.">
                 <select

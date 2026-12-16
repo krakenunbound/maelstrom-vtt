@@ -209,7 +209,7 @@ export function ChatDock({ session }: { session: Session }) {
       .map((name) => name.toLowerCase()),
   );
   const lastWhisperFrom = [...session.chat].reverse().find((line) => line.to && line.id !== session.selfId && !myNames.has(String(line.from ?? "").toLowerCase()))?.from ?? null;
-  const traySize = Math.round(29 * Math.min(1.6, Math.max(0.6, diceSettings.tray ?? 1)));
+  const traySize = Math.round(36 * Math.min(1.6, Math.max(0.6, diceSettings.tray ?? 1)));
   const activeRuleset = rulesetFor(session.ruleset);
   const traySides = resolveTraySidesFor(activeRuleset, session.options.diceTray);
   const traySideSet = new Set(traySides);
