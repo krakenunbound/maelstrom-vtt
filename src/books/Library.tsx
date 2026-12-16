@@ -267,30 +267,169 @@ export function AdventureList({ session, kind, onStory }: { session: Session; ki
   const { openRecord } = useBookWindows();
   const [modules, setModules] = useState<BookInfo[] | null>(null);
   const [search, setSearch] = useState("");
+  const [groupFilter, setGroupFilter] = useState("");
+  type ParcelProposal = {
+    key: string;
+    name: string;
+    description: string;
+    coinlist: Record<string, { description: string; amount: number | string }>;
+    itemlist: Record<string, Record<string, unknown>>;
+    summary: string;
+    tables?: { name: string; dice: string; rows: { fromrange: number; torange: number; result: string }[] }[];
+  };
+  const [scanBusy, setScanBusy] = useState(false);
+  const [scanStatus, setScanStatus] = useState("");
+  const [scanResults, setScanResults] = useState<{ scannedStories: number; proposals: ParcelProposal[] } | null>(null);
+  const [scanPicked, setScanPicked] = useState<Record<string, boolean>>({});
+  const shelfKey = `${session.bookShelf.active.join("|")}@${session.contentAt}`;
   useEffect(() => {
     session
       .bookFetch<{ books: BookInfo[] }>("list")
       // Every active module's (a rulebook's tables and creatures too, as FG's lists: the DMG's 100 gp Gemstones);
       // the story only from adventures.
-      .then(({ books }) => setModules(books.filter((book) => book.active && (kind !== "story" || book.adventure))))
+      .then(({ books }) =>
+        setModules(
+          books
+            .filter((book) => book.active && !/^Maelstrom VTT\s+[—-]/i.test(book.title || book.name) && (kind !== "story" || book.adventure))
+            .sort((a, b) => (a.title || a.name).localeCompare(b.title || b.name)),
+        ),
+      )
       .catch(() => setModules([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kind]);
+  }, [kind, shelfKey]);
   useEffect(() => {
     for (const book of modules ?? []) session.libraryAction("list", { module: book.name, kind, search });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modules, kind, search]);
   const label = LABELS[kind];
+  const shownModules = (modules ?? []).filter((book) => !groupFilter || groupFilter === `book:${book.name}`);
+  const showCampaign = Boolean(CAMPAIGN_TYPES[kind]) && (!groupFilter || groupFilter === "campaign");
+  const scanStoryParcels = async () => {
+    setScanBusy(true);
+    setScanStatus("");
+    try {
+      const targetModule = groupFilter === "campaign" ? "campaign" : groupFilter.startsWith("book:") ? groupFilter.slice(5) : "";
+      const res = await session.content<{ scannedStories: number; proposals: ParcelProposal[] }>("parcel", {
+        action: "scan-story",
+        module: targetModule,
+        modules: (modules ?? []).map((b) => b.name),
+      });
+      setScanResults(res);
+      setScanPicked(Object.fromEntries((res.proposals ?? []).map((p) => [p.key, true])));
+      if (!res.proposals?.length) setScanStatus(`Scanned ${res.scannedStories} story entries — no prose treasure found.`);
+    } catch (err) {
+      setScanStatus(err instanceof Error ? err.message : "Could not scan story entries.");
+    } finally {
+      setScanBusy(false);
+    }
+  };
+  const createScannedParcels = async () => {
+    if (!scanResults) return;
+    const chosen = scanResults.proposals.filter((p) => scanPicked[p.key]);
+    if (!chosen.length) return;
+    setScanBusy(true);
+    setScanStatus("");
+    try {
+      const res = await session.content<{ createdParcels: { id: string; name: string }[]; createdTables: { id: string; name: string }[] }>("parcel", {
+        action: "create-batch",
+        parcels: chosen,
+      });
+      const pCount = res.createdParcels?.length ?? 0;
+      const tCount = res.createdTables?.length ?? 0;
+      setScanStatus(`Created ${pCount} parcel${pCount === 1 ? "" : "s"}${tCount ? ` and ${tCount} loot table${tCount === 1 ? "" : "s"}` : ""} in Campaign.`);
+      setScanResults(null);
+    } catch (err) {
+      setScanStatus(err instanceof Error ? err.message : "Could not create parcels.");
+    } finally {
+      setScanBusy(false);
+    }
+  };
+  const chosenCount = scanResults ? scanResults.proposals.filter((p) => scanPicked[p.key]).length : 0;
   return (
     <div className="records-window single adventure-list" data-adventure-list={kind}>
       <section className="records-main">
+        <div className="records-top">
+          <div className="records-group-bar">
+            <label className="records-group-label" htmlFor={`adv-grp-${kind}`}>
+              Group
+            </label>
+            <select id={`adv-grp-${kind}`} aria-label="Group" data-filter="book" value={groupFilter} onChange={(event) => setGroupFilter(event.target.value)}>
+              <option value="">(All)</option>
+              {CAMPAIGN_TYPES[kind] ? <option value="campaign">Campaign</option> : null}
+              {(modules ?? []).map((book) => (
+                <option key={`book:${book.name}`} value={`book:${book.name}`}>
+                  {book.title || book.name} ({(session.library[`${book.name}|${kind}`] ?? []).length})
+                </option>
+              ))}
+            </select>
+            {kind === "parcel" ? (
+              <button
+                type="button"
+                className="ghost"
+                data-action="scan-story-parcels"
+                disabled={scanBusy}
+                title="Scan prose story entries in the selected adventure (or all active adventures) to extract coins, gems, magic items, and loot lists into treasure parcels"
+                onClick={() => void scanStoryParcels()}
+              >
+                <Icon name="sparkle" size={14} /> {scanBusy ? "Scanning…" : "Scan story for parcels"}
+              </button>
+            ) : null}
+          </div>
+        </div>
+        {scanStatus ? (
+          <p className="hint" role="status" style={{ margin: "6px 10px 2px" }}>
+            {scanStatus}
+          </p>
+        ) : null}
+        {kind === "parcel" && scanResults && scanResults.proposals.length > 0 ? (
+          <section className="parcel-scan-review" data-parcel-scan style={{ margin: "6px 10px", padding: "10px", border: "1px solid var(--brass-dim)", borderRadius: "6px", background: "var(--panel-2)" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", flexWrap: "wrap", marginBottom: "8px" }}>
+              <strong>
+                Found {scanResults.proposals.length} parcel{scanResults.proposals.length === 1 ? "" : "s"} across {scanResults.scannedStories} story entries
+              </strong>
+              <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                <button type="button" className="ghost" onClick={() => setScanPicked(Object.fromEntries(scanResults.proposals.map((p) => [p.key, true])))}>
+                  Select all
+                </button>
+                <button type="button" className="ghost" onClick={() => setScanPicked({})}>
+                  Clear
+                </button>
+                <button type="button" disabled={scanBusy || chosenCount === 0} data-action="create-scanned-parcels" onClick={() => void createScannedParcels()}>
+                  Create {chosenCount} parcel{chosenCount === 1 ? "" : "s"}
+                </button>
+                <button type="button" className="ghost" onClick={() => setScanResults(null)}>
+                  Close
+                </button>
+              </div>
+            </div>
+            <div style={{ maxHeight: "240px", overflowY: "auto", display: "flex", flexDirection: "column", gap: "4px" }}>
+              {scanResults.proposals.map((p) => (
+                <label key={p.key} style={{ display: "flex", alignItems: "flex-start", gap: "8px", padding: "4px 6px", borderRadius: "4px", background: "var(--panel)", cursor: "pointer" }}>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(scanPicked[p.key])}
+                    onChange={(e) => setScanPicked((cur) => ({ ...cur, [p.key]: e.target.checked }))}
+                    style={{ marginTop: "3px" }}
+                  />
+                  <span style={{ minWidth: 0, flex: 1 }}>
+                    <b style={{ display: "block" }}>
+                      {p.name}
+                      {p.tables?.length ? <small style={{ marginLeft: "6px", color: "var(--brass)" }}>+{p.tables.length} table</small> : null}
+                    </b>
+                    <small className="hint" style={{ display: "block" }}>{p.summary}</small>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </section>
+        ) : null}
         <div className="records-head">
           <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search" aria-label={`Search ${label}`} />
         </div>
         <div className="records-list">
-          {CAMPAIGN_TYPES[kind] ? <CampaignRecords session={session} type={CAMPAIGN_TYPES[kind]!} label={label} search={search} /> : null}
+          {showCampaign ? <CampaignRecords session={session} type={CAMPAIGN_TYPES[kind]!} label={label} search={search} /> : null}
           {modules && modules.length === 0 ? <p className="hint empty-state"><b>{kind === "story" ? "No adventure is active" : "No module is active"}</b>Tick one under Modules.</p> : null}
-          {(modules ?? []).map((book) => {
+          {shownModules.map((book) => {
             const items = session.library[`${book.name}|${kind}`] ?? [];
             const groups = new Map<string, typeof items>();
             for (const item of items) groups.set(item.category || "", [...(groups.get(item.category || "") ?? []), item]);

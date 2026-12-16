@@ -2,7 +2,7 @@ import { categoryOf, categoryOrder } from "../../shared/records/categorize.mjs";
 import { rulesetFor } from "../../shared/rulesets/registry.mjs";
 import { castsSpell as castsBy, spellCasters } from "../../shared/rulesets/summary.mjs";
 import { useEffect, useMemo, useState } from "react";
-import type { Session, TableRecord } from "../session/useSession";
+import type { BookInfo, Session, TableRecord } from "../session/useSession";
 import { Icon } from "../ui/icons";
 import { linkFrom, SLOT_DRAG, slotDrag } from "../ui/linkDrag";
 import { openUnlocked, ShareMenu, useRecordMenu } from "./RecordEditor";
@@ -91,12 +91,45 @@ export function RecordsWindow({ session, onOpen, only: asked }: { session: Sessi
   const bookWanted = groupFilter.startsWith("book:") ? groupFilter.slice(5) : "";
   const customGroupWanted = groupFilter.startsWith("group:") ? groupFilter.slice(6) : groupFilter === "uncat" ? "-" : "";
 
+  const [activeBooks, setActiveBooks] = useState<string[]>([]);
+  const shelfKey = `${session.bookShelf.active.join("|")}/${session.bookShelf.shared.join("|")}@${session.contentAt}`;
+  useEffect(() => {
+    let alive = true;
+    session
+      .bookFetch<{ books: BookInfo[] }>("list")
+      .then(({ books }) => {
+        if (!alive) return;
+        const loaded = books
+          .filter((book) => (gm ? book.active : book.shared))
+          .filter((book) => !/^Maelstrom VTT\s+[—-]/i.test(book.title || book.name))
+          .map((book) => book.title || book.name)
+          .filter(Boolean);
+        setActiveBooks(loaded);
+      })
+      .catch(() => {
+        if (alive) setActiveBooks([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [session.bookFetch, gm, shelfKey]);
+
   const typeCounts = useMemo(() => {
     const countsMap = new Map<string, number>();
     for (const row of inList) if (row.category && (!bookWanted || row.book === bookWanted)) countsMap.set(row.category, (countsMap.get(row.category) ?? 0) + 1);
     return [...countsMap].sort((a, b) => categoryOrder(a[0], b[0]));
   }, [inList, bookWanted]);
-  const bookNames = useMemo(() => [...new Set(inList.map((row) => row.book))].sort((a, b) => (a === "Campaign" ? -1 : b === "Campaign" ? 1 : a.localeCompare(b))), [inList]);
+  const bookCounts = useMemo(() => {
+    const countsMap = new Map<string, number>();
+    for (const row of inList) countsMap.set(row.book, (countsMap.get(row.book) ?? 0) + 1);
+    return countsMap;
+  }, [inList]);
+  const bookNames = useMemo(() => {
+    const names = new Set<string>(inList.map((row) => row.book));
+    if (gm) names.add("Campaign");
+    for (const title of activeBooks) names.add(title);
+    return [...names].sort((a, b) => (a === "Campaign" ? -1 : b === "Campaign" ? 1 : a.localeCompare(b)));
+  }, [inList, activeBooks, gm]);
 
   // The record-field filters this list has (two values or more among its records).
   const fieldFilters = (FIELD_FILTERS[list] ?? [])
@@ -236,7 +269,7 @@ export function RecordsWindow({ session, onOpen, only: asked }: { session: Sessi
               <option value="uncat">(Uncategorized)</option>
               {bookNames.map((name) => (
                 <option key={`book:${name}`} value={`book:${name}`}>
-                  {name}
+                  {name} ({bookCounts.get(name) ?? 0})
                 </option>
               ))}
               {groupNames.length > 0 ? (
@@ -398,7 +431,7 @@ export function RecordsWindow({ session, onOpen, only: asked }: { session: Sessi
               })}
             </section>
           ))}
-          {list && picked.length === 0 ? <p className="hint" data-records-empty>{sharedOnly ? "Nothing in this list is shared." : wanted ? "Nothing by that name." : spells && !gm && inList.length > 0 ? (myClasses.length ? "Your character's class casts none of these spells." : "Take a character first: you see the spells its class casts.") : gm ? "None in this campaign or its active books: make one with New, or make another book active (Modules)." : GM("The GM has shared nothing here yet.")}</p> : null}
+          {list && picked.length === 0 ? <p className="hint" data-records-empty>{sharedOnly ? "Nothing in this list is shared." : wanted ? "Nothing by that name." : bookWanted === "Campaign" ? `No custom ${listLabel(list).toLowerCase()} in this campaign yet.` : bookWanted ? `No ${listLabel(list).toLowerCase()} in ${bookWanted}.` : spells && !gm && inList.length > 0 ? (myClasses.length ? "Your character's class casts none of these spells." : "Take a character first: you see the spells its class casts.") : gm ? "None in this campaign or its active books: make one with New, or make another book active (Modules)." : GM("The GM has shared nothing here yet.")}</p> : null}
           {recordMenu.element}
         </div>
 

@@ -409,6 +409,109 @@ async function parcelAction(table, args, from = "GM") {
   const action = String(args.action ?? "");
   const party = require("./party.cjs");
   if (action === "create") return newParcel(table, args.name);
+  if (action === "scan-story") {
+    const { extractParcelsFromStories } = require("../shared/books/extractParcels.mjs");
+    const library = require("./library.cjs");
+    const wantedMod = String(args.module ?? "").trim();
+    const stories = [];
+    if (!wantedMod || wantedMod === "campaign") {
+      for (const rec of table.records.list({ type: "story" })) {
+        if (rec.source) continue;
+        stories.push({
+          id: rec.id,
+          name: rec.name,
+          category: String(rec.data?.chapter ?? "Campaign"),
+          text: String(rec.data?.text ?? ""),
+          fgPath: "",
+        });
+      }
+    }
+    const modList = wantedMod && wantedMod !== "campaign"
+      ? [wantedMod]
+      : !wantedMod && Array.isArray(args.modules)
+        ? args.modules.map((m) => String(m)).filter(Boolean)
+        : [];
+    for (const mod of modList) {
+      let entries = [];
+      try {
+        entries = library.list(mod, "story");
+      } catch {
+        entries = [];
+      }
+      for (const entry of entries) {
+        try {
+          const rec = library.find(mod, entry.path);
+          if (!rec) continue;
+          stories.push({
+            id: rec.id || entry.path,
+            name: rec.name || entry.name,
+            category: String(rec.data?.fgCategory ?? entry.category ?? mod),
+            text: String(rec.data?.text ?? ""),
+            fgPath: entry.path,
+          });
+        } catch {
+          /* skip unreadable story entry */
+        }
+      }
+    }
+    const proposals = extractParcelsFromStories(stories);
+    return { scannedStories: stories.length, proposals };
+  }
+  if (action === "create-batch") {
+    const list = Array.isArray(args.parcels) ? args.parcels : [];
+    const createdParcels = [];
+    const createdTables = [];
+    const existingNames = new Set(
+      table.records
+        .list({ type: "treasureparcel" })
+        .filter((r) => !r.source)
+        .map((r) => r.name.toLowerCase()),
+    );
+    for (const spec of list.slice(0, 300)) {
+      const name = text(spec?.name, 140) || "Treasure Parcel";
+      if (existingNames.has(name.toLowerCase())) continue;
+      existingNames.add(name.toLowerCase());
+      const coinlist = spec?.coinlist && typeof spec.coinlist === "object" ? spec.coinlist : {};
+      const itemlist = spec?.itemlist && typeof spec.itemlist === "object" ? spec.itemlist : {};
+      const description = text(spec?.description, 2000);
+      const made = table.records.create(
+        {
+          type: "treasureparcel",
+          name,
+          visibility: "gm",
+          data: {
+            ...(description ? { description } : {}),
+            coinlist,
+            itemlist,
+          },
+        },
+        table.seat,
+      );
+      createdParcels.push({ id: made.id, name: made.name });
+      for (const tbl of Array.isArray(spec?.tables) ? spec.tables : []) {
+        const tblName = text(tbl?.name, 140) || `${name} — Loot Table`;
+        const tablerows = {};
+        (Array.isArray(tbl?.rows) ? tbl.rows : []).forEach((row, idx) => {
+          tablerows[`id-${String(idx + 1).padStart(5, "0")}`] = {
+            fromrange: Number(row.fromrange) || idx + 1,
+            torange: Number(row.torange) || idx + 1,
+            results: { "id-00001": { result: text(row.result, 400) } },
+          };
+        });
+        const madeTbl = table.records.create(
+          {
+            type: "table",
+            name: tblName,
+            visibility: "gm",
+            data: { dice: text(tbl?.dice, 24) || "1d6", tablerows },
+          },
+          table.seat,
+        );
+        createdTables.push({ id: madeTbl.id, name: madeTbl.name });
+      }
+    }
+    return { createdParcels, createdTables };
+  }
   const parcel = mustParcel(table, args.id);
   if (action === "add") return addToParcel(table, parcel.id, args);
   if (action === "remove") return table.records.update(parcel.id, { data: { [args.coin ? "coinlist" : "itemlist"]: { [String(args.key)]: null } } }, table.seat);
