@@ -1,8 +1,10 @@
 import type { TokenHealth, TrackedEffect } from "./mapState";
 
 export type CombatEntry = {
-  // Its reaction spent this round (FG 5E's React? box).
+  // Its reaction and opportunity attacks spent this round (reset at start of turn).
   reacted?: boolean;
+  aooUsed?: number;
+  aooMax?: number;
   // The GM's: an NPC's actions marked used (FG 5E's [USED]; a recharge power rolls back).
   spent?: string[];
   // 5E: death saves of a Dying character.

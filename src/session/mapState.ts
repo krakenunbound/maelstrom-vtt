@@ -97,7 +97,26 @@ export type HeldToken = { tokenId: string; name: string; held: { region: string;
 
 // An effect on a creature as its owner and the GM see it (the tracker's, or a token's out of the fight):
 // its words, rounds left of `total`, put out for now (a light), its picture, who put it on.
-export type TrackedEffect = { id: string; label: string; duration: number; total?: number; paused?: boolean; icon?: string; source?: string; gmOnly?: boolean; inactive?: boolean; skip?: boolean; apply?: "roll" | "action" | "once"; units?: "minute" | "hour" | "day" };
+export type TrackedEffect = {
+  id: string;
+  label: string;
+  rawLabel?: string;
+  duration: number;
+  init?: number;
+  targets?: string[];
+  total?: number;
+  paused?: boolean;
+  icon?: string;
+  source?: string;
+  gmOnly?: boolean;
+  inactive?: boolean;
+  skip?: boolean;
+  apply?: "roll" | "action" | "once";
+  units?: "minute" | "hour" | "day";
+  tickAt?: "start" | "end";
+  anchor?: "source" | "target" | "fixed";
+  ends?: "damage" | "short" | "long";
+};
 
 // An area template on the map (a spell's sphere, cone, line or cube): world pixels for
 // its origin, feet for its size; angle: degrees clockwise from east.

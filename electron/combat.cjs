@@ -83,8 +83,12 @@ function cleanEffect(raw) {
     ...(raw.skip ? { skip: true } : {}),
     // FG's Apply: gone after the one roll it counts on, the action (an attack and its damage), or a single use.
     ...(["roll", "action", "once"].includes(raw.apply) ? { apply: raw.apply } : {}),
-    // FG's duration units: the rounds are kept, the unit shown (a minute is 10 rounds).
+    // Duration units: the rounds are kept, the unit shown (a minute is 10 rounds).
     ...(["minute", "hour", "day"].includes(raw.units) ? { units: raw.units } : {}),
+    // Timer phase: start of turn (default) vs end of turn.
+    ...(raw.tickAt === "end" ? { tickAt: "end" } : {}),
+    // Initiative anchor: source/caster init (default), bearer's own turn ("target"), or fixed numeric count ("fixed").
+    ...(["target", "fixed"].includes(raw.anchor) ? { anchor: raw.anchor } : {}),
   };
 }
 // An effect's duration in rounds from a number of its units (FG's: minutes, hours, days),
@@ -145,6 +149,8 @@ function cleanEntry(raw) {
     hidden: Boolean(raw.hidden),
     stabilized: Boolean(raw.stabilized),
     bleedRound: Math.round(num(raw.bleedRound, -1)),
+    ...(num(raw.aooUsed, 0) > 0 ? { aooUsed: Math.max(0, Math.round(num(raw.aooUsed, 0))) } : {}),
+    ...(num(raw.aooMax, 0) > 0 ? { aooMax: Math.max(1, Math.round(num(raw.aooMax, 1))) } : {}),
     effects: (Array.isArray(raw.effects) ? raw.effects : []).map(cleanEffect).filter(Boolean).slice(0, 50),
     // An NPC's powers used today (FG's per-day uses on the tracker's copy).
     used: raw.used && typeof raw.used === "object" ? Object.fromEntries(Object.entries(raw.used).slice(0, 60).map(([key, value]) => [String(key).slice(0, 60), Math.max(0, Math.round(num(value, 0)))])) : {},
@@ -190,7 +196,7 @@ function effectDice(entry, tag, against) {
 }
 
 // The number an effect's components add for a tag: "Bless; ATK: 1; AC: -2"
-// gives ATK 1, AC -2 (CoreRPG effect components, numeric ones only).
+// gives ATK 1, AC -2 (effect components, numeric ones only).
 
 function effectBonus(entry, tag, against) {
   let total = 0;
@@ -650,9 +656,32 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
 
   // Effect durations: an effect counts down when initiative passes its count
   // going from `from` to `to` (descending): from > effect.init >= to.
+  function effectTickInit(entry, effect) {
+    return effect.anchor === "target" ? entry.initresult : effect.init;
+  }
   function passInitiative(from, to) {
     for (const entry of state.entries) {
-      const due = entry.effects.filter((effect) => effect.duration > 0 && !effect.paused && rank(effect.init) < from && rank(effect.init) >= to);
+      const due = entry.effects.filter(
+        (effect) =>
+          effect.duration > 0 &&
+          !effect.paused &&
+          effect.tickAt !== "end" &&
+          rank(effectTickInit(entry, effect)) < from &&
+          rank(effectTickInit(entry, effect)) >= to,
+      );
+      if (!due.length) continue;
+      const kept = tickEffects(due, 1, tickOptions(entry));
+      entry.effects = entry.effects.filter((effect) => !due.includes(effect) || kept.includes(effect));
+    }
+  }
+  function tickEndOfTurnEffects(active) {
+    if (!active) return;
+    for (const entry of state.entries) {
+      const due = entry.effects.filter((effect) => {
+        if (effect.duration <= 0 || effect.paused || effect.tickAt !== "end") return false;
+        if (effect.anchor === "target") return entry.id === active.id;
+        return rank(effect.init) === rank(active.initresult);
+      });
       if (!due.length) continue;
       const kept = tickEffects(due, 1, tickOptions(entry));
       entry.effects = entry.effects.filter((effect) => !due.includes(effect) || kept.includes(effect));
@@ -695,8 +724,9 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
 
   async function startTurn(entry, opts) {
     const secret = entry.hidden;
-    // Its reaction comes back as its turn starts.
+    // Its reaction and opportunity attacks refresh as its turn starts.
     delete entry.reacted;
+    delete entry.aooUsed;
     plays().refresh?.(entry);
 
     // A turn passes: templates of instant spells come off the map.
@@ -749,14 +779,14 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
       }
     }
 
-    // Ongoing damage (CoreRPG/5E DMGO: "Burning; DMGO: 1d6 fire" or "Severed artery; DMGO: 1d12") at the start of the turn.
+    // Ongoing damage (DMGO: "Burning; DMGO: 1d6 fire" or "Severed artery; DMGO: 1d12") at the start of the turn.
     for (const effect of [...entry.effects]) {
       for (const part of livePartsOf(effect)) {
         const match = /^\s*DMGO\s*:\s*([0-9d+\- ]+?)(?:\s+([a-z][a-z ,]*))?\s*$/i.exec(part);
         if (!match) continue;
         const dmgType = String(match[2] ?? "").trim().toLowerCase();
         const rolled = table().roll(match[1].replace(/\s+/g, ""), `[DAMAGE] Ongoing damage (${effect.label.split(";")[0].trim()})${dmgType ? ` [TYPE: ${dmgType}]` : ""}`, "Combat", secret);
-        // C&C: at least 1 (CoreRPG's minimum damage); 5E: at least 0.
+        // C&C: at least 1 (minimum damage); 5E: at least 0.
         const rawOngoing = Math.max(plays().minimumOngoing ?? 1, rolled.total);
         const dealt = dmgType ? damageTaken(entry, rawOngoing, dmgType) : { amount: rawOngoing, note: "" };
         if (dealt.amount > 0) {
@@ -1468,10 +1498,32 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
             ...(bar !== undefined ? { bar } : {}),
             ...(entry.delayed ? { delayed: true } : {}),
             ...(entry.reacted && (seat.role === "dm" || entryOwner === seat.name) ? { reacted: true } : {}),
+            ...(seat.role === "dm" && entry.aooUsed ? { aooUsed: entry.aooUsed } : {}),
+            ...(seat.role === "dm" && entry.aooMax ? { aooMax: entry.aooMax } : {}),
             ...(concentrating && (seat.role === "dm" || entry.faction === "friend" || entryOwner === seat.name) ? { concentrating } : {}),
             ...(seat.role === "dm" && entry.spent?.length ? { spent: entry.spent } : {}),
             ...(numbers ? { hp, wounds, ...(seat.role === "dm" || entry.faction === "friend" ? { ac } : {}), ...(temp ? { temp } : {}) } : {}),
-            effects: entry.effects.filter((effect) => seat.role === "dm" || !effect.gmOnly).map(({ id, label, duration, targets, icon, source, total, paused, gmOnly, inactive, skip, apply, units }) => ({ id, label: aimedLabel(label, targets, seat), duration, ...(icon ? { icon } : {}), ...(source ? { source } : {}), ...(total ? { total } : {}), ...(paused ? { paused } : {}), ...(gmOnly ? { gmOnly } : {}), ...(inactive ? { inactive } : {}), ...(skip ? { skip } : {}), ...(apply ? { apply } : {}), ...(units ? { units } : {}) })),
+            effects: entry.effects
+              .filter((effect) => seat.role === "dm" || !effect.gmOnly)
+              .map(({ id, label, duration, init, targets, icon, source, total, paused, gmOnly, inactive, skip, apply, units, tickAt, anchor, ends }) => ({
+                id,
+                label: aimedLabel(label, targets, seat),
+                ...(seat.role === "dm" ? { rawLabel: label, init } : {}),
+                duration,
+                ...(seat.role === "dm" && targets?.length ? { targets } : {}),
+                ...(icon ? { icon } : {}),
+                ...(source ? { source } : {}),
+                ...(total ? { total } : {}),
+                ...(paused ? { paused } : {}),
+                ...(gmOnly ? { gmOnly } : {}),
+                ...(inactive ? { inactive } : {}),
+                ...(skip ? { skip } : {}),
+                ...(apply ? { apply } : {}),
+                ...(units ? { units } : {}),
+                ...(tickAt ? { tickAt } : {}),
+                ...(anchor ? { anchor } : {}),
+                ...(ends ? { ends } : {}),
+              })),
             targets: seat.role === "dm" || entryOwner === seat.name ? entry.targets.filter((id) => shownIds.has(id)) : [],
             // A ship: its weapons (and who mans them), Thrust, criticals.
             ...(rec?.type === "starship" && rules.shipView ? { ship: rules.shipView(rec, seat) } : {}),
@@ -1588,8 +1640,19 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
       const entry = find(id);
       const wasFaction = entry.faction;
       const wasHidden = entry.hidden;
-      for (const key of ["name", "faction", "init", "initresult", "hp", "wounds", "temp", "ac", "hidden", "tokenId", "concentration"]) {
+      for (const key of ["name", "faction", "init", "initresult", "hp", "wounds", "temp", "ac", "hidden", "tokenId", "concentration", "aooUsed", "aooMax"]) {
         if (patch[key] === undefined) continue;
+        if (key === "aooUsed") {
+          const val = Math.max(0, Math.round(num(patch.aooUsed, 0)));
+          if (val > 0) entry.aooUsed = val;
+          else delete entry.aooUsed;
+          continue;
+        }
+        if (key === "aooMax") {
+          const val = Math.max(1, Math.round(num(patch.aooMax, 1)));
+          entry.aooMax = val;
+          continue;
+        }
         if (key === "concentration") {
           const val = text(patch.concentration, "").trim().slice(0, 80);
           const linked = record(entry);
@@ -1721,8 +1784,11 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
       if (active && table().options?.().clearTargets === "turn") active.targets = [];
       // FG's skip once: an effect skipped counts from this turn on.
       for (const entry of state.entries) for (const effect of entry.effects ?? []) if (effect.skip) delete effect.skip;
-      // Repeated saves at the end of its turn (2024 Sleep, Hold Person).
-      if (active && state.round > 0) await endOfTurnSaves(active);
+      // Repeated saves and end-of-turn timers at the end of the active creature's turn.
+      if (active && state.round > 0) {
+        await endOfTurnSaves(active);
+        tickEndOfTurnEffects(active);
+      }
       // The active entry was removed mid-turn: carry on after its place.
       const resume = !active && state.resume && state.round > 0 ? state.resume : null;
       // Act now: the order goes on after the one it cut in after.
@@ -2054,7 +2120,9 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
       mustGM(seat);
       const entry = find(id);
       const active = state.entries.find((item) => item.id === state.active);
-      const asked = cleanEffect({ ...inRounds(input, rulesetActions()?.roundSeconds ?? 6), init: active ? active.initresult : entry.initresult });
+      const defaultInit = active ? active.initresult : entry.initresult;
+      const explicitInit = input?.init !== undefined && input?.init !== "" && Number.isFinite(Number(input.init)) ? Number(input.init) : defaultInit;
+      const asked = cleanEffect({ ...inRounds(input, rulesetActions()?.roundSeconds ?? 6), init: explicitInit });
       if (!asked) throw new Error("What effect?");
       const effect = withoutImmune(entry, asked);
       if (!effect) {
@@ -2065,6 +2133,28 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
       table().say(`Effect ['${effect.label}'] -> [to ${entry.name}]`, "Combat", effect.gmOnly || entry.hidden);
       changed();
       return effect;
+    },
+    updateEffect(id, effectId, patch, seat) {
+      mustGM(seat);
+      const entry = find(id);
+      const idx = entry.effects.findIndex((effect) => effect.id === effectId);
+      if (idx < 0) throw new Error("Effect not found.");
+      const current = entry.effects[idx];
+      const merged = { ...current, ...(patch && typeof patch === "object" ? patch : {}), id: current.id };
+      if (patch?.label !== undefined && !String(patch.label).trim()) merged.label = current.label;
+      if (patch?.targets !== undefined && (!Array.isArray(patch.targets) || !patch.targets.length)) delete merged.targets;
+      if (patch?.tickAt === "start") delete merged.tickAt;
+      if (patch?.anchor === "source") delete merged.anchor;
+      if (patch?.apply === "") delete merged.apply;
+      if (patch?.ends === "") delete merged.ends;
+      if (patch?.inactive === false) delete merged.inactive;
+      if (patch?.skip === false) delete merged.skip;
+      if (patch?.paused === false) delete merged.paused;
+      const updated = cleanEffect(merged);
+      if (!updated) throw new Error("Invalid effect update.");
+      entry.effects[idx] = updated;
+      changed();
+      return updated;
     },
     removeEffect(id, effectId, seat) {
       mustGM(seat);

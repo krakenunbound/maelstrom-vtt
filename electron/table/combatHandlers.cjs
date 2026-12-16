@@ -469,6 +469,8 @@ function createCombatHandlers(ctx) {
             return combat.end(seat, { removeNpcs: Boolean(msg.removeNpcs) });
           case "effect":
             return combat.addEffect(String(msg.id), msg.effect ?? {}, seat);
+          case "effect-update":
+            return combat.updateEffect(String(msg.id), String(msg.effectId), msg.patch ?? {}, seat);
           case "effect-remove":
             return combat.removeEffect(String(msg.id), String(msg.effectId), seat);
           case "damage":

@@ -9,7 +9,10 @@ import { Icon } from "../ui/icons";
 import { TOKEN_DRAG } from "../ui/linkDrag";
 import { FateLine } from "./FateLine";
 import { CreatureDetails } from "./CreatureDetails";
+import { CT_EFFECT_AIM_DRAG, EffectsDrawer } from "./EffectsDrawer";
 import { BuffBar } from "../effects/BuffBar";
+
+const CT_TARGET_DRAG = "application/x-maelstrom-ct-target";
 import { ACTION_DRAG, carriesCreatureDrop, dropOnCreature, SET_FACTION_DRAG, type ActionDrop } from "../effects/drops";
 import { TrackerButtons, wordsOf, textOfWords } from "../core/tracker/actions";
 import { ProgressBoxes } from "../core/parts/ProgressBoxes";
@@ -47,15 +50,15 @@ export function CombatRow({ entry, session, active }: { entry: CombatEntry; sess
   };
   const gm = session.role === "dm";
   const [amount, setAmount] = useState("");
-  const [effect, setEffect] = useState("");
-  const [rounds, setRounds] = useState("");
-  const [effectGmOnly, setEffectGmOnly] = useState(false);
-  const [effectOnTargets, setEffectOnTargets] = useState(false);
-  const [effectEnds, setEffectEnds] = useState("");
-  const [effectUnits, setEffectUnits] = useState("");
-  const [effectApply, setEffectApply] = useState("");
   const windows = useWindows();
   const [open, setOpen] = useState(false);
+  const [panels, setPanels] = useState({ targets: false, footprint: false, offense: false, defense: false, effects: false });
+  const togglePanel = (key: keyof typeof panels) => setPanels((cur) => ({ ...cur, [key]: !cur[key] }));
+  const showTargets = panels.targets;
+  const showFootprint = panels.footprint || open;
+  const showOffense = panels.offense || open;
+  const showDefense = panels.defense || open;
+  const showEffects = panels.effects || open;
   const [dragOver, setDragOver] = useState(false);
   const [saveStat, setSaveStat] = useState("wisdom");
   // The GM's save box: the stats the game saves with, the modifier's word, the button (its manifest's tracker.saves).
@@ -108,7 +111,16 @@ export function CombatRow({ entry, session, active }: { entry: CombatEntry; sess
         const types = [...event.dataTransfer.types];
         const ok =
           carriesCreatureDrop(types) ||
-          (gm && types.some((type) => type === "application/x-kraken-damage" || type === "application/x-kraken-turn" || type === "application/x-kraken-init" || type === SET_FACTION_DRAG));
+          (gm &&
+            types.some(
+              (type) =>
+                type === "application/x-kraken-damage" ||
+                type === "application/x-kraken-turn" ||
+                type === "application/x-kraken-init" ||
+                type === SET_FACTION_DRAG ||
+                type === CT_TARGET_DRAG ||
+                type === CT_EFFECT_AIM_DRAG,
+            ));
         if (ok) {
           event.preventDefault();
           if (!dragOver) setDragOver(true);
@@ -119,6 +131,33 @@ export function CombatRow({ entry, session, active }: { entry: CombatEntry; sess
       }}
       onDrop={(event) => {
         setDragOver(false);
+        // Dragging a creature's target crosshair onto this row toggles this row as a target.
+        const aimerId = gm ? event.dataTransfer.getData(CT_TARGET_DRAG) : "";
+        if (aimerId) {
+          event.preventDefault();
+          event.stopPropagation();
+          if (aimerId !== entry.id) session.ct("target", { sourceId: aimerId, targetId: entry.id });
+          return;
+        }
+        // Dragging an effect's target crosshair onto this row aims that effect specifically at this combatant.
+        const effAimRaw = gm ? event.dataTransfer.getData(CT_EFFECT_AIM_DRAG) : "";
+        if (effAimRaw) {
+          event.preventDefault();
+          event.stopPropagation();
+          try {
+            const payload = JSON.parse(effAimRaw) as { entryId: string; effectId: string };
+            const ownerEntry = session.combat.entries.find((e) => e.id === payload.entryId);
+            const eff = ownerEntry?.effects.find((ef) => ef.id === payload.effectId);
+            if (ownerEntry && eff) {
+              const cur = eff.targets ?? [];
+              const next = cur.includes(entry.id) ? cur : [...cur, entry.id];
+              session.ct("effect-update", { id: ownerEntry.id, effectId: eff.id, patch: { targets: next } });
+            }
+          } catch {
+            /* ignore malformed payload */
+          }
+          return;
+        }
         // A side's icon from the tracker's foot: this creature's side (as its side chip's click, all at once).
         const side = gm ? event.dataTransfer.getData(SET_FACTION_DRAG) : "";
         if (side === "friend" || side === "neutral" || side === "foe") {
@@ -390,19 +429,77 @@ export function CombatRow({ entry, session, active }: { entry: CombatEntry; sess
         {gm ? (
           <span className="ct-tools">
             <button type="button" aria-label={entry.hidden ? `Show ${entry.name} to players` : `Hide ${entry.name} from players`} title={entry.hidden ? "Show to players" : "Hide from players"} onClick={() => session.ct("update", { id: entry.id, patch: { hidden: !entry.hidden } })}>
-              <Icon name={entry.hidden ? "eye-off" : "eye"} size={16} />
+              <Icon name={entry.hidden ? "eye-off" : "eye"} size={15} />
             </button>
             <button
               type="button"
-              aria-label={`Target ${entry.name}`}
-              title="The creature whose turn it is targets this one"
-              disabled={!session.combat.active || session.combat.active === entry.id}
-              onClick={() => session.ct("target", { sourceId: session.combat.active, targetId: entry.id })}
+              className={panels.targets ? "ct-sec-btn on" : "ct-sec-btn"}
+              data-ct-toggle="targets"
+              aria-pressed={panels.targets}
+              aria-label={`Targeting for ${entry.name}`}
+              title={`Targeting (${entry.targets.length}) — click to view/edit targets; drag onto another row to target`}
+              draggable
+              onDragStart={(e) => {
+                e.stopPropagation();
+                e.dataTransfer.setData(CT_TARGET_DRAG, entry.id);
+                e.dataTransfer.effectAllowed = "link";
+              }}
+              onClick={() => togglePanel("targets")}
             >
-              <Icon name="target" size={16} />
+              <Icon name="target" size={15} />
+              {entry.targets.length > 0 ? <em className="ct-sec-count">{entry.targets.length}</em> : null}
             </button>
-            <button type="button" aria-label={`More actions for ${entry.name}`} title="More" aria-expanded={open} onClick={() => setOpen(!open)}>
-              <Icon name="settings" size={16} />
+            {record?.type === "npc" ? (
+              <>
+                <button
+                  type="button"
+                  className={showFootprint ? "ct-sec-btn on" : "ct-sec-btn"}
+                  data-ct-toggle="footprint"
+                  aria-pressed={showFootprint}
+                  aria-label={`Footprint and reach for ${entry.name}`}
+                  title="Footprint & Reach (space and reach on the map)"
+                  onClick={() => togglePanel("footprint")}
+                >
+                  <Icon name="fit" size={15} />
+                </button>
+                <button
+                  type="button"
+                  className={showOffense ? "ct-sec-btn on" : "ct-sec-btn"}
+                  data-ct-toggle="offense"
+                  aria-pressed={showOffense}
+                  aria-label={`Offense and attacks for ${entry.name}`}
+                  title="Offense, clickable attacks, AoO, and special abilities"
+                  onClick={() => togglePanel("offense")}
+                >
+                  <Icon name="combat" size={15} />
+                </button>
+                <button
+                  type="button"
+                  className={showDefense ? "ct-sec-btn on" : "ct-sec-btn"}
+                  data-ct-toggle="defense"
+                  aria-pressed={showDefense}
+                  aria-label={`Defense and saves for ${entry.name}`}
+                  title="Defense, AC breakdown, clickable saves, and special qualities"
+                  onClick={() => togglePanel("defense")}
+                >
+                  <Icon name="shield" size={15} />
+                </button>
+              </>
+            ) : null}
+            <button
+              type="button"
+              className={showEffects ? "ct-sec-btn on" : "ct-sec-btn"}
+              data-ct-toggle="effects"
+              aria-pressed={showEffects}
+              aria-label={`Effects and timers for ${entry.name}`}
+              title={`Effects & Timers (${entry.effects.length}) — click to manage durations, tick timing, and targets`}
+              onClick={() => togglePanel("effects")}
+            >
+              <Icon name="flask" size={15} />
+              {entry.effects.length > 0 ? <em className="ct-sec-count">{entry.effects.length}</em> : null}
+            </button>
+            <button type="button" className={open ? "ct-sec-btn on" : "ct-sec-btn"} aria-label={`More actions for ${entry.name}`} title="Full inspector & vitals (HP, AC, damage/heal, saves, remove)" aria-expanded={open} onClick={() => setOpen(!open)}>
+              <Icon name="settings" size={15} />
             </button>
           </span>
         ) : entry.mine ? (
@@ -551,125 +648,196 @@ export function CombatRow({ entry, session, active }: { entry: CombatEntry; sess
           ))}
         </div>
       ) : null}
-      {gm && open ? (
+      {gm && (showTargets || showFootprint || showOffense || showDefense || showEffects || open) ? (
         <div className="ct-more">
-          {record?.type === "npc" ? <CreatureDetails session={session} recordId={record.id} name={entry.name} spent={entry.spent ?? []} onSpend={(action, on) => session.ct("spend", { id: entry.id, action, on })} entryId={entry.id} attacks={(entry.attacks ?? []) as { key: string; name: string }[]} targets={entry.targets ?? []} /> : null}
-          {record?.type === "character" ? (
-            // FG's row link: the character's sheet.
-            <button type="button" data-action="open-sheet" onClick={() => windows.open("sheet", record.name, record.id)}>
-              <Icon name="scroll" size={14} /> Sheet
-            </button>
+          {showTargets ? (
+            <div className="ct-drawer ct-targets-drawer" data-ct-section="targets" aria-label="Targeting">
+              <div className="ct-drawer-head">
+                <span className="ct-creature-title">
+                  <Icon name="target" size={13} /> Targets ({entry.targets.length})
+                </span>
+                <div className="ct-drawer-actions">
+                  <select
+                    aria-label={`Add target for ${entry.name}`}
+                    value=""
+                    onChange={(e) => {
+                      if (e.target.value) session.ct("target", { sourceId: entry.id, targetId: e.target.value, on: true });
+                    }}
+                  >
+                    <option value="">+ Target combatant…</option>
+                    {session.combat.entries
+                      .filter((other) => other.id !== entry.id && !entry.targets.includes(other.id))
+                      .map((other) => (
+                        <option key={other.id} value={other.id}>
+                          {other.name}
+                        </option>
+                      ))}
+                  </select>
+                  <button
+                    type="button"
+                    className="ghost"
+                    disabled={!session.combat.active || session.combat.active === entry.id}
+                    title="Have the active creature target this combatant"
+                    onClick={() => session.ct("target", { sourceId: session.combat.active, targetId: entry.id })}
+                  >
+                    Active → Here
+                  </button>
+                  {entry.targets.length > 0 ? (
+                    <button type="button" className="ghost" title="Clear all targets" onClick={() => session.ct("clear-targets", { id: entry.id })}>
+                      Clear all
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+              {entry.targets.length > 0 ? (
+                <div className="ct-target-list">
+                  {entry.targets.map((tid) => {
+                    const target = session.combat.entries.find((e) => e.id === tid);
+                    return (
+                      <span key={tid} className="ct-target">
+                        {target?.name ?? tid}
+                        <button type="button" aria-label={`Untarget ${target?.name ?? tid}`} onClick={() => session.ct("target", { sourceId: entry.id, targetId: tid, on: false })}>
+                          ×
+                        </button>
+                      </span>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="hint ct-empty-hint">No targets selected — pick one above or drag the crosshair icon onto another combatant.</p>
+              )}
+            </div>
           ) : null}
-          <form
-            className="ct-adjust"
-            onSubmit={(event) => {
-              event.preventDefault();
-              apply("damage");
-            }}
-          >
-            <input aria-label="Amount" type="number" min={0} value={amount} placeholder="0" onChange={(event) => setAmount(event.target.value)} />
-            <button type="submit" className="danger">
-              Damage
-            </button>
-            <button type="button" onClick={() => apply("heal")}>
-              Heal
-            </button>
-          </form>
-          <form
-            className="ct-adjust"
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (!effect.trim()) return;
-              session.ct("effect", { id: entry.id, effect: { label: effect.trim(), duration: Number(rounds) || 0, ...(effectGmOnly ? { gmOnly: true } : {}), ...(effectOnTargets && entry.targets.length ? { targets: entry.targets } : {}), ...(effectEnds ? { ends: effectEnds } : {}), ...(effectUnits ? { units: effectUnits } : {}), ...(effectApply ? { apply: effectApply } : {}) } });
-              setEffect("");
-              setRounds("");
-            }}
-          >
-            <input aria-label="Effect" value={effect} placeholder="Effect, e.g. Bless; ATK: 1" onChange={(event) => setEffect(event.target.value)} />
-            <input aria-label="Lasts" type="number" min={0} value={rounds} placeholder="rnds" onChange={(event) => setRounds(event.target.value)} style={{ width: "4.2rem" }} />
-            {/* FG's duration units and Apply. */}
-            <select aria-label="Units" value={effectUnits} onChange={(event) => setEffectUnits(event.target.value)} data-field="ct-effect-units">
-              <option value="">rounds</option>
-              <option value="minute">minutes</option>
-              <option value="hour">hours</option>
-              <option value="day">days</option>
-            </select>
-            <select aria-label="Apply" value={effectApply} onChange={(event) => setEffectApply(event.target.value)} data-field="ct-effect-apply" title="When it goes: when its time is up, or after the one roll it counts on, the action, a single use">
-              <option value="">Until it ends</option>
-              <option value="roll">One roll</option>
-              <option value="action">One action</option>
-              <option value="once">Single use</option>
-            </select>
-            {/* FG's effect: who sees it, the creatures it counts against (this one's targets), when it ends. */}
-            <select aria-label="Effect ends" value={effectEnds} onChange={(event) => setEffectEnds(event.target.value)}>
-              <option value="">Ends by rounds</option>
-              <option value="damage">When hurt</option>
-              <option value="short">On a short or long rest</option>
-              <option value="long">On a long rest</option>
-            </select>
-            <label title="Only you see it">
-              <input type="checkbox" checked={effectGmOnly} onChange={(event) => setEffectGmOnly(event.target.checked)} aria-label="GM only" /> GM only
-            </label>
-            <label title="It counts only on rolls against this creature's targets (Hunter's Mark on the ranger)">
-              <input type="checkbox" checked={effectOnTargets} disabled={!entry.targets.length} onChange={(event) => setEffectOnTargets(event.target.checked)} aria-label="On its targets" /> On its targets
-            </label>
-            <button type="submit">
-              <Icon name="flask" size={14} /> Add effect
-            </button>
-          </form>
-          <div className="ct-adjust">
-            <select aria-label="Save" value={saveChoice} onChange={(event) => setSaveStat(event.target.value)}>
-              {saveChoices.map((stat) => (
-                <option key={stat} value={stat}>
-                  {SAVE_LABELS[stat] ?? `${stat[0].toUpperCase() + stat.slice(1)} save`}
-                </option>
-              ))}
-            </select>
-            <label>
-              {saves.modLabel}
-              <input type="number" value={saveCl} onChange={(event) => setSaveCl(event.target.value)} style={{ width: "3.6rem" }} aria-label={saves.modAria} />
-            </label>
-            <button type="button" onClick={() => session.ct("save", { id: entry.id, attribute: saveChoice, cl: Number(saveCl) || 0 })}>
-              {saves.button}
-            </button>
-          </div>
-          <div className="ct-adjust">
-            <label>
-              Bonus
-              <NumberBox value={entry.init ?? 0} onSet={(init) => session.ct("update", { id: entry.id, patch: { init } })} width="3.6rem" />
-            </label>
-            {/* FG's Wnd and Tmp typed on the row: set as typed, no damage rules. */}
-            <label>
-              Wounds
-              <NumberBox value={entry.wounds ?? 0} onSet={(wounds) => session.ct("set-health", { id: entry.id, wounds })} width="3.6rem" />
-            </label>
-            <label>
-              Temp
-              <NumberBox value={entry.temp ?? 0} onSet={(temp) => session.ct("set-health", { id: entry.id, temp })} width="3.6rem" />
-            </label>
-            {entry.recordId && session.records[entry.recordId]?.type === "character" ? null : (
+
+          {record?.type === "npc" && (showFootprint || showOffense || showDefense) ? (
+            showFootprint && showOffense && showDefense ? (
+              <CreatureDetails
+                session={session}
+                recordId={record.id}
+                name={entry.name}
+                spent={entry.spent ?? []}
+                onSpend={(action, on) => session.ct("spend", { id: entry.id, action, on })}
+                entryId={entry.id}
+                attacks={(entry.attacks ?? []) as { key: string; name: string; bonus?: number; damage?: string }[]}
+                targets={entry.targets ?? []}
+                section="all"
+                reacted={Boolean(entry.reacted)}
+                aooUsed={entry.aooUsed ?? 0}
+                aooMax={entry.aooMax ?? 1}
+              />
+            ) : (
               <>
-                <label>
-                  HP
-                  <NumberBox value={entry.hp ?? 0} onSet={(hp) => session.ct("update", { id: entry.id, patch: { hp } })} width="4rem" />
-                </label>
-                <label>
-                  AC
-                  <NumberBox value={entry.ac ?? 10} onSet={(ac) => session.ct("update", { id: entry.id, patch: { ac } })} width="3.6rem" />
-                </label>
+                {showFootprint ? (
+                  <CreatureDetails session={session} recordId={record.id} name={entry.name} entryId={entry.id} section="footprint" />
+                ) : null}
+                {showOffense ? (
+                  <CreatureDetails
+                    session={session}
+                    recordId={record.id}
+                    name={entry.name}
+                    spent={entry.spent ?? []}
+                    onSpend={(action, on) => session.ct("spend", { id: entry.id, action, on })}
+                    entryId={entry.id}
+                    attacks={(entry.attacks ?? []) as { key: string; name: string; bonus?: number; damage?: string }[]}
+                    targets={entry.targets ?? []}
+                    section="offense"
+                    reacted={Boolean(entry.reacted)}
+                    aooUsed={entry.aooUsed ?? 0}
+                    aooMax={entry.aooMax ?? 1}
+                  />
+                ) : null}
+                {showDefense ? (
+                  <CreatureDetails
+                    session={session}
+                    recordId={record.id}
+                    name={entry.name}
+                    entryId={entry.id}
+                    targets={entry.targets ?? []}
+                    section="defense"
+                  />
+                ) : null}
               </>
-            )}
-            <select aria-label="Faction" value={entry.faction} onChange={(event) => session.ct("update", { id: entry.id, patch: { faction: event.target.value } })}>
-              <option value="friend">Friend</option>
-              <option value="neutral">Neutral</option>
-              <option value="foe">Foe</option>
-              <option value="none">No side</option>
-            </select>
-            <button type="button" onClick={(event) => session.ct("init", { which: entry.id, ...(event.shiftKey ? { force: true } : {}) })}>
-              Roll init
-            </button>
-            <ConfirmButton className="danger" action="remove-entry" label={<><Icon name="trash" size={14} /> Remove</>} ask={`Remove ${entry.name}`} onConfirm={() => session.ct("remove", { id: entry.id })} />
-          </div>
+            )
+          ) : null}
+
+          {showEffects ? <EffectsDrawer session={session} entry={entry} /> : null}
+
+          {open ? (
+            <>
+              {record?.type === "character" ? (
+                <button type="button" data-action="open-sheet" onClick={() => windows.open("sheet", record.name, record.id)}>
+                  <Icon name="scroll" size={14} /> Sheet
+                </button>
+              ) : null}
+              <form
+                className="ct-adjust"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  apply("damage");
+                }}
+              >
+                <input aria-label="Amount" type="number" min={0} value={amount} placeholder="0" onChange={(event) => setAmount(event.target.value)} />
+                <button type="submit" className="danger">
+                  Damage
+                </button>
+                <button type="button" onClick={() => apply("heal")}>
+                  Heal
+                </button>
+              </form>
+              <div className="ct-adjust">
+                <select aria-label="Save" value={saveChoice} onChange={(event) => setSaveStat(event.target.value)}>
+                  {saveChoices.map((stat) => (
+                    <option key={stat} value={stat}>
+                      {SAVE_LABELS[stat] ?? `${stat[0].toUpperCase() + stat.slice(1)} save`}
+                    </option>
+                  ))}
+                </select>
+                <label>
+                  {saves.modLabel}
+                  <input type="number" value={saveCl} onChange={(event) => setSaveCl(event.target.value)} style={{ width: "3.6rem" }} aria-label={saves.modAria} />
+                </label>
+                <button type="button" onClick={() => session.ct("save", { id: entry.id, attribute: saveChoice, cl: Number(saveCl) || 0 })}>
+                  {saves.button}
+                </button>
+              </div>
+              <div className="ct-adjust">
+                <label>
+                  Bonus
+                  <NumberBox value={entry.init ?? 0} onSet={(init) => session.ct("update", { id: entry.id, patch: { init } })} width="3.6rem" />
+                </label>
+                <label>
+                  Wounds
+                  <NumberBox value={entry.wounds ?? 0} onSet={(wounds) => session.ct("set-health", { id: entry.id, wounds })} width="3.6rem" />
+                </label>
+                <label>
+                  Temp
+                  <NumberBox value={entry.temp ?? 0} onSet={(temp) => session.ct("set-health", { id: entry.id, temp })} width="3.6rem" />
+                </label>
+                {entry.recordId && session.records[entry.recordId]?.type === "character" ? null : (
+                  <>
+                    <label>
+                      HP
+                      <NumberBox value={entry.hp ?? 0} onSet={(hp) => session.ct("update", { id: entry.id, patch: { hp } })} width="4rem" />
+                    </label>
+                    <label>
+                      AC
+                      <NumberBox value={entry.ac ?? 10} onSet={(ac) => session.ct("update", { id: entry.id, patch: { ac } })} width="3.6rem" />
+                    </label>
+                  </>
+                )}
+                <select aria-label="Faction" value={entry.faction} onChange={(event) => session.ct("update", { id: entry.id, patch: { faction: event.target.value } })}>
+                  <option value="friend">Friend</option>
+                  <option value="neutral">Neutral</option>
+                  <option value="foe">Foe</option>
+                  <option value="none">Unknown</option>
+                </select>
+                <button type="button" onClick={(event) => session.ct("init", { which: entry.id, ...(event.shiftKey ? { force: true } : {}) })}>
+                  Roll init
+                </button>
+                <ConfirmButton className="danger" action="remove-entry" label={<><Icon name="trash" size={14} /> Remove</>} ask={`Remove ${entry.name}`} onConfirm={() => session.ct("remove", { id: entry.id })} />
+              </div>
+            </>
+          ) : null}
         </div>
       ) : null}
     </li>
