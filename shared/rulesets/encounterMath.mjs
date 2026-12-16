@@ -43,9 +43,8 @@ export function formatCr(value) {
 }
 
 /**
- * Estimate average numeric count for an encounter row ("3" -> 3, "1d4+2" -> 4.5, "2d4" -> 5, "$PC" -> partySize).
+ * Effective numeric count for an encounter row (unrolled dice or $PC expressions count as 1 until rolled).
  * @param {unknown} raw
- * @param {number} [partySize=4]
  * @returns {number}
  */
 export function effectiveCount(raw) {
@@ -59,10 +58,9 @@ export function effectiveCount(raw) {
  * - Fractional CRs (< 1) combine linearly up to CR 1 (e.g., 3x CR 1/3 = EL 1, 2x CR 1/2 = EL 1).
  * - CR >= 1 doubles power every +2 CR (2x CR N = EL N+2, 4x CR N = EL N+4).
  * @param {{ cr?: unknown; count?: unknown }[]} creatures
- * @param {number} [partySize=4]
  * @returns {number | null}
  */
-export function combinedEncounterCr(creatures, partySize = 4) {
+export function combinedEncounterCr(creatures) {
   let power = 0;
   let hasAny = false;
   for (const entry of creatures) {
@@ -177,9 +175,8 @@ export function calculateEncounterStats({ ruleset = "", creatures = [], partyLev
   const isPf1 = /pfrpg|pathfinder\s*1|pf1/i.test(rs) && !/2/.test(rs);
   const is5e = /5e|descending\s*darkness/i.test(rs);
   const validLevels = partyLevels.map((n) => Number(n)).filter((n) => Number.isFinite(n) && n > 0);
-  const partySize = validLevels.length || 4;
   const avgPartyLevel = validLevels.length ? validLevels.reduce((a, b) => a + b, 0) / validLevels.length : null;
-  const crValue = combinedEncounterCr(creatures, partySize);
+  const crValue = combinedEncounterCr(creatures);
   const cr = formatCr(crValue);
 
   let xp = 0;
