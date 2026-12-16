@@ -87,10 +87,21 @@ function serialize(node: Node): string {
     if (element.classList.contains("read-aloud-button")) return;
     if (element.tagName === "BR") return void (out += "<br />");
     if (element.tagName === "TBODY" || element.tagName === "THEAD") return void (out += serialize(element));
-    // Pasted spans and fonts keep their bold, italic and underline only through their tags.
+    // Pasted or Chromium styleWithCSS spans keep bold, italic, and underline as native tags.
     const tag = TO_FG[element.tagName];
-    const inner = serialize(element);
-    out += tag ? `<${tag}>${inner}</${tag}>` : inner;
+    let inner = serialize(element);
+    if (!tag) {
+      const style = element.style;
+      if (style) {
+        const fw = style.fontWeight;
+        if (fw === "bold" || fw === "bolder" || Number(fw) >= 600) inner = `<b>${inner}</b>`;
+        if (style.fontStyle === "italic" || style.fontStyle === "oblique") inner = `<i>${inner}</i>`;
+        if ((style.textDecoration || style.textDecorationLine || "").includes("underline")) inner = `<u>${inner}</u>`;
+      }
+      out += inner;
+      return;
+    }
+    out += `<${tag}>${inner}</${tag}>`;
   });
   return out;
 }
@@ -128,16 +139,84 @@ function caretAt(doc: Document, x: number, y: number): Range | null {
   return doc.caretRangeFromPoint?.(x, y) ?? null;
 }
 
-type Tool = { id: string; label: string; title: string; run: (doc: Document) => void };
+type Tool = { id: string; label: string; title: string; run: (doc: Document, root: HTMLElement | null) => void; active?: (doc: Document, root: HTMLElement | null) => boolean };
+
+function ancestorBlock(doc: Document, root: HTMLElement | null, selector: string): HTMLElement | null {
+  const sel = doc.getSelection();
+  if (!sel || sel.rangeCount === 0 || !root) return null;
+  const node = sel.anchorNode;
+  if (!node || !root.contains(node)) return null;
+  const el = node.nodeType === 1 ? (node as HTMLElement) : node.parentElement;
+  const match = el?.closest(selector) as HTMLElement | null;
+  return match && root.contains(match) ? match : null;
+}
+
 const TOOLS: Tool[] = [
-  { id: "bold", label: "B", title: "Bold", run: (doc) => doc.execCommand("bold") },
-  { id: "italic", label: "I", title: "Italic", run: (doc) => doc.execCommand("italic") },
-  { id: "underline", label: "U", title: "Underline", run: (doc) => doc.execCommand("underline") },
-  { id: "heading", label: "H", title: "Heading", run: (doc) => doc.execCommand("formatBlock", false, doc.queryCommandValue("formatBlock").toLowerCase() === "h4" ? "p" : "h4") },
-  { id: "list", label: "•", title: "Bulleted list", run: (doc) => doc.execCommand("insertUnorderedList") },
-  { id: "frame", label: "❝", title: "Boxed text, read aloud", run: (doc) => doc.execCommand("formatBlock", false, doc.queryCommandValue("formatBlock").toLowerCase() === "blockquote" ? "p" : "blockquote") },
-  { id: "table", label: "▦", title: "A table (two columns, two rows)", run: (doc) => doc.execCommand("insertHTML", false, "<table><tbody><tr><td>&nbsp;</td><td>&nbsp;</td></tr><tr><td>&nbsp;</td><td>&nbsp;</td></tr></tbody></table><p><br></p>") },
-  { id: "plain", label: "¶", title: "Plain paragraph", run: (doc) => (doc.execCommand("removeFormat"), doc.execCommand("formatBlock", false, "p")) },
+  {
+    id: "bold",
+    label: "B",
+    title: "Bold (Ctrl+B)",
+    run: (doc) => {
+      try { doc.execCommand("styleWithCSS", false, "false"); } catch { /* ignore */ }
+      doc.execCommand("bold");
+    },
+    active: (doc) => {
+      try { return doc.queryCommandState("bold"); } catch { return false; }
+    },
+  },
+  {
+    id: "italic",
+    label: "I",
+    title: "Italic (Ctrl+I)",
+    run: (doc) => {
+      try { doc.execCommand("styleWithCSS", false, "false"); } catch { /* ignore */ }
+      doc.execCommand("italic");
+    },
+    active: (doc) => {
+      try { return doc.queryCommandState("italic"); } catch { return false; }
+    },
+  },
+  {
+    id: "underline",
+    label: "U",
+    title: "Underline (Ctrl+U)",
+    run: (doc) => {
+      try { doc.execCommand("styleWithCSS", false, "false"); } catch { /* ignore */ }
+      doc.execCommand("underline");
+    },
+    active: (doc) => {
+      try { return doc.queryCommandState("underline"); } catch { return false; }
+    },
+  },
+  {
+    id: "heading",
+    label: "H",
+    title: "Heading",
+    run: (doc, root) => {
+      const inHeading = Boolean(ancestorBlock(doc, root, "h1,h2,h3,h4,h5,h6")) || /^<?h[1-6]>?$/i.test(doc.queryCommandValue("formatBlock"));
+      doc.execCommand("formatBlock", false, inHeading ? "<p>" : "<h4>");
+    },
+    active: (doc, root) => Boolean(ancestorBlock(doc, root, "h1,h2,h3,h4,h5,h6")),
+  },
+  {
+    id: "list",
+    label: "•",
+    title: "Bulleted list",
+    run: (doc) => doc.execCommand("insertUnorderedList"),
+    active: (doc, root) => Boolean(ancestorBlock(doc, root, "ul,ol")),
+  },
+  {
+    id: "frame",
+    label: "❝",
+    title: "Boxed text, read aloud",
+    run: (doc, root) => {
+      const inQuote = Boolean(ancestorBlock(doc, root, "blockquote")) || /^<?blockquote>?$/i.test(doc.queryCommandValue("formatBlock"));
+      doc.execCommand("formatBlock", false, inQuote ? "<p>" : "<blockquote>");
+    },
+    active: (doc, root) => Boolean(ancestorBlock(doc, root, "blockquote")),
+  },
+  { id: "table", label: "▦", title: "Insert table (2×2)", run: (doc) => doc.execCommand("insertHTML", false, "<table><tbody><tr><td>&nbsp;</td><td>&nbsp;</td></tr><tr><td>&nbsp;</td><td>&nbsp;</td></tr></tbody></table><p><br></p>") },
+  { id: "plain", label: "¶", title: "Clear formatting / Plain paragraph", run: (doc) => (doc.execCommand("removeFormat"), doc.execCommand("formatBlock", false, "<p>")) },
 ];
 
 export function RichText({
@@ -150,23 +229,46 @@ export function RichText({
   onOpen,
   placeholder,
   timestamp,
+  extraTools,
 }: {
   value: string;
   onSave: (text: string) => void;
   editable: boolean;
   label: string;
   className?: string;
-  // What it shows when it is not being edited: FG's formatted text drawn (FormattedText).
+  // What it shows when it is not being edited: formatted text drawn (FormattedText).
   read: ReactNode;
   onOpen: (link: QuickSlot) => void;
   placeholder?: string;
   // Current game calendar date & time string: when set, adds a clock button to stamp it into the note.
   timestamp?: string;
+  // Optional extra controls placed cleanly on the right side of the formatting toolbar (e.g. block frame style).
+  extraTools?: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const shown = useRef<string | null>(null);
+  const savedRange = useRef<Range | null>(null);
   const [focused, setFocused] = useState(false);
   const [dropping, setDropping] = useState(false);
+  const [activeSet, setActiveSet] = useState<string[]>([]);
+  const rememberSelection = () => {
+    const root = ref.current;
+    if (!root) return;
+    const doc = root.ownerDocument;
+    const sel = doc.getSelection();
+    if (sel && sel.rangeCount > 0 && root.contains(sel.anchorNode)) {
+      savedRange.current = sel.getRangeAt(0).cloneRange();
+      const next = TOOLS.filter((t) => t.active?.(doc, root)).map((t) => t.id);
+      setActiveSet((prev) => (prev.length === next.length && prev.every((v, i) => v === next[i]) ? prev : next));
+    }
+  };
+  useEffect(() => {
+    if (!editable) return;
+    const doc = ref.current?.ownerDocument ?? document;
+    const onSel = () => rememberSelection();
+    doc.addEventListener("selectionchange", onSel);
+    return () => doc.removeEventListener("selectionchange", onSel);
+  }, [editable]);
   // Someone else's change shows, unless this screen is typing.
   useEffect(() => {
     const root = ref.current;
@@ -234,27 +336,54 @@ export function RichText({
     doc.execCommand("insertParagraph");
     save();
   };
+  const runTool = (tool: Tool) => {
+    const root = ref.current;
+    if (!root) return;
+    const doc = root.ownerDocument;
+    root.focus();
+    const sel = doc.getSelection();
+    if ((!sel || sel.rangeCount === 0 || !root.contains(sel.anchorNode)) && savedRange.current && root.contains(savedRange.current.startContainer)) {
+      sel?.removeAllRanges();
+      sel?.addRange(savedRange.current);
+    }
+    tool.run(doc, root);
+    rememberSelection();
+    save();
+  };
   if (!editable) return <div className={`rich-text read ${className}`} aria-label={label}>{read}</div>;
   return (
     <div className={`rich-text ${className}${dropping ? " dropping" : ""}`}>
       <div className="rt-tools" role="toolbar" aria-label={`${label}: formatting`}>
-        {TOOLS.map((tool) => (
-          <button key={tool.id} type="button" data-rt={tool.id} title={tool.title} aria-label={tool.title} onMouseDown={(event) => event.preventDefault()} onClick={() => (tool.run(ref.current?.ownerDocument ?? document), save())}>
-            {tool.label}
-          </button>
-        ))}
-        {timestamp ? (
-          <button
-            type="button"
-            data-rt="timestamp"
-            title={`Insert game date & time (${timestamp})`}
-            aria-label="Insert game date and time"
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={insertTimestamp}
-          >
-            <Icon name="clock" size={14} />
-          </button>
-        ) : null}
+        <span className="rt-tools-group">
+          {TOOLS.map((tool) => (
+            <button
+              key={tool.id}
+              type="button"
+              className={activeSet.includes(tool.id) ? "on" : undefined}
+              data-rt={tool.id}
+              aria-pressed={tool.active ? activeSet.includes(tool.id) : undefined}
+              title={tool.title}
+              aria-label={tool.title}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => runTool(tool)}
+            >
+              {tool.label}
+            </button>
+          ))}
+          {timestamp ? (
+            <button
+              type="button"
+              data-rt="timestamp"
+              title={`Insert game date & time (${timestamp})`}
+              aria-label="Insert game date and time"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={insertTimestamp}
+            >
+              <Icon name="clock" size={14} />
+            </button>
+          ) : null}
+        </span>
+        {extraTools ? <span className="rt-tools-extra">{extraTools}</span> : null}
       </div>
       <div
         ref={ref}
@@ -266,10 +395,18 @@ export function RichText({
         aria-label={label}
         data-placeholder={placeholder}
         onFocus={(event) => {
-          event.currentTarget.ownerDocument.execCommand("defaultParagraphSeparator", false, "p");
+          const doc = event.currentTarget.ownerDocument;
+          doc.execCommand("defaultParagraphSeparator", false, "p");
+          try { doc.execCommand("styleWithCSS", false, "false"); } catch { /* ignore */ }
           setFocused(true);
+          rememberSelection();
         }}
-        onInput={() => scheduleSave()}
+        onKeyUp={rememberSelection}
+        onMouseUp={rememberSelection}
+        onInput={() => {
+          rememberSelection();
+          scheduleSave();
+        }}
         onBlur={() => {
           if (saveTimer.current !== null) {
             window.clearTimeout(saveTimer.current);

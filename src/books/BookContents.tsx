@@ -97,12 +97,12 @@ export function BookContentsEditor({ chapters, here, edited, campaignBook = fals
     });
   const addPage = (c: number, s: number) => {
     const id = newId();
-    void change((next) => next[c].sections[s].pages.push({ id, name: "New page", keywords: "" })).then(() => onOpen(id));
+    void change((next) => next[c].sections[s].pages.push({ id, name: "New Page", keywords: "" })).then(() => onOpen(id));
   };
-  const addSection = (c: number) => void change((next) => next[c].sections.push({ name: "New subchapter", pages: [] }));
+  const addSection = (c: number) => void change((next) => next[c].sections.push({ name: "New Subchapter", pages: [] }));
   const addChapter = () => {
     const id = newId();
-    void change((next) => next.push({ name: "New chapter", sections: [{ name: "", pages: [{ id, name: "New page", keywords: "" }] }] })).then(() => onOpen(id));
+    void change((next) => next.push({ name: "New Chapter", sections: [{ name: "", pages: [{ id, name: "New Page", keywords: "" }] }] })).then(() => onOpen(id));
   };
   // A page dragged onto a page goes before it; onto a section's name, to that section's end.
   const dropPage = (event: React.DragEvent, c: number, s: number, before: number | null) => {
@@ -134,7 +134,7 @@ export function BookContentsEditor({ chapters, here, edited, campaignBook = fals
       {chapters.map((chapter, c) => (
         <div key={`c${c}`} className="book-chapter" data-toc-chapter={c}>
           <h3 className="book-toc-row">
-            <NameField value={chapter.name} label="Chapter name" data={{ "toc-chapter-name": String(c) }} onSave={(name) => void change((next) => void (next[c].name = name))} />
+            <NameField value={chapter.name} label="Chapter Name" data={{ "toc-chapter-name": String(c) }} onSave={(name) => void change((next) => void (next[c].name = name))} />
             <Tools
               what="chapter"
               up={c > 0}
@@ -150,7 +150,7 @@ export function BookContentsEditor({ chapters, here, edited, campaignBook = fals
             return (
               <div key={`s${s}`} className="book-section" data-toc-section={`${c}.${s}`}>
                 <h4 className={dropAt === `s${c}.${s}` ? "book-toc-row drop" : "book-toc-row"} onDragOver={over(`s${c}.${s}`)} onDragLeave={() => setDropAt("")} onDrop={(event) => dropPage(event, c, s, null)}>
-                  <NameField value={section.name} label="Section name" data={{ "toc-section-name": `${c}.${s}` }} onSave={(name) => void change((next) => void (next[c].sections[s].name = name))} />
+                  <NameField value={section.name} label="Subchapter Name" data={{ "toc-section-name": `${c}.${s}` }} onSave={(name) => void change((next) => void (next[c].sections[s].name = name))} />
                   <Tools
                     what="section"
                     up={!first}
@@ -179,7 +179,7 @@ export function BookContentsEditor({ chapters, here, edited, campaignBook = fals
                       <button type="button" className="book-tool" data-action="toc-open" title="Open this page" aria-label={`Open ${page.name}`} onClick={() => onOpen(page.id)}>
                         <Icon name="open" size={12} />
                       </button>
-                      <NameField value={page.name} label="Page name" data={{ "toc-page-name": page.id }} onSave={(name) => void change((next) => void (next[c].sections[s].pages[p].name = name))} />
+                      <NameField value={page.name} label="Page Title" data={{ "toc-page-name": page.id }} onSave={(name) => void change((next) => void (next[c].sections[s].pages[p].name = name))} />
                       <Tools
                         what="page"
                         up={at > 0}

@@ -160,14 +160,14 @@ export const PAGE_TEMPLATES: { id: string; label: string; make: () => BookBlock[
 ];
 
 // New blocks, as FG adds them (the six), and the GM's links.
-const NEW_BLOCKS: { kind: string; icon: string; title: string; make: () => BookBlock }[] = [
-  { kind: "text", icon: "block-text", title: "Text", make: () => ({ kind: "text", text: "", html: "" }) },
-  { kind: "twocol", icon: "block-twocol", title: "Two columns of text", make: () => ({ kind: "twocol", text: "", text2: "", html: "", html2: "" }) },
-  { kind: "header", icon: "block-header", title: "A header", make: () => ({ kind: "header", text: "New section" }) },
-  { kind: "picture", icon: "block-image", title: "An image", make: () => ({ kind: "picture", file: "", caption: "", name: "", scale: 100, align: "center" }) },
-  { kind: "textpic-right", icon: "block-image-right", title: "Text with an image on the right", make: () => ({ kind: "textpic", side: "right", file: "", caption: "", name: "", scale: 100, text: "", html: "" }) },
-  { kind: "textpic-left", icon: "block-image-left", title: "Text with an image on the left", make: () => ({ kind: "textpic", side: "left", file: "", caption: "", name: "", scale: 100, text: "", html: "" }) },
-  { kind: "links", icon: "block-links", title: "Links: anything dragged here (a sound plays on a click)", make: () => ({ kind: "links", links: [] }) },
+const NEW_BLOCKS: { kind: string; icon: string; short: string; title: string; make: () => BookBlock }[] = [
+  { kind: "text", icon: "block-text", short: "Text", title: "Rich text block", make: () => ({ kind: "text", text: "", html: "" }) },
+  { kind: "twocol", icon: "block-twocol", short: "2 Columns", title: "Two columns of text", make: () => ({ kind: "twocol", text: "", text2: "", html: "", html2: "" }) },
+  { kind: "header", icon: "block-header", short: "Heading", title: "Section heading", make: () => ({ kind: "header", text: "New Section" }) },
+  { kind: "picture", icon: "block-image", short: "Image", title: "Full-width image", make: () => ({ kind: "picture", file: "", caption: "", name: "", scale: 100, align: "center" }) },
+  { kind: "textpic-right", icon: "block-image-right", short: "Img Right", title: "Text with image on the right", make: () => ({ kind: "textpic", side: "right", file: "", caption: "", name: "", scale: 100, text: "", html: "" }) },
+  { kind: "textpic-left", icon: "block-image-left", short: "Img Left", title: "Text with image on the left", make: () => ({ kind: "textpic", side: "left", file: "", caption: "", name: "", scale: 100, text: "", html: "" }) },
+  { kind: "links", icon: "block-links", short: "Links", title: "Links & sounds box", make: () => ({ kind: "links", links: [] }) },
 ];
 // What is kept (the host makes the HTML again from the words).
 const toKeep = (block: BookBlock): BookBlock => {
@@ -432,7 +432,7 @@ export function BookPageView({ shared, pageRef, onLoaded, onName }: { shared: Sh
         </div>
       ) : null}
       {page.edited ? null : shared.inlineSounds(page.id, -1)}
-      {editing ? <Inserter onPick={(block) => insert(0, block)} first /> : null}
+      {editing && page.blocks.length > 0 ? <BetweenInserter onPick={(block) => insert(0, block)} /> : null}
       {page.blocks.map((block, index) => (
         <div key={block.id ?? index} className={`book-block kind-${block.kind}`} data-block={index}>
           {editing ? (
@@ -446,21 +446,6 @@ export function BookPageView({ shared, pageRef, onLoaded, onName }: { shared: Sh
               <button type="button" className="book-tool" data-action="block-down" title="Move it down" aria-label="Move it down" disabled={index === page.blocks.length - 1} onClick={() => move(index, 1)}>
                 <Icon name="chevron-down" size={13} />
               </button>
-              {block.kind === "text" ? (
-                <select
-                  className="book-frame-select"
-                  aria-label="Block frame style"
-                  title="Box / callout frame style"
-                  value={block.frame ?? ""}
-                  onChange={(event) => change(index, { frame: event.target.value })}
-                >
-                  {BLOCK_FRAMES.map((opt) => (
-                    <option key={opt.id} value={opt.id}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              ) : null}
               {block.kind === "picture" || block.kind === "textpic" ? (
                 <>
                   <button type="button" className="book-tool" data-action="image-bigger" title={`Bigger (${block.scale}%)`} aria-label="Make the image bigger" disabled={block.scale >= 200} onClick={() => change(index, { scale: Math.min(200, block.scale + 10) })}>
@@ -475,21 +460,52 @@ export function BookPageView({ shared, pageRef, onLoaded, onName }: { shared: Sh
           ) : null}
           <BlockView shared={shared} page={page} block={block} editing={editing} onChange={(patch) => change(index, patch)} />
           {page.edited ? null : shared.inlineSounds(page.id, index)}
-          {editing ? <Inserter onPick={(made) => insert(index + 1, made)} /> : null}
+          {editing && index < page.blocks.length - 1 ? <BetweenInserter onPick={(made) => insert(index + 1, made)} /> : null}
         </div>
       ))}
+      {editing ? <Inserter onPick={(made) => insert(page.blocks.length, made)} /> : null}
       {page.blocks.length === 0 && !editing ? <p className="hint">{gm ? "An empty page: unlock it to add to it." : "An empty page."}</p> : null}
     </section>
   );
 }
 
-// The bar under a block when the page is unlocked: a new block of each kind goes here.
-function Inserter({ onPick, first = false }: { onPick: (block: BookBlock) => void; first?: boolean }) {
+// Subtle hover divider between blocks: expands into the block picker only when clicked.
+function BetweenInserter({ onPick }: { onPick: (block: BookBlock) => void }) {
+  const [open, setOpen] = useState(false);
+  if (open) {
+    return (
+      <div className="book-between-expanded">
+        <Inserter
+          compact
+          onPick={(block) => {
+            onPick(block);
+            setOpen(false);
+          }}
+        />
+        <button type="button" className="ghost book-between-close" title="Close" onClick={() => setOpen(false)}>
+          ×
+        </button>
+      </div>
+    );
+  }
   return (
-    <div className={first ? "book-inserter first" : "book-inserter"} role="toolbar" aria-label="Add a block here">
+    <div className="book-between-add">
+      <button type="button" className="book-between-btn" title="Insert a block here" onClick={() => setOpen(true)}>
+        <Icon name="plus" size={11} /> Insert block
+      </button>
+    </div>
+  );
+}
+
+// Primary bottom "+ Add Block" bar styled cleanly to match the active theme.
+function Inserter({ onPick, compact = false }: { onPick: (block: BookBlock) => void; compact?: boolean }) {
+  return (
+    <div className={compact ? "book-inserter compact" : "book-inserter"} role="toolbar" aria-label="Add a block">
+      {!compact ? <span className="book-inserter-label">Add block</span> : null}
       {NEW_BLOCKS.map((item) => (
-        <button key={item.kind} type="button" className="book-insert" data-insert={item.kind} title={`Add here: ${item.title}`} aria-label={`Add here: ${item.title}`} onClick={() => onPick(item.make())}>
-          <Icon name={item.icon} size={18} />
+        <button key={item.kind} type="button" className="book-insert" data-insert={item.kind} title={item.title} aria-label={`Add ${item.short}`} onClick={() => onPick(item.make())}>
+          <Icon name={item.icon} size={15} />
+          <span>{item.short}</span>
         </button>
       ))}
     </div>
@@ -499,9 +515,9 @@ function Inserter({ onPick, first = false }: { onPick: (block: BookBlock) => voi
 function BlockView({ shared, page, block, editing, onChange }: { shared: Shared; page: BookPage; block: BookBlock; editing: boolean; onChange: (patch: Partial<BookBlock>) => void }) {
   const openLink = useOpenLink(shared.session);
   const windows = useWindows();
-  const words = (formatted: string | undefined, html: string, save: (text: string) => void, label: string) =>
+  const words = (formatted: string | undefined, html: string, save: (text: string) => void, label: string, extraTools?: ReactNode) =>
     editing ? (
-      <RichText className="book-edit-text" value={formatted ?? ""} editable label={label} placeholder="Click to write" onSave={save} onOpen={openLink} read={<div dangerouslySetInnerHTML={{ __html: html }} />} />
+      <RichText className="book-edit-text" value={formatted ?? ""} editable label={label} placeholder="Click to write…" onSave={save} onOpen={openLink} extraTools={extraTools} read={<div dangerouslySetInnerHTML={{ __html: html }} />} />
     ) : (
       <div
         ref={(element) => {
@@ -516,13 +532,13 @@ function BlockView({ shared, page, block, editing, onChange }: { shared: Shared;
       />
     );
   if (block.kind === "header") {
-    return editing ? <input className="book-header-edit" aria-label="The header" defaultValue={block.text} onBlur={(event) => event.target.value !== block.text && onChange({ text: event.target.value })} onKeyDown={(event) => event.key === "Enter" && !event.nativeEvent.isComposing && (event.target as HTMLInputElement).blur()} /> : <h3 className="book-header">{block.text}</h3>;
+    return editing ? <input className="book-header-edit" aria-label="Section Heading" placeholder="Section Heading" defaultValue={block.text} onBlur={(event) => event.target.value !== block.text && onChange({ text: event.target.value })} onKeyDown={(event) => event.key === "Enter" && !event.nativeEvent.isComposing && (event.target as HTMLInputElement).blur()} /> : <h3 className="book-header">{block.text}</h3>;
   }
   if (block.kind === "twocol") {
     return (
       <div className="book-twocol">
-        <div className="book-text">{words(block.text, block.html, (text) => onChange({ text }), "The left column")}</div>
-        <div className="book-text">{words(block.text2, block.html2, (text2) => onChange({ text2 }), "The right column")}</div>
+        <div className="book-text">{words(block.text, block.html, (text) => onChange({ text }), "Left column")}</div>
+        <div className="book-text">{words(block.text2, block.html2, (text2) => onChange({ text2 }), "Right column")}</div>
       </div>
     );
   }
@@ -537,19 +553,36 @@ function BlockView({ shared, page, block, editing, onChange }: { shared: Shared;
     return (
       <div className={`book-textpic ${block.side}`}>
         <Picture shared={shared} page={page} block={block} editing={editing} onChange={onChange} />
-        <div className="book-text">{words(block.text, block.html, (text) => onChange({ text }), "The text beside the image")}</div>
+        <div className="book-text">{words(block.text, block.html, (text) => onChange({ text }), "Text beside image")}</div>
       </div>
     );
   }
   if (block.kind === "links") return <LinksBlock shared={shared} block={block} editing={editing} onChange={onChange} />;
-  // Text, boxed or not. FG's "noframe" means plain unframed text.
+  // Text, boxed or not. "noframe" means plain unframed text.
   const rawFrame = (block.frame ?? "").trim();
   const frame = rawFrame.toLowerCase() === "noframe" ? "" : rawFrame;
   const isReadAloudBlock = Boolean(frame) && READ_FRAMES.has(frame) && !/<blockquote\b/i.test(block.html);
+  const frameControl = editing ? (
+    <label className="book-frame-picker" title="Block frame style">
+      <span>Style</span>
+      <select
+        className="book-frame-select"
+        aria-label="Block frame style"
+        value={frame}
+        onChange={(event) => onChange({ frame: event.target.value })}
+      >
+        {BLOCK_FRAMES.map((opt) => (
+          <option key={opt.id} value={opt.id}>
+            {opt.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  ) : undefined;
   return (
     <div className={frame ? `book-text framed ${frame}${isReadAloudBlock ? " read-aloud-frame" : ""}` : "book-text"}>
       {isReadAloudBlock && !editing ? <ReadAloudButton text={() => new DOMParser().parseFromString(block.html, "text/html").body.textContent ?? ""} title={page.name} /> : null}
-      {words(block.text, block.html, (text) => onChange({ text }), "The page's text")}
+      {words(block.text, block.html, (text) => onChange({ text }), "Page text", frameControl)}
     </div>
   );
 }

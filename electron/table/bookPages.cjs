@@ -106,7 +106,7 @@ function createBookPages({ saved, onChange, books, clients, shelf, canRead, clea
   const pageFor = (client, book, page) => {
     const listed = pagesIn(bookContents.get(book) ?? []).find((item) => item.id === page);
     if (book === CAMPAIGN_BOOK) {
-      const found = editedPageFor(client, book, page) ?? { book, id: page, name: listed?.name ?? "New page", edited: true, blocks: [] };
+      const found = editedPageFor(client, book, page) ?? { book, id: page, name: listed?.name ?? "New Page", edited: true, blocks: [] };
       return listed?.name ? { ...found, name: listed.name } : found;
     }
     const found = editedPageFor(client, book, page) ?? books.page(book, page);
