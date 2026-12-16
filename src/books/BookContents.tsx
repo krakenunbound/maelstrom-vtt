@@ -60,7 +60,7 @@ function Tools({ what, up, down, onUp, onDown, onRemove }: { what: string; up: b
   );
 }
 
-export function BookContentsEditor({ chapters, here, edited, onChange, onRevert, onOpen }: { chapters: Chapters; here: string; edited: boolean; onChange: (chapters: Chapters) => Promise<void>; onRevert: () => void; onOpen: (page: string) => void }) {
+export function BookContentsEditor({ chapters, here, edited, campaignBook = false, onChange, onRevert, onOpen }: { chapters: Chapters; here: string; edited: boolean; campaignBook?: boolean; onChange: (chapters: Chapters) => Promise<void>; onRevert: () => void; onOpen: (page: string) => void }) {
   const [dropAt, setDropAt] = useState("");
   const change = (work: (next: Chapters) => void) => {
     const next = copy(chapters);
@@ -99,8 +99,11 @@ export function BookContentsEditor({ chapters, here, edited, onChange, onRevert,
     const id = newId();
     void change((next) => next[c].sections[s].pages.push({ id, name: "New page", keywords: "" })).then(() => onOpen(id));
   };
-  const addSection = (c: number) => void change((next) => next[c].sections.push({ name: "New section", pages: [] }));
-  const addChapter = () => void change((next) => next.push({ name: "New chapter", sections: [{ name: "", pages: [] }] }));
+  const addSection = (c: number) => void change((next) => next[c].sections.push({ name: "New subchapter", pages: [] }));
+  const addChapter = () => {
+    const id = newId();
+    void change((next) => next.push({ name: "New chapter", sections: [{ name: "", pages: [{ id, name: "New page", keywords: "" }] }] })).then(() => onOpen(id));
+  };
   // A page dragged onto a page goes before it; onto a section's name, to that section's end.
   const dropPage = (event: React.DragEvent, c: number, s: number, before: number | null) => {
     const id = event.dataTransfer.getData(PAGE_DRAG);
@@ -201,14 +204,14 @@ export function BookContentsEditor({ chapters, here, edited, onChange, onRevert,
             );
           })}
           <button type="button" className="book-toc-add" data-action="toc-add-section" onClick={() => addSection(c)}>
-            <Icon name="plus" size={12} /> Section
+            <Icon name="plus" size={12} /> Subchapter
           </button>
         </div>
       ))}
       <button type="button" className="book-toc-add" data-action="toc-add-chapter" onClick={addChapter}>
         <Icon name="plus" size={12} /> Chapter
       </button>
-      {edited ? (
+      {edited && !campaignBook ? (
         <button
           type="button"
           className="book-toc-add"

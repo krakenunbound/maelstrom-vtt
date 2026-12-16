@@ -221,8 +221,9 @@ function UnlockButton({ tab }: { tab: Tab }) {
       aria-label={`Unlock ${tab.name} to edit`}
       onClick={() => {
         setState("Opening…");
+        const own = tab.book === "@own";
         void imageWindow
-          .open?.({ book: tab.book, file: tab.file, name: tab.name })
+          .open?.({ book: own ? "" : tab.book, file: tab.file, name: tab.name, ...(own ? { own: true } : {}) })
           .then(() => setState(""))
           .catch((error: Error) => setState(error.message));
       }}
@@ -243,7 +244,7 @@ function PictureView({ session, tab, shown, onMenu }: { session: Session; tab: T
           <UnlockButton tab={tab} />
         </div>
       ) : null}
-      <img src={session.bookUrl("picture", tab.book, tab.file)} alt={tab.name} data-image={tab.file} />
+      <img src={tab.book === "@art" ? session.artUrl(tab.file) : session.bookUrl("picture", tab.book, tab.file)} alt={tab.name} data-image={tab.file} />
     </div>
   );
 }

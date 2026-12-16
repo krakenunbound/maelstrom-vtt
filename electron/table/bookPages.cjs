@@ -1,6 +1,17 @@
 const crypto = require("crypto");
 const { prepareModule } = require("../importers/fgModule.cjs");
+const { toHtml } = require("../books.cjs");
 const { text, num } = require("./values.cjs");
+
+const CAMPAIGN_BOOK = "__campaign__";
+
+function renderStandalone(blocks) {
+  return blocks.map((block) => ({
+    ...block,
+    ...(typeof block.text === "string" && block.kind !== "header" ? { html: toHtml(block.text, () => null) } : {}),
+    ...(typeof block.text2 === "string" ? { html2: toHtml(block.text2, () => null) } : {}),
+  }));
+}
 
 function createBookPages({ saved, onChange, books, clients, shelf, canRead, cleanSlot, seatOf, send, getRecords }) {
   // Book pages the GM changed (FG's reference page unlocked and edited), kept with the campaign, never in the
@@ -11,7 +22,13 @@ function createBookPages({ saved, onChange, books, clients, shelf, canRead, clea
     if (!raw || typeof raw !== "object" || !BLOCK_KINDS.includes(raw.kind)) return null;
     const id = /^[\w-]{1,24}$/.test(String(raw.id ?? "")) ? String(raw.id) : `e${index}${crypto.randomBytes(3).toString("hex")}`;
     const words = (value) => sanitizeFormatted(typeof value === "string" ? value : "", 100000);
-    const picture = () => ({ file: text(raw.file, "").slice(0, 300), caption: text(raw.caption, "").slice(0, 200), name: text(raw.name, "").slice(0, 200), scale: Math.min(200, Math.max(10, Math.round(num(raw.scale, 100) / 10) * 10)) });
+    const picture = () => ({
+      file: text(raw.file, "").slice(0, 300),
+      ...(text(raw.sourceBook, "") ? { sourceBook: text(raw.sourceBook, "").slice(0, 200) } : {}),
+      caption: text(raw.caption, "").slice(0, 200),
+      name: text(raw.name, "").slice(0, 200),
+      scale: Math.min(200, Math.max(10, Math.round(num(raw.scale, 100) / 10) * 10)),
+    });
     if (raw.kind === "text") return { id, kind: "text", text: words(raw.text), frame: /^[a-z0-9]{0,20}$/.test(String(raw.frame ?? "")) ? String(raw.frame ?? "") : "" };
     if (raw.kind === "twocol") return { id, kind: "twocol", text: words(raw.text), text2: words(raw.text2) };
     if (raw.kind === "header") return { id, kind: "header", text: text(raw.text, "").slice(0, 200) };
@@ -82,12 +99,17 @@ function createBookPages({ saved, onChange, books, clients, shelf, canRead, clea
       return Boolean(record) && records.seenBy(record, seat);
     };
     const blocks = kept.blocks.map((block) => (block.kind === "links" ? { ...block, links: block.links.filter(visibleLink) } : block));
-    return { book, id: page, name: kept.name, edited: true, blocks: books.render ? books.render(book, blocks) : blocks };
+    const rendered = book === CAMPAIGN_BOOK || !books?.render ? renderStandalone(blocks) : books.render(book, blocks);
+    return { book, id: page, name: kept.name, edited: true, blocks: rendered };
   };
   // A page as a seat reads it: the GM's change, else the book's own; named as the contents name it.
   const pageFor = (client, book, page) => {
-    const found = editedPageFor(client, book, page) ?? books.page(book, page);
     const listed = pagesIn(bookContents.get(book) ?? []).find((item) => item.id === page);
+    if (book === CAMPAIGN_BOOK) {
+      const found = editedPageFor(client, book, page) ?? { book, id: page, name: listed?.name ?? "New page", edited: true, blocks: [] };
+      return listed?.name ? { ...found, name: listed.name } : found;
+    }
+    const found = editedPageFor(client, book, page) ?? books.page(book, page);
     return listed?.name ? { ...found, name: listed.name } : found;
   };
   // A book's contents as the GM changed them (FG's contents unlocked: pages added, renamed, moved and taken out,
@@ -139,6 +161,42 @@ function createBookPages({ saved, onChange, books, clients, shelf, canRead, clea
     return bookSearch.search(ids.filter((id) => shelf.active.has(id) && canRead(client, id)), query, { limit, edited });
   };
   const contentsFor = (book) => {
+    if (book === CAMPAIGN_BOOK) {
+      const records = getRecords();
+      const pictures = records
+        .list({ type: "image" })
+        .filter((rec) => !rec.source && typeof rec.data?.file === "string" && rec.data.file)
+        .map((rec) => ({
+          name: rec.name,
+          category: String(rec.data?.category ?? "Campaign"),
+          file: String(rec.data.file),
+          sourceBook: rec.data?.own ? "@own" : String(rec.data?.book ?? ""),
+        }));
+      const chapters = (bookContents.get(CAMPAIGN_BOOK) ?? []).map((chapter) => ({
+        ...chapter,
+        sections: chapter.sections.map((section) => ({
+          ...section,
+          pages: section.pages.map((page) => ({ ...page, keywords: "" })),
+        })),
+      }));
+      return {
+        id: CAMPAIGN_BOOK,
+        name: "Campaign Book",
+        title: "Campaign Book",
+        category: "Campaign",
+        ruleset: "",
+        author: "",
+        hasBook: true,
+        hasStory: true,
+        cover: "",
+        active: true,
+        shared: shelf.shared.has(CAMPAIGN_BOOK),
+        edited: true,
+        chapters,
+        pictures,
+        assets: [],
+      };
+    }
     const own = books.contents(book);
     const chapters = bookContents.get(book);
     if (!chapters) return own;
@@ -154,6 +212,7 @@ function createBookPages({ saved, onChange, books, clients, shelf, canRead, clea
     if (!book) throw new Error("Which book?");
     const before = pagesIn(bookContents.get(book) ?? []);
     const own = () => {
+      if (book === CAMPAIGN_BOOK) return [];
       try {
         return pagesIn(books.contents(book).chapters);
       } catch {

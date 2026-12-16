@@ -22,7 +22,7 @@ export type Shared = {
   session: Session;
   book: string;
   gm: boolean;
-  pictures: { name: string; file: string }[];
+  pictures: { name: string; file: string; sourceBook?: string }[];
   openPicture: (picture: PagePicture) => void;
   openPage?: (page: string, name: string) => void;
   openInBook?: (page: string) => void;
@@ -30,6 +30,134 @@ export type Shared = {
   shareButton: (picture: PagePicture) => ReactNode;
   inlineSounds: (page: string, block: number) => ReactNode;
 };
+
+const BLOCK_FRAMES: { id: string; label: string }[] = [
+  { id: "", label: "Plain" },
+  { id: "boxed", label: "Read-aloud" },
+  { id: "sidebar", label: "Sidebar" },
+  { id: "parchment", label: "Parchment" },
+  { id: "note", label: "Note" },
+];
+
+const escXml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const inlineMd = (s: string) =>
+  escXml(s)
+    .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+    .replace(/__(.+?)__/g, "<u>$1</u>")
+    .replace(/\*(.+?)\*/g, "<i>$1</i>");
+
+export function markdownToBlocks(raw: string): BookBlock[] {
+  const lines = raw.replace(/\r\n?/g, "\n").split("\n");
+  const blocks: BookBlock[] = [];
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i].trimEnd();
+    if (!line.trim()) {
+      i += 1;
+      continue;
+    }
+    const heading = /^#{1,3}\s+(.+)$/.exec(line.trim());
+    if (heading) {
+      blocks.push({ id: newId(), kind: "header", text: heading[1].trim() });
+      i += 1;
+      continue;
+    }
+    if (line.trim().startsWith(">")) {
+      const quoteLines: string[] = [];
+      while (i < lines.length && lines[i].trim().startsWith(">")) {
+        quoteLines.push(lines[i].trim().replace(/^>\s?/, ""));
+        i += 1;
+      }
+      const text = `<frame>${quoteLines.map((l) => `<p>${inlineMd(l)}</p>`).join("")}</frame>`;
+      blocks.push({ id: newId(), kind: "text", frame: "boxed", text, html: "" });
+      continue;
+    }
+    if (/^\|.+\|$/.test(line.trim())) {
+      const tableLines: string[] = [];
+      while (i < lines.length && /^\|.+\|$/.test(lines[i].trim())) {
+        tableLines.push(lines[i].trim());
+        i += 1;
+      }
+      const rows = tableLines
+        .filter((r) => !/^\|[\s:|-]+\|$/.test(r))
+        .map((r) => r.slice(1, -1).split("|").map((c) => c.trim()));
+      if (rows.length) {
+        const tableXml = `<table>${rows
+          .map((cells, rIdx) => `<tr>${cells.map((c) => `<td>${rIdx === 0 ? `<b>${inlineMd(c)}</b>` : inlineMd(c)}</td>`).join("")}</tr>`)
+          .join("")}</table>`;
+        blocks.push({ id: newId(), kind: "text", frame: "", text: tableXml, html: "" });
+      }
+      continue;
+    }
+    if (/^[-*•]\s+/.test(line.trim())) {
+      const items: string[] = [];
+      while (i < lines.length && /^[-*•]\s+/.test(lines[i].trim())) {
+        items.push(lines[i].trim().replace(/^[-*•]\s+/, ""));
+        i += 1;
+      }
+      blocks.push({ id: newId(), kind: "text", frame: "", text: `<list>${items.map((it) => `<li>${inlineMd(it)}</li>`).join("")}</list>`, html: "" });
+      continue;
+    }
+    const para: string[] = [];
+    while (
+      i < lines.length &&
+      lines[i].trim() &&
+      !/^#{1,3}\s+/.test(lines[i].trim()) &&
+      !lines[i].trim().startsWith(">") &&
+      !/^[-*•]\s+/.test(lines[i].trim()) &&
+      !/^\|.+\|$/.test(lines[i].trim())
+    ) {
+      para.push(lines[i].trim());
+      i += 1;
+    }
+    blocks.push({ id: newId(), kind: "text", frame: "", text: `<p>${inlineMd(para.join(" "))}</p>`, html: "" });
+  }
+  return blocks;
+}
+
+export const PAGE_TEMPLATES: { id: string; label: string; make: () => BookBlock[] }[] = [
+  {
+    id: "room",
+    label: "Dungeon Room",
+    make: () => [
+      { id: newId(), kind: "header", text: "Area 1: Entry Chamber" },
+      { id: newId(), kind: "text", frame: "boxed", text: "<frame><p>Describe what the characters immediately see, hear, and smell when they enter.</p></frame>", html: "" },
+      { id: newId(), kind: "text", frame: "", text: "<h>Features &amp; Secrets</h><list><li><b>Lighting:</b> Dim torchlight.</li><li><b>Doors &amp; Exits:</b> Heavy oak door to the north (locked, DC 15).</li><li><b>Secrets:</b> Loose flagstone conceals a small stash.</li></list>", html: "" },
+      { id: newId(), kind: "text", frame: "sidebar", text: "<h>GM Tactics &amp; Notes</h><p>Note how creatures react if alerted, plus any skill checks or traps.</p>", html: "" },
+      { id: newId(), kind: "links", links: [] },
+    ],
+  },
+  {
+    id: "location",
+    label: "Location / Town",
+    make: () => [
+      { id: newId(), kind: "header", text: "Location Overview" },
+      { id: newId(), kind: "textpic", side: "right", file: "", caption: "Location map or artwork", name: "", scale: 100, text: "<p>Summarize the settlement's atmosphere, leadership, and current troubles.</p>", html: "" },
+      { id: newId(), kind: "twocol", text: "<h>Points of Interest</h><list><li><b>The Tavern:</b> Rumors and lodging.</li><li><b>The Market:</b> Supplies and local traders.</li></list>", text2: "<h>Key Rumors</h><table><tr><td><b>1d4</b></td><td><b>Rumor</b></td></tr><tr><td>1</td><td>Strange lights seen on the ridge.</td></tr><tr><td>2</td><td>A merchant caravan went missing.</td></tr></table>", html: "", html2: "" },
+      { id: newId(), kind: "links", links: [] },
+    ],
+  },
+  {
+    id: "npc",
+    label: "NPC Dossier",
+    make: () => [
+      { id: newId(), kind: "header", text: "Character Name — Role / Title" },
+      { id: newId(), kind: "textpic", side: "left", file: "", caption: "Portrait", name: "", scale: 100, text: "<p><b>Appearance:</b> Distinguishing features, clothing, and mannerisms.</p><p><b>Motivation:</b> What they want and what they fear.</p>", html: "" },
+      { id: newId(), kind: "text", frame: "boxed", text: "<frame><p>\"Memorable opening line or signature quote.\"</p></frame>", html: "" },
+      { id: newId(), kind: "links", links: [] },
+    ],
+  },
+  {
+    id: "session",
+    label: "Session Prep",
+    make: () => [
+      { id: newId(), kind: "header", text: "Session Summary &amp; Strong Start" },
+      { id: newId(), kind: "text", frame: "boxed", text: "<frame><p>Recap the previous session and drop the party right into the opening scene.</p></frame>", html: "" },
+      { id: newId(), kind: "twocol", text: "<h>Key Scenes</h><list><li>Opening hook</li><li>Investigation / Travel</li><li>Climactic encounter</li></list>", text2: "<h>Secrets &amp; Clues</h><list><li>Clue 1</li><li>Clue 2</li><li>Clue 3</li></list>", html: "", html2: "" },
+      { id: newId(), kind: "links", links: [] },
+    ],
+  },
+];
 
 // New blocks, as FG adds them (the six), and the GM's links.
 const NEW_BLOCKS: { kind: string; icon: string; title: string; make: () => BookBlock }[] = [
@@ -137,6 +265,9 @@ export function BookPageView({ shared, pageRef, onLoaded, onName }: { shared: Sh
   const [page, setPage] = useState<BookPage | null>(null);
   const [error, setError] = useState("");
   const [unlocked, setUnlocked] = useState(false);
+  const [mdOpen, setMdOpen] = useState(false);
+  const [mdDraft, setMdDraft] = useState("");
+  const autoUnlocked = useRef("");
   const stamp = session.bookPageStamps[`${book}|${pageRef.id}`] ?? 0;
   useEffect(() => {
     let wanted = true;
@@ -145,6 +276,11 @@ export function BookPageView({ shared, pageRef, onLoaded, onName }: { shared: Sh
       .then((found) => {
         if (!wanted) return;
         setPage(found);
+        const key = `${book}|${pageRef.id}`;
+        if (gm && found.blocks.length === 0 && (book === "__campaign__" || pageRef.id.startsWith("new-")) && autoUnlocked.current !== key) {
+          autoUnlocked.current = key;
+          setUnlocked(true);
+        }
         if (found.name) onName?.(found.name);
         if (onLoaded) requestAnimationFrame(onLoaded);
       })
@@ -225,7 +361,7 @@ export function BookPageView({ shared, pageRef, onLoaded, onName }: { shared: Sh
           ) : null}
           {gm ? (
             <>
-              {page.edited ? (
+              {page.edited && book !== "__campaign__" ? (
                 <button
                   type="button"
                   className="book-tool"
@@ -244,6 +380,57 @@ export function BookPageView({ shared, pageRef, onLoaded, onName }: { shared: Sh
           ) : null}
         </span>
       </header>
+      {editing ? (
+        <div className="book-author-bar" role="toolbar" aria-label="Page authoring helpers">
+          <select
+            className="book-template-select"
+            aria-label="Insert a page template"
+            value=""
+            onChange={(event) => {
+              const tpl = PAGE_TEMPLATES.find((t) => t.id === event.target.value);
+              if (tpl) void keep([...page.blocks, ...tpl.make()]);
+            }}
+          >
+            <option value="">+ Insert Template…</option>
+            {PAGE_TEMPLATES.map((tpl) => (
+              <option key={tpl.id} value={tpl.id}>
+                {tpl.label}
+              </option>
+            ))}
+          </select>
+          <button type="button" className={mdOpen ? "ghost on" : "ghost"} data-action="page-md-import" onClick={() => setMdOpen((open) => !open)}>
+            Import Markdown
+          </button>
+          <span className="hint">Drag images from Assets, or records &amp; sounds from any window</span>
+        </div>
+      ) : null}
+      {editing && mdOpen ? (
+        <div className="book-md-importer">
+          <textarea
+            rows={6}
+            placeholder={"Paste Markdown notes here…\n# Heading\n> Read-aloud boxed text\n- Bullet item\n| Roll | Result |\n| 1 | Goblin ambush |"}
+            value={mdDraft}
+            onChange={(event) => setMdDraft(event.target.value)}
+          />
+          <div className="book-md-actions">
+            <button
+              type="button"
+              disabled={!mdDraft.trim()}
+              onClick={() => {
+                const parsed = markdownToBlocks(mdDraft);
+                if (parsed.length) void keep([...page.blocks, ...parsed]);
+                setMdDraft("");
+                setMdOpen(false);
+              }}
+            >
+              Insert Blocks
+            </button>
+            <button type="button" className="ghost" onClick={() => setMdOpen(false)}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      ) : null}
       {page.edited ? null : shared.inlineSounds(page.id, -1)}
       {editing ? <Inserter onPick={(block) => insert(0, block)} first /> : null}
       {page.blocks.map((block, index) => (
@@ -259,6 +446,21 @@ export function BookPageView({ shared, pageRef, onLoaded, onName }: { shared: Sh
               <button type="button" className="book-tool" data-action="block-down" title="Move it down" aria-label="Move it down" disabled={index === page.blocks.length - 1} onClick={() => move(index, 1)}>
                 <Icon name="chevron-down" size={13} />
               </button>
+              {block.kind === "text" ? (
+                <select
+                  className="book-frame-select"
+                  aria-label="Block frame style"
+                  title="Box / callout frame style"
+                  value={block.frame ?? ""}
+                  onChange={(event) => change(index, { frame: event.target.value })}
+                >
+                  {BLOCK_FRAMES.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
               {block.kind === "picture" || block.kind === "textpic" ? (
                 <>
                   <button type="button" className="book-tool" data-action="image-bigger" title={`Bigger (${block.scale}%)`} aria-label="Make the image bigger" disabled={block.scale >= 200} onClick={() => change(index, { scale: Math.min(200, block.scale + 10) })}>
@@ -360,7 +562,9 @@ function Picture({ shared, page, block, editing, onChange }: { shared: Shared; p
   // Its size: scale percent of its full size (its own width, or the page's when the picture is wider).
   const [natural, setNatural] = useState(0);
   const width = natural ? `calc(min(${natural}px, 100%) * ${block.scale / 100})` : undefined;
-  const picture = { book, file: block.file, name: block.name || block.caption || page.name };
+  const picBook = block.sourceBook || book;
+  const imgSrc = block.file ? (picBook === "@art" ? session.artUrl(block.file) : session.bookUrl("picture", picBook, block.file)) : "";
+  const picture = { book: picBook, file: block.file, name: block.name || block.caption || page.name };
   const drop = editing
     ? {
         onDragOver: (event: React.DragEvent) => {
@@ -375,31 +579,50 @@ function Picture({ shared, page, block, editing, onChange }: { shared: Shared; p
           if (!link) return;
           event.preventDefault();
           event.stopPropagation();
-          if (link.kind !== "picture" || link.book !== book) {
-            void tellUser("Drop a picture of this book (its Images & Maps).");
+          if (link.kind === "picture") {
+            onChange({
+              file: link.file,
+              sourceBook: link.book && link.book !== book ? link.book : "",
+              name: link.label,
+              caption: block.caption || link.label,
+            });
             return;
           }
-          onChange({ file: link.file, name: link.label, caption: block.caption || link.label });
+          if (link.kind === "record") {
+            const rec = session.records[link.record];
+            const data = (rec?.data ?? {}) as { file?: string; own?: boolean; book?: string };
+            if (rec?.type === "image" && data.file) {
+              const srcBook = data.own ? "@own" : data.book || rec.source || "";
+              onChange({
+                file: data.file,
+                sourceBook: srcBook && srcBook !== book ? srcBook : "",
+                name: rec.name || link.label,
+                caption: block.caption || rec.name || link.label,
+              });
+              return;
+            }
+          }
+          void tellUser("Drop any image or map from Assets, Images, or an active book.");
         },
       }
     : {};
   return (
     <figure className={over ? "book-figure dropping" : "book-figure"} data-scale={block.scale} style={{ width }} {...drop} onContextMenu={block.file ? (event) => shared.pictureMenu(event, picture) : undefined}>
       {block.file ? (
-        <button type="button" className="book-figure-open" data-figure={block.file} title="Open this image: share it, edit it (walls, doors, lights), play test it" onClick={() => shared.openPicture(picture)} {...slotDrag({ kind: "picture", book, file: block.file, label: picture.name })}>
-          <img src={session.bookUrl("picture", book, block.file)} alt={block.caption} loading="lazy" style={natural ? { width: "100%" } : undefined} onLoad={(event) => setNatural(event.currentTarget.naturalWidth)} />
+        <button type="button" className="book-figure-open" data-figure={block.file} title="Open this image: share it, edit it (walls, doors, lights), play test it" onClick={() => shared.openPicture(picture)} {...slotDrag({ kind: "picture", book: picBook, file: block.file, label: picture.name })}>
+          <img src={imgSrc} alt={block.caption} loading="lazy" style={natural ? { width: "100%" } : undefined} onLoad={(event) => setNatural(event.currentTarget.naturalWidth)} />
         </button>
       ) : editing ? (
         <div className="book-figure-empty">
           <Icon name="image" size={28} />
-          <span>Drop a picture of this book here, or pick one:</span>
-          <select aria-label="Pick a picture of this book" value="" onChange={(event) => {
-            const found = shared.pictures.find((item) => item.file === event.target.value);
-            if (found) onChange({ file: found.file, name: found.name, caption: block.caption || found.name });
+          <span>Drop any image from Assets or Images here, or pick one:</span>
+          <select aria-label="Pick a picture" value="" onChange={(event) => {
+            const found = shared.pictures.find((item) => `${item.sourceBook ?? ""}|${item.file}` === event.target.value);
+            if (found) onChange({ file: found.file, sourceBook: found.sourceBook && found.sourceBook !== book ? found.sourceBook : "", name: found.name, caption: block.caption || found.name });
           }}>
-            <option value="">A picture of this book…</option>
+            <option value="">Pick an image…</option>
             {shared.pictures.map((item) => (
-              <option key={item.file} value={item.file}>
+              <option key={`${item.sourceBook ?? ""}|${item.file}`} value={`${item.sourceBook ?? ""}|${item.file}`}>
                 {item.name}
               </option>
             ))}

@@ -6,8 +6,9 @@ import { sound } from "../../sound/soundEngine";
 import { slotDrag } from "../../ui/linkDrag";
 import { useOpenLink } from "../../ui/useOpenLink";
 import { useReadAloudFrames } from "../readAloud";
-import { BookPages } from "../BookPages";
+import { BookPages, PAGE_TEMPLATES } from "../BookPages";
 import { BookContentsEditor } from "../BookContents";
+import { useWindows } from "../../ui/Windows";
 import { useBookWindows, startAt, jumpListeners } from "./useBookWindows";
 import { usePictureActions, spotOf } from "./pictures";
 import { useContextMenu } from "./useContextMenu";
@@ -16,6 +17,8 @@ import { matchSound, SOUND_DRAG, BookSound, stopForTable, playForTable, ShareBut
 
 export function BookWindow({ session, book }: { session: Session; book: string }) {
   const gm = session.role === "dm";
+  const isCampaignBook = book === "__campaign__";
+  const windows = useWindows();
   const { openBook, openPage, openPicture, openRecord, openItems, openSpells } = useBookWindows();
   const openLink = useOpenLink(session);
   const actions = usePictureActions(session);
@@ -47,7 +50,8 @@ export function BookWindow({ session, book }: { session: Session; book: string }
   const [textHits, setTextHits] = useState<{ page: string; name: string; snippet: string }[] | null>(null);
   const [view, setView] = useState<"book" | "pictures">("book");
   // The contents' lock (the GM's): open, its chapters, sections and pages are changed in place.
-  const [tocOpen, setTocOpen] = useState(false);
+  const [tocOpen, setTocOpen] = useState(isCampaignBook);
+  const autoOpenedToc = useRef(false);
   const [collapsedChapters, setCollapsedChapters] = useState<Record<string, boolean>>({});
   const [search, setSearch] = useState("");
   const body = useRef<HTMLDivElement>(null);
@@ -137,7 +141,11 @@ export function BookWindow({ session, book }: { session: Session; book: string }
         if (!wantedStill) return;
         setContents(found);
         const all = found.chapters.flatMap((chapter) => chapter.sections.flatMap((section) => section.pages));
-        if (!all.length && !found.edited) setView("pictures");
+        if (!all.length && !found.edited && !isCampaignBook) setView("pictures");
+        if (isCampaignBook && gm && !all.length && !autoOpenedToc.current) {
+          autoOpenedToc.current = true;
+          setTocOpen(true);
+        }
         // The page open stays open, unless the GM took it out of the contents.
         setPageId((current) => (current && all.some((item) => item.id === current) ? current : all[0]?.id || ""));
       })
@@ -150,6 +158,24 @@ export function BookWindow({ session, book }: { session: Session; book: string }
     // Shown at once; the host's answer (a fresh fetch) follows.
     setContents((current) => (current ? { ...current, chapters, edited: true } : current));
     return session.editBookContents({ book, action: "set", chapters }).catch((reason: Error) => setError(reason.message));
+  };
+  const startCampaignChapter = async (templateId = "") => {
+    const id = `new-${[...crypto.getRandomValues(new Uint8Array(4))].map((n) => n.toString(16).padStart(2, "0")).join("")}`;
+    const tpl = PAGE_TEMPLATES.find((t) => t.id === templateId);
+    const pageName = tpl ? tpl.label : "New Page";
+    const nextChapters = [...(contents?.chapters ?? []), { name: "Chapter 1", sections: [{ name: "", pages: [{ id, name: pageName, keywords: "" }] }] }];
+    await changeContents(nextChapters);
+    if (tpl) {
+      await session.editBookPage({
+        book,
+        page: id,
+        action: "set",
+        name: pageName,
+        blocks: tpl.make(),
+      });
+    }
+    setView("book");
+    goTo(id);
   };
   // A link from another book asks for a page here (including when this book is popped out in its own window).
   const goToRef = useRef(goTo);
@@ -204,12 +230,13 @@ export function BookWindow({ session, book }: { session: Session; book: string }
   useReadAloudFrames(body, [sectionPages, session.bookPageStamps], contents?.name);
   const wanted = search.toLowerCase();
   const fits = (item: { name: string; keywords: string }) => !wanted || `${item.name} ${item.keywords}`.toLowerCase().includes(wanted);
-  const shownPicture = (file: string) => session.bookShelf.images.find((item) => item.book === book && item.file === file);
-  const toggleShown = (file: string, name: string) => {
-    const shown = shownPicture(file);
+  const shownPicture = (picBook: string, file: string) => session.bookShelf.images.find((item) => item.book === picBook && item.file === file);
+  const toggleShown = (picBook: string, file: string, name: string) => {
+    const shown = shownPicture(picBook, file);
     if (shown) session.hideImage(shown.id);
-    else session.showImage(book, file, name);
+    else session.showImage(picBook, file, name);
   };
+  const campaignBookShared = session.bookShelf.shared.includes("__campaign__");
   // Links in a page: another page (here or in another book), or a picture.
   const follow = (event: React.MouseEvent) => {
     const link = (event.target as HTMLElement).closest("a.book-link") as HTMLAnchorElement | null;
@@ -276,6 +303,28 @@ export function BookWindow({ session, book }: { session: Session; book: string }
             >
               <Icon name={tocOpen ? "unlock" : "lock"} size={14} />
             </button>
+          ) : null}
+          {gm && isCampaignBook ? (
+            <>
+              <button
+                type="button"
+                className={campaignBookShared ? "dice-chip on" : "dice-chip"}
+                data-action="campaign-book-share"
+                title={campaignBookShared ? "Shared with players — click to make GM-only" : "Share this Campaign Book with players"}
+                onClick={() => session.shareBook("__campaign__", !campaignBookShared)}
+              >
+                <Icon name="share" size={13} /> {campaignBookShared ? "Shared" : "Share"}
+              </button>
+              <button
+                type="button"
+                className="dice-chip"
+                data-action="campaign-book-export"
+                title="Export this Campaign Book and campaign records as a .kpack module (/export)"
+                onClick={() => windows.open("export", "Module Export")}
+              >
+                <Icon name="export" size={13} /> Export .kpack
+              </button>
+            </>
           ) : null}
         </div>
         <div className="book-breadcrumb" aria-label="Current chapter">
@@ -352,6 +401,7 @@ export function BookWindow({ session, book }: { session: Session; book: string }
               chapters={contents.chapters}
               here={here}
               edited={Boolean(contents.edited)}
+              campaignBook={isCampaignBook}
               onChange={changeContents}
               onRevert={() => void session.editBookContents({ book, action: "revert" }).catch((reason: Error) => setError(reason.message))}
               onOpen={(id) => {
@@ -393,22 +443,25 @@ export function BookWindow({ session, book }: { session: Session; book: string }
               })
             : contents.pictures
                 .filter((item) => !wanted || `${item.name} ${item.category}`.toLowerCase().includes(wanted))
-                .map((item) => (
-                  <div key={item.file} className="book-picture-row">
-                    <button
-                      type="button"
-                      className="book-page-link"
-                      data-picture={item.file}
-                      {...slotDrag({ kind: "picture", book, file: item.file, label: item.name })}
-                      onClick={() => openPicture({ book, file: item.file, name: item.name })}
-                      onContextMenu={(event) => menu.show(event, actions.items({ book, file: item.file, name: item.name }, "book"))}
-                    >
-                      {item.name}
-                      {item.category ? <small>{item.category}</small> : null}
-                    </button>
-                    {gm ? <ShareButton shared={Boolean(shownPicture(item.file))} what={item.name} onClick={() => toggleShown(item.file, item.name)} /> : null}
-                  </div>
-                ))}
+                .map((item) => {
+                  const picBook = item.sourceBook || book;
+                  return (
+                    <div key={`${picBook}|${item.file}`} className="book-picture-row">
+                      <button
+                        type="button"
+                        className="book-page-link"
+                        data-picture={item.file}
+                        {...slotDrag({ kind: "picture", book: picBook, file: item.file, label: item.name })}
+                        onClick={() => openPicture({ book: picBook, file: item.file, name: item.name })}
+                        onContextMenu={(event) => menu.show(event, actions.items({ book: picBook, file: item.file, name: item.name }, "book"))}
+                      >
+                        {item.name}
+                        {item.category ? <small>{item.category}</small> : null}
+                      </button>
+                      {gm ? <ShareButton shared={Boolean(shownPicture(picBook, item.file))} what={item.name} onClick={() => toggleShown(picBook, item.file, item.name)} /> : null}
+                    </div>
+                  );
+                })}
         </div>
       </aside>
       <article
@@ -442,7 +495,7 @@ export function BookWindow({ session, book }: { session: Session; book: string }
                 openPicture,
                 openPage: (id, name) => openPage(book, id, name),
                 pictureMenu: (event, picture) => menu.show(event, actions.items(picture, "book")),
-                shareButton: (picture) => <ShareButton shared={Boolean(shownPicture(picture.file))} what={picture.name || "this picture"} onClick={() => toggleShown(picture.file, picture.name)} />,
+                shareButton: (picture) => <ShareButton shared={Boolean(shownPicture(picture.book || book, picture.file))} what={picture.name || "this picture"} onClick={() => toggleShown(picture.book || book, picture.file, picture.name)} />,
                 inlineSounds,
               }}
               pages={sectionPages}
@@ -461,8 +514,29 @@ export function BookWindow({ session, book }: { session: Session; book: string }
               </button>
             </nav>
           </>
+        ) : isCampaignBook && contents.chapters.length === 0 ? (
+          <div className="campaign-book-welcome" data-campaign-book-empty="">
+            <h2>Campaign Book</h2>
+            <p className="hint">
+              Build your own illustrated adventure or campaign guide from scratch. Add chapters, subchapters, pages, rich formatted text, read-aloud boxes, two-column layouts, tables, images dragged from Assets, and clickable links to encounters, NPCs, maps, parcels, and sounds.
+            </p>
+            {gm ? (
+              <div className="campaign-book-starters">
+                <button type="button" data-action="campaign-book-new-chapter" onClick={() => void startCampaignChapter()}>
+                  <Icon name="plus" size={15} /> New Chapter
+                </button>
+                {PAGE_TEMPLATES.map((tpl) => (
+                  <button key={tpl.id} type="button" className="ghost" onClick={() => void startCampaignChapter(tpl.id)}>
+                    + {tpl.label}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="hint">No chapters have been added yet.</p>
+            )}
+          </div>
         ) : (
-          <p className="hint">Opening the page…</p>
+          <p className="hint">{pages.length === 0 ? "Select or add a page on the left to start writing." : "Opening the page…"}</p>
         )}
       </article>
       </div>

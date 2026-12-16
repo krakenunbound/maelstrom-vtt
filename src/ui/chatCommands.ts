@@ -47,6 +47,7 @@ const WINDOWS: Record<string, { kind: WindowKind; title: string; gm?: boolean }>
   decal: { kind: "decals", title: "Background Decal", gm: true },
   wallpaper: { kind: "wallpapers", title: "Desktop Wallpaper", gm: true },
   gmicon: { kind: "gmicons", get title() { return GM("GM Icon"); }, gm: true },
+  export: { kind: "export", title: "Module Export", gm: true },
 };
 
 // "/rollon Rumours -d 2d6 -c Col1 -hide": the table's name and its flags, in any
@@ -233,6 +234,7 @@ export const COMMANDS: Command[] = [
     },
   },
   // --- GM ------------------------------------------------------------------
+  { names: ["export"], args: "", help: "Export the Campaign Book and campaign records as a reusable .kpack module", group: "GM", gm: true, run: (_rest, context) => context.openWindow("export", "Module Export") },
   { names: ["story"], args: "[text]", help: "Story text for the table, without a name", group: "GM", gm: true, run: (rest, context) => context.session.sendChat(rest, { kind: "story" }) },
   {
     names: ["id"],

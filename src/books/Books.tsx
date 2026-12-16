@@ -9,6 +9,7 @@ import { PacksPanel } from "./Packs";
 import { SmartImportPanel } from "./SmartImportPanel";
 import { GM } from "../ui/gmTitle";
 import { useBookWindows } from "./reader/useBookWindows";
+import { useWindows } from "../ui/Windows";
 import { type ShelfKind } from "./reader/bookLinks";
 import { BookFindHits } from "./reader/BookSearch";
 
@@ -22,6 +23,7 @@ export { BookPageWindow } from "./reader/BookPageWindow";
 
 export function BooksWindow({ session, onOpenAdventure, start = "books" }: { session: Session; onOpenAdventure?: () => void; start?: "books" | "activation" | "packs" | "import" }) {
   const gm = session.role === "dm";
+  const windows = useWindows();
   const { openBook } = useBookWindows();
   const [list, setList] = useState<BookInfo[] | null>(null);
   const [ruleset, setRuleset] = useState("");
@@ -84,6 +86,30 @@ export function BooksWindow({ session, onOpenAdventure, start = "books" }: { ses
         : "No books are active in this campaign yet. Make them active in Modules.";
   return (
     <div className="books-window">
+      {!modules && (gm || session.bookShelf.shared.includes("__campaign__")) ? (
+        <div className="books-campaign-bar">
+          <button
+            type="button"
+            className="books-campaign-btn"
+            data-action="open-campaign-book"
+            title="Open or build this campaign's own illustrated Campaign Book"
+            onClick={() => openBook("__campaign__", "Campaign Book")}
+          >
+            <Icon name="book" size={15} /> Campaign Book
+          </button>
+          {gm ? (
+            <button
+              type="button"
+              className="ghost"
+              data-action="books-export-module"
+              title="Export your Campaign Book and campaign records as a reusable .kpack module (/export)"
+              onClick={() => windows.open("export", "Module Export")}
+            >
+              <Icon name="export" size={14} /> Export .kpack
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       {gm && modules ? (
         <div className="books-top">
           <div className="sound-tabs" role="tablist">

@@ -295,14 +295,23 @@ export function RichText({
           if (link) event.dataTransfer.setData(SLOT_DRAG, JSON.stringify(link));
         }}
         onDragOver={(event) => {
-          if (!hasLink(event) && ![...event.dataTransfer.types].includes("text/plain")) return;
+          const types = [...event.dataTransfer.types];
+          if (!hasLink(event) && !types.includes("text/kraken-sound") && !types.includes("text/plain")) return;
           event.preventDefault();
           setDropping(true);
         }}
         onDragLeave={() => setDropping(false)}
         onDrop={(event) => {
           setDropping(false);
-          const link = linkFrom(event);
+          let link = linkFrom(event);
+          if (!link && [...event.dataTransfer.types].includes("text/kraken-sound")) {
+            try {
+              const ref = JSON.parse(event.dataTransfer.getData("text/kraken-sound")) as { sound?: string; kind?: string; label?: string };
+              if (ref?.sound) link = { kind: "sound", sound: ref.sound, soundKind: ref.kind ?? "sfx", label: ref.label || ref.sound.split("/").pop() || "Sound" };
+            } catch {
+              link = null;
+            }
+          }
           if (link) {
             event.preventDefault();
             const chip = document.createDocumentFragment();

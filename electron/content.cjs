@@ -1343,16 +1343,133 @@ async function itemImport(table, args) {
   return { made, problems: parsed.problems };
 }
 
-// FG's module export: the campaign's own records (whole kinds, or chosen records) into a pack in the packs folder
-// (electron/exportPack.cjs), for any campaign of this game (or any game) to make active.
+// Collect every referenced campaign record ID inside a JSON-serialized record or Campaign Book page.
+function referencedOwnIds(payload, ownById) {
+  const found = new Set();
+  const raw = JSON.stringify(payload ?? {});
+  for (const m of raw.matchAll(/"(?:recordname|record)":"([^"\\]+)"/g)) {
+    if (ownById.has(m[1])) found.add(m[1]);
+  }
+  for (const m of raw.matchAll(/%22record%22%3A%22([^"\\]+?)%22/g)) {
+    try {
+      const id = decodeURIComponent(m[1]);
+      if (ownById.has(id)) found.add(id);
+    } catch {
+      /* ignore malformed encoding */
+    }
+  }
+  return found;
+}
+
+// Pre-flight inspection for the Module Export window: Campaign Book stats, linked dependencies,
+// unplaced encounter warnings, missing assets, and all images/maps/tokens that will be bundled.
+function moduleExportInfo(table, args = {}) {
+  const { EXPORTABLE } = require("./exportPack.cjs");
+  const allOwn = table.records.list({}).filter((record) => !record.source && EXPORTABLE.has(record.type));
+  const ownById = new Map(allOwn.map((record) => [record.id, record]));
+  const kinds = new Set([].concat(args.types ?? []).map(String));
+  const ids = new Set([].concat(args.ids ?? []).map(String));
+  const selected = allOwn.filter((record) => kinds.has(record.type) || ids.has(record.id));
+  const selectedIds = new Set(selected.map((record) => record.id));
+
+  const bookData = table.campaignBookForExport?.() ?? { chapters: [], pages: {} };
+  const chapters = Array.isArray(bookData.chapters) ? bookData.chapters : [];
+  const bookPageRefs = chapters.flatMap((ch) => (ch.sections ?? []).flatMap((sec) => sec.pages ?? []));
+  const includeBook = args.includeBook !== false && bookPageRefs.length > 0;
+
+  const assets = [];
+  const seenAssets = new Set();
+  const pushAsset = (kind, name, file, sourceBook) => {
+    const key = `${sourceBook || ""}|${file}`;
+    if (!file || seenAssets.has(key)) return;
+    seenAssets.add(key);
+    assets.push({ kind, name: String(name || file.split("/").pop() || "Asset"), file, sourceBook: sourceBook || "@own" });
+  };
+  const missingAssets = [];
+
+  if (args.cover?.file) {
+    const src = String(args.cover.sourceBook || "@own");
+    const found = table.pictureForExport?.(args.cover.file, src);
+    if (found) pushAsset("cover", args.cover.name || "Cover", args.cover.file, src);
+    else missingAssets.push(`Cover image not found: ${args.cover.file}`);
+  }
+
+  const dependencies = new Map();
+  const scanDeps = (payload) => {
+    for (const refId of referencedOwnIds(payload, ownById)) {
+      if (selectedIds.has(refId) || dependencies.has(refId)) continue;
+      const rec = ownById.get(refId);
+      if (rec) dependencies.set(refId, { id: rec.id, name: rec.name, type: rec.type });
+    }
+  };
+
+  const bookImages = [];
+  if (includeBook) {
+    for (const ref of bookPageRefs) {
+      const page = bookData.pages?.[ref.id];
+      if (!page) continue;
+      scanDeps(page);
+      for (const block of Array.isArray(page.blocks) ? page.blocks : []) {
+        if ((block.kind === "picture" || block.kind === "textpic") && block.file) {
+          const src = block.sourceBook || "@own";
+          bookImages.push({ file: block.file, sourceBook: src, name: block.name || block.caption || ref.name });
+          const found = table.pictureForExport?.(block.file, src);
+          if (found) pushAsset("book", block.name || block.caption || block.file, block.file, src);
+          else missingAssets.push(`Book page "${page.name || ref.name}" image missing: ${block.file}`);
+        }
+      }
+    }
+  }
+
+  const unplacedEncounters = [];
+  for (const record of selected) {
+    scanDeps(record.data);
+    if (record.type === "image") {
+      const file = String(record.data?.file ?? "");
+      const src = record.data?.own ? "@own" : String(record.data?.book ?? "");
+      if (file) pushAsset("map", record.name, file, src || "@own");
+      if (!table.mapForExport?.(record)) missingAssets.push(`Map image missing for "${record.name}"`);
+    }
+    if (record.type === "npc" || record.type === "item") {
+      for (const key of ["picture", "token", "portrait"]) {
+        const ref = record.data?.[key];
+        if (typeof ref === "string" && ref) {
+          const pic = table.pictureForExport?.(ref, record.source ?? "");
+          if (pic) pushAsset("art", `${record.name} (${key})`, ref, ref.startsWith("@campaign/") ? "@art" : "");
+        }
+      }
+    }
+    if (record.type === "battle") {
+      let wanted = 0;
+      let placed = 0;
+      for (const [, row] of rows(record.data?.npclist)) {
+        const count = Math.max(0, Number.parseInt(String(row.count ?? 1), 10) || 1);
+        const spots = rows(row.maplink).filter(([, m]) => m && (m.x !== undefined || m.y !== undefined)).length;
+        wanted += count;
+        placed += Math.min(count, spots);
+      }
+      if (wanted > placed) unplacedEncounters.push({ id: record.id, name: record.name, placed, wanted });
+    }
+  }
+
+  return {
+    book: { chapters: chapters.length, pages: bookPageRefs.length, images: bookImages },
+    preflight: {
+      dependencies: [...dependencies.values()],
+      unplacedEncounters,
+      missingAssets,
+    },
+    assets,
+  };
+}
+
+// Module export: the campaign's own records and Campaign Book chapters/pages into a .kpack in the packs folder.
 function moduleExport(table, args) {
   const { exportPack, EXPORTABLE } = require("./exportPack.cjs");
   const kinds = new Set([].concat(args.types ?? []).map(String));
   const ids = new Set([].concat(args.ids ?? []).map(String));
   const records = table.records.list({}).filter((record) => !record.source && EXPORTABLE.has(record.type) && (kinds.has(record.type) || ids.has(record.id)));
-  // A campaign image: its picture, walls, lights and grid (the table's), so it opens as the map it is here.
   const maps = new Map(records.filter((record) => record.type === "image").map((record) => [record.id, table.mapForExport(record)]));
-  // An NPC's or item's own pictures (portrait, token, picture), so they travel in the pack.
   const art = new Map();
   for (const record of records.filter((item) => item.type === "npc" || item.type === "item")) {
     const found = {};
@@ -1363,13 +1480,48 @@ function moduleExport(table, args) {
     }
     if (Object.keys(found).length) art.set(record.id, found);
   }
-  const made = exportPack({ records, maps, art, name:args.name, title: args.title, category: args.category, author: args.author, ruleset: table.ruleset?.() ?? "", anyGame: Boolean(args.anyGame), forPlayers: Boolean(args.forPlayers) });
+  const book = args.includeBook !== false ? table.campaignBookForExport?.() ?? null : null;
+  const bookPictures = new Map();
+  if (book?.pages) {
+    for (const page of Object.values(book.pages)) {
+      for (const block of Array.isArray(page?.blocks) ? page.blocks : []) {
+        if ((block.kind === "picture" || block.kind === "textpic") && block.file) {
+          const src = block.sourceBook || "@own";
+          const picKey = `${src}|${block.file}`;
+          if (!bookPictures.has(picKey)) {
+            const found = table.pictureForExport?.(block.file, src);
+            if (found) bookPictures.set(picKey, found);
+          }
+        }
+      }
+    }
+  }
+  const cover = args.cover?.file ? table.pictureForExport?.(args.cover.file, args.cover.sourceBook || "@own") : null;
+  const made = exportPack({
+    records,
+    maps,
+    art,
+    book,
+    bookPictures,
+    cover,
+    fileName: args.fileName,
+    name: args.name,
+    title: args.title,
+    category: args.category,
+    author: args.author,
+    ruleset: table.ruleset?.() ?? "",
+    anyGame: Boolean(args.anyGame),
+    forPlayers: Boolean(args.forPlayers),
+    readOnly: Boolean(args.readOnly),
+    recordViews: Array.isArray(args.recordViews) ? args.recordViews : [],
+  });
   table.booksChanged?.();
   return made;
 }
 
 const MESSAGES = {
   "module-export": (table, msg) => moduleExport(table, msg),
+  "module-export-info": (table, msg) => moduleExportInfo(table, msg),
   "foundry-import": (table, msg) => foundryImport(table, msg),
   "item-import": (table, msg) => itemImport(table, msg),
   "race-import": (table, msg) => raceImport(table, msg),
@@ -1392,4 +1544,4 @@ async function message(table, msg, ctx) {
   return handler(table, args, ctx);
 }
 
-module.exports = { foundryImport, moduleExport, itemImport, raceImport, itemForge, npcImport, message, copyRecord, revertRecord, storyAction, tableAction, rollOn, findTable, identify, parcelAction, parcelContents, encounterAction, encounterXp, questAction, unidentified, itemName };
+module.exports = { foundryImport, moduleExport, moduleExportInfo, itemImport, raceImport, itemForge, npcImport, message, copyRecord, revertRecord, storyAction, tableAction, rollOn, findTable, identify, parcelAction, parcelContents, encounterAction, encounterXp, questAction, unidentified, itemName };

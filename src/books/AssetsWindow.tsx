@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ChangeEvent, type DragEvent } from "
 import type { BookContents, BookInfo, Session } from "../session/useSession";
 import { imageWindow } from "../table/imageWindow";
 import { Icon } from "../ui/icons";
+import { slotDrag } from "../ui/linkDrag";
 
 // The GM's Assets: everything an active book, ruleset or art pack supplies, record or not, by kind (Maps,
 // Images, Handouts, Portraits, Tokens, Music, Sounds, Video: how the book uses each file, else its folder) or by
@@ -249,13 +250,32 @@ export function AssetsWindow({ session }: { session: Session }) {
   };
   const tile = (item: Media) => {
     const audio = isAudio(item.kind);
+    const video = isVideo(item.file);
+    const dragProps =
+      !audio && !video && book
+        ? slotDrag({
+            kind: "picture",
+            book: campaign ? (CAMPAIGN_PICTURE_KINDS.has(item.kind) ? "@own" : "@art") : book.id,
+            file: item.file,
+            label: label(item),
+          })
+        : {};
     return (
-      <button key={item.file} type="button" className={picked?.file === item.file ? "asset on" : "asset"} data-asset={item.file} data-asset-kind={item.kind} title={item.file} onClick={() => book && setPicked({ book, file: item.file, kind: item.kind })}>
+      <button
+        key={item.file}
+        type="button"
+        className={picked?.file === item.file ? "asset on" : "asset"}
+        data-asset={item.file}
+        data-asset-kind={item.kind}
+        title={!audio && !video ? `${item.file} (drag into a Campaign Book, Story, or Module Export)` : item.file}
+        onClick={() => book && setPicked({ book, file: item.file, kind: item.kind })}
+        {...dragProps}
+      >
         {audio ? (
           <span className="asset-icon">
             <Icon name={item.kind === "Music" ? "music" : "sound"} size={36} />
           </span>
-        ) : isVideo(item.file) ? (
+        ) : video ? (
           <video src={srcOf(item, true)} muted preload="metadata" />
         ) : (
           <img src={srcOf(item)} alt="" loading="lazy" />

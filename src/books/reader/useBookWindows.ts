@@ -37,8 +37,9 @@ export function useBookWindows() {
       // The GM: every picture opens in the image window, its one master (to
       // share, edit and test), wherever it was clicked. A player: the viewer.
       if (imageWindow.open) {
+        const own = tab.book === "@own";
         // Should it fail, the picture still opens (in the viewer): never a dead end.
-        void imageWindow.open({ book: tab.book, file: tab.file, name: tab.name, ...(at ? { at } : {}) }).catch(() => {
+        void imageWindow.open({ book: own ? "" : tab.book, file: tab.file, name: tab.name, ...(own ? { own: true } : {}), ...(at ? { at } : {}) }).catch(() => {
           pictures.open(tab);
           windows.open("images", "Pictures");
         });

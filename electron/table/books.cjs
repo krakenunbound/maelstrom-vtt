@@ -96,7 +96,7 @@ function createTableBooks(ctx) {
   // A picture shown to some of the players (to: their names) reaches only them.
   const seesImage = (client, item) => !client || client.role === "dm" || !Array.isArray(item.to) || item.to.some((name) => sameName(name, client.name));
   // A player learns only the books shared with them (never which adventure the GM has loaded).
-  const shelfView = (client) => ({ active: !client || client.role === "dm" ? [...shelf.active] : [...shelf.active].filter((id) => shelf.shared.has(id)), shared: [...shelf.shared].filter((id) => shelf.active.has(id)), images: shelf.images.filter((item) => seesImage(client, item)) });
+  const shelfView = (client) => ({ active: !client || client.role === "dm" ? [...shelf.active] : [...shelf.active].filter((id) => shelf.shared.has(id)), shared: [...shelf.shared].filter((id) => id === "__campaign__" || shelf.active.has(id)), images: shelf.images.filter((item) => seesImage(client, item)) });
   const fits = (info) => Boolean(info) && fitsRuleset(info, ruleset);
   // Auto-load built-in documentation books (autoLoad: true) for every ruleset unless the GM deactivated them.
   if (books) {
@@ -106,8 +106,12 @@ function createTableBooks(ctx) {
       if (item.players && !shelf.shared.has(item.id)) shelf.shared.add(item.id);
     }
   }
-  // The GM reads the campaign's active books; a player, those the GM opened to them.
-  const canRead = (client, book) => (client.role === "dm" ? fits(books?.info(book)) && shelf.active.has(books?.info(book)?.id ?? book) : shelf.active.has(book) && shelf.shared.has(book));
+  // The GM reads the campaign's active books (plus the virtual Campaign Book "__campaign__");
+  // a player reads those the GM opened to them.
+  const canRead = (client, book) => {
+    if (book === "__campaign__") return client.role === "dm" || shelf.shared.has("__campaign__");
+    return client.role === "dm" ? fits(books?.info(book)) && shelf.active.has(books?.info(book)?.id ?? book) : shelf.active.has(book) && shelf.shared.has(book);
+  };
   // A seat's shelf: the GM's, every module that fits (with whether it is
   // active and shared); a player's, the active books shared with them.
   const shelfFor = (client) =>
@@ -376,6 +380,13 @@ function createTableBooks(ctx) {
   }
 
   async function shareBook(book, on = true) {
+    if (book === "__campaign__") {
+      if (on) shelf.shared.add("__campaign__");
+      else shelf.shared.delete("__campaign__");
+      bumpShelf();
+      shelfChanged();
+      return shelfView();
+    }
     const info = bookFor(book);
     if (on && info.adventure) throw new Error(`${info.title} is an adventure, the GM's alone. Show the players its pictures and maps instead.`);
     if (on && !info.hasBook) throw new Error(`${info.title} has no book to read.`);

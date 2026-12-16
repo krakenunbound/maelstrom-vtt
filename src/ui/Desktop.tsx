@@ -68,6 +68,7 @@ const ThemesWindow = deferredPanel(() => import("./Settings").then(m => m.Themes
 const DiceHubWindow = deferredPanel(() => import("./Settings").then(m => m.DiceHubWindow));
 const DecalPicker = deferredPanel(() => import("./Settings").then(m => m.DecalPicker));
 const BooksWindow = deferredPanel(() => import("../books/Books").then(m => m.BooksWindow));
+const ModuleExport = deferredPanel(() => import("../books/ModuleExport").then(m => m.ModuleExport));
 const BookWindow = deferredPanel(() => import("../books/Books").then(m => m.BookWindow));
 const BookPageWindow = deferredPanel(() => import("../books/Books").then(m => m.BookPageWindow));
 const ImagesWindow = deferredPanel(() => import("../books/Books").then(m => m.ImagesWindow));
@@ -703,6 +704,7 @@ export function Desktop({
               {item.kind === "assistant" && gm ? <AssistantWindow /> : null}
               {item.kind === "sound" ? <SoundWindow session={session} /> : null}
               {item.kind === "books" ? <BooksWindow session={session} start={item.payload === "activation" ? "activation" : "books"} onOpenAdventure={gm ? onOpenAdventure : undefined} /> : null}
+              {item.kind === "export" && gm ? <ModuleExport session={session} /> : null}
               {item.kind === "book" && item.payload ? <BookWindow session={session} book={item.payload} /> : null}
               {item.kind === "bookpage" && item.payload ? <BookPageWindow session={session} payload={item.payload} /> : null}
               {item.kind === "images" ? <ImagesWindow session={session} /> : null}

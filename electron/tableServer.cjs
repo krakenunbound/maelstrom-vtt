@@ -1052,11 +1052,32 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       const ext = painted ? ".webp" : (/\.(png|jpe?g|webp|gif)$/i.exec(file)?.[0] ?? ".png").toLowerCase();
       return { sceneId, bytes: new Uint8Array(bytes), ext, width: size.width, height: size.height, ...map.mapOf(sceneId) };
     },
-    // A record's own picture (an NPC's portrait or token, an item's picture) as a module export takes it: the art
-    // library's file, or the book's picture it names ("images/x.webp@Book"). null: not to be found.
+    // A record's own picture, campaign image ("@own"), or book picture as a module export takes it.
     pictureForExport(reference, source = "") {
-      const id = String(reference ?? "").trim();
-      if (!id) return null;
+      const raw = String(reference ?? "").trim();
+      if (!raw) return null;
+      const isOwn = source === "@own" || raw.startsWith("@own|");
+      const id = raw.startsWith("@own|") ? raw.slice(5) : raw;
+      if (isOwn) {
+        const full = ownMapFile(id);
+        if (full && fs.existsSync(full)) {
+          try {
+            return { bytes: new Uint8Array(fs.readFileSync(full)), ext: (path.extname(id) || ".png").toLowerCase() };
+          } catch {
+            return null;
+          }
+        }
+        if (art?.has?.(id)) {
+          const file = art.file(id);
+          try {
+            const bytes = file ? (file.read ? file.read() : fs.readFileSync(file.path)) : null;
+            return bytes ? { bytes: new Uint8Array(bytes), ext: (path.extname(id) || ".png").toLowerCase() } : null;
+          } catch {
+            return null;
+          }
+        }
+        return null;
+      }
       if (art?.has?.(id)) {
         const file = art.file(id);
         let bytes = null;
@@ -1067,8 +1088,21 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         }
         return bytes ? { bytes: new Uint8Array(bytes), ext: (path.extname(id) || ".png").toLowerCase() } : null;
       }
+      if (source && books?.picture) {
+        const direct = books.picture(source, id);
+        if (direct?.bytes) return { bytes: new Uint8Array(direct.bytes), ext: (path.extname(id.split("@")[0]) || ".png").toLowerCase() };
+      }
       const found = modulePicture(id, source);
       return found ? { bytes: new Uint8Array(found.bytes), ext: (path.extname(id.split("@")[0]) || ".png").toLowerCase() } : null;
+    },
+    // The campaign's authored Campaign Book ("__campaign__") for .kpack export.
+    campaignBookForExport() {
+      const chapters = bookContents.get("__campaign__") ?? [];
+      const pages = {};
+      for (const [key, page] of bookEdits) {
+        if (key.startsWith("__campaign__|")) pages[key.slice("__campaign__|".length)] = page;
+      }
+      return { chapters, pages };
     },
     // A record an active book's page links to (Copy to campaign), read from the book.
     async readBookRecord(book, bookPath) {

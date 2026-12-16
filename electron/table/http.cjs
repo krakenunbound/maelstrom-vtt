@@ -94,7 +94,7 @@ function createTableHttp({
         asker &&
           file &&
           url.pathname === "/table/own-picture" &&
-          (shelf.images.some((item) => item.book === "@own" && item.file === askedFile && seesImage(asker, item)) || theaterAllowsOwnPicture(askedFile)),
+          (shelf.shared.has("__campaign__") || shelf.images.some((item) => item.book === "@own" && item.file === askedFile && seesImage(asker, item)) || theaterAllowsOwnPicture(askedFile)),
       );
       if ((!gmOf(url) && !sharedOwn) || !file) {
         res.writeHead(gmOf(url) || sharedOwn ? 404 : 403, { "Cache-Control": "no-store" });

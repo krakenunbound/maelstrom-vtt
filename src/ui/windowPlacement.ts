@@ -1,7 +1,7 @@
 import type { ScreenPlace } from "./PopOut";
 import { cssRect, pageZoom } from "./pageZoom";
 
-export type WindowKind = "folders" | "campaign" | "system" | "theater" | "assets" | "studio" | "imagelist" | "assistant" | "characters" | "party" | "combat" | "players" | "sheet" | "settings" | "themes" | "decals" | "wallpapers" | "gmicons" | "towers" | "deathmarkers" | "calendar" | "effects" | "clocks" | "motd" | "krits" | "library" | "dice" | "sound" | "books" | "book" | "bookpage" | "images" | "picture" | "notes" | "note" | "charselect" | "records" | "record" | "adventure" | "story" | "imageprep" | "map" | "cards" | "ships" | "bookrecord" | "oracles" | "delve" | "sessionlog" | "readaloud" | "packwindow";
+export type WindowKind = "folders" | "campaign" | "system" | "theater" | "assets" | "studio" | "imagelist" | "assistant" | "characters" | "party" | "combat" | "players" | "sheet" | "settings" | "themes" | "decals" | "wallpapers" | "gmicons" | "towers" | "deathmarkers" | "calendar" | "effects" | "clocks" | "motd" | "krits" | "library" | "dice" | "sound" | "books" | "book" | "bookpage" | "images" | "picture" | "notes" | "note" | "charselect" | "records" | "record" | "adventure" | "story" | "imageprep" | "map" | "cards" | "ships" | "bookrecord" | "oracles" | "delve" | "sessionlog" | "readaloud" | "packwindow" | "export";
 export type Placement = { x: number; y: number; w: number; h: number; out?: ScreenPlace | null; pinned?: boolean; onTop?: boolean };
 // minimized: tucked away to the tray (still open: its state kept), brought back from the tray or its sidebar button.
 export type OpenWindow = { key: string; kind: WindowKind; title: string; payload?: string; z: number; popped: boolean; minimized?: boolean } & Placement;
@@ -53,6 +53,7 @@ const DEFAULTS: Record<WindowKind, Placement> = {
   sound: { x: 404, y: 70, w: 620, h: 640 },
   // Wide and tall enough to show the first row of module covers and their Active/Players checkboxes without clipping.
   books: { x: 404, y: 64, w: 620, h: 740 },
+  export: { x: 300, y: 52, w: 880, h: 760 },
   book: { x: 150, y: 44, w: 1120, h: 780 },
   bookpage: { x: 480, y: 90, w: 620, h: 660 },
   images: { x: 190, y: 56, w: 960, h: 720 },

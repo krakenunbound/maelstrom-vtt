@@ -1,7 +1,7 @@
 export type Visibility = "gm" | "owner" | "all" | string[];
 
 // The host's content requests (electron/content.cjs), each with its agent tool.
-export type ContentRequest = "record-copy" | "record-revert" | "story" | "table-roll" | "identify" | "encounter" | "parcel" | "quest" | "chat-log" | "npc-import" | "item-forge" | "race-import" | "item-import" | "module-export" | "party-bastion" | "module-set" | "character-apply" | "shop" | "foundry-import";
+export type ContentRequest = "record-copy" | "record-revert" | "story" | "table-roll" | "identify" | "encounter" | "parcel" | "quest" | "chat-log" | "npc-import" | "item-forge" | "race-import" | "item-import" | "module-export" | "module-export-info" | "party-bastion" | "module-set" | "character-apply" | "shop" | "foundry-import";
 export type TableRecord = {
   id: string;
   type: string;
