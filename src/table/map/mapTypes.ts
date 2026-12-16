@@ -96,6 +96,8 @@ export type MapActions = {
   shareMap?: (to?: string[]) => void;
   // The GM's player vision preview (the players' view of this map, or one selected token's eyes alone).
   visionPreview?: (on: boolean, tokenId?: string) => void;
+  // The GM's disposable play test controls (test player token, darkvision, light source, scene ambient).
+  playtest?: (on: boolean, at?: { x: number; y: number }, opts?: { lamp?: string; vision?: number; ambient?: string; place?: boolean }) => void;
   draw: (points: number[], color: string | null, width: number, shape?: DrawShape, fade?: boolean) => void;
   updateDrawing?: (id: string, points: number[]) => void;
   eraseDrawing: (id: string) => void;

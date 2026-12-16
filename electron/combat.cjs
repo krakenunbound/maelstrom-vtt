@@ -89,12 +89,14 @@ function cleanEffect(raw) {
 }
 // An effect's duration in rounds from a number of its units (FG's: minutes, hours, days),
 // honoring the active ruleset's round length (6s in 5E/3.5E, 10s in C&C/BFRPG, 60s in AD&D 2E).
-const SECONDS_IN = { minute: 60, hour: 3600, day: 86400 };
-function inRounds(input, roundSeconds = 6) {
+const time = require("./combat/time.cjs");
+const effectScope = require("./combat/effectScope.cjs");
+const SECONDS_IN = { minute: 60, hour: 3600, day: 86400, turn: 600 };
+function inRounds(input, gameOrSeconds = 6) {
   if (!input || typeof input !== "object" || !SECONDS_IN[input.units] || input.inRounds) return input;
-  const secs = Math.max(1, num(roundSeconds, 6));
-  const factor = Math.max(1, Math.round(SECONDS_IN[input.units] / secs));
-  return { ...input, duration: Math.round(num(input.duration, 0)) * factor, ...(num(input.total, 0) > 0 ? { total: Math.round(num(input.total, 0)) * factor } : {}), inRounds: true };
+  const game = typeof gameOrSeconds === "object" && gameOrSeconds ? gameOrSeconds : { roundSeconds: Math.max(1, num(gameOrSeconds, 6)) };
+  const convert = (value) => time.durationRounds(value, input.units, game);
+  return { ...input, duration: convert(input.duration), ...(num(input.total, 0) > 0 ? { total: convert(input.total) } : {}), inRounds: true };
 }
 // The effects with an Apply limit that counted on a roll, by creature, until that roll (or action) is done.
 const usedNow = new Map();
@@ -2367,14 +2369,25 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
     vitals: (entry) => vitals(entry),
     persisted: () => JSON.parse(JSON.stringify(state)),
     // Game time passes outside the turn order (the calendar moved on): every
-    // creature's effects count it down in rounds of this game's length.
+    // creature's effects count it down in rounds of this game's length,
+    // preserving sub-round second remainders across advances and restarts.
     passTime(minutes) {
-      const roundSeconds = rulesetActions()?.roundSeconds ?? 6;
-      const rounds = Math.floor((Math.max(0, num(minutes, 0)) * 60) / roundSeconds);
-      if (rounds <= 0) return 0;
-      for (const entry of state.entries) entry.effects = tickEffects(entry.effects, rounds, tickOptions(entry));
+      const step = time.elapsed(state, minutes, rulesetActions());
+      state.elapsedSeconds = step.elapsedSeconds;
+      state.elapsedRound = step.elapsedRound;
+      if (step.rounds <= 0) {
+        if (step.elapsedSeconds > 0) changed();
+        return 0;
+      }
+      for (const entry of state.entries) entry.effects = tickEffects(entry.effects, step.rounds, tickOptions(entry));
       changed();
-      return rounds;
+      return step.rounds;
+    },
+    auraStep(token, range) {
+      if (typeof range === "function") effectScope.moved(token, state.entries, range);
+    },
+    scopedEntry(entry, against = null, range = null) {
+      return effectScope.scope(entry, against, state.entries, range);
     },
     // A spell's area and who casts it (a template's size and its caster), read
     // from the spell's data and words; instant: its template goes at the next turn.
@@ -2426,7 +2439,7 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
       }
       return { bonus, dice, advantage, disadvantage, autoFail };
     },
-    roundSeconds: () => rulesetActions()?.roundSeconds ?? 6,
+    roundSeconds: () => time.roundLength(rulesetActions()),
   };
   // Table-scoped operations available to trusted host rulesets.
   const services = {

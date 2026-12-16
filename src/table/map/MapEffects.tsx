@@ -2,6 +2,8 @@ import { cssRect } from "../../ui/pageZoom";
 import { lazy, Suspense, useRef } from "react";
 import type { MapSeeing, TableMap } from "../../session/useSession";
 import { fxMaskStyle } from "../fxMask";
+import { MapGrade, isGrade } from "../MapGrade";
+import type { WeatherType } from "../Weather";
 import type { MapModel } from "./useMapModel";
 
 const CombatVfxLayer = lazy(() => import("../CombatVfxLayer"));
@@ -129,9 +131,11 @@ export function MapEffects({ model }: { model: MapModel }) {
 
       {(() => {
         if (map.sceneId !== scene.id || (vision !== null && vision.length === 0)) return null;
-        const activeFx = (map.fx ?? []).filter((layer) => layer.shown && (!layer.group || (map.groups ?? []).find((group) => group.name === layer.group)?.shown !== false));
+        const visibleFx = (map.fx ?? []).filter((layer) => layer.shown && (!layer.group || (map.groups ?? []).find((group) => group.name === layer.group)?.shown !== false));
+        const gradeFx = visibleFx.filter((layer) => isGrade(layer.type));
+        const activeFx = visibleFx.filter((layer) => !isGrade(layer.type));
         const hasSceneWeather = map.settings.weather.type !== "none";
-        if (activeFx.length === 0 && !hasSceneWeather) return null;
+        if (gradeFx.length === 0 && activeFx.length === 0 && !hasSceneWeather) return null;
         // Restrict every weather WebGL canvas strictly to the visible map bounds (clamped to the viewport)
         // so zero rain/clouds/snow spill into the void and zero GPU memory is wasted off-map.
         const box = vpSize.w > 0 && vpSize.h > 0 ? vpSize : (() => { const r = cssRect(viewport.current); return { w: r?.width ?? 0, h: r?.height ?? 0 }; })();
@@ -166,12 +170,17 @@ export function MapEffects({ model }: { model: MapModel }) {
         const localCam = { x: camera.x - clipL, y: camera.y - clipT, scale: camera.scale };
         return (
           <div className="weather-vision-clip" style={{ position: "absolute", inset: 0, zIndex: 7, pointerEvents: "none", ...(visionClip ? { clipPath: visionClip } : {}) }}>
+            {gradeFx.map((layer, index) => {
+              const image = fxMasks.get(layer.id);
+              const masked = image ? fxMaskStyle(image, frame.worldWidth, frame.worldHeight, localCam) : undefined;
+              return <MapGrade key={layer.id} layer={layer} id={`map-grade-${scene.id}-${index}`} rect={weatherRect} maskStyle={masked} />;
+            })}
             {activeFx.map((layer) => {
               const image = fxMasks.get(layer.id);
               const masked = image ? fxMaskStyle(image, frame.worldWidth, frame.worldHeight, localCam) : undefined;
               return (
                 <Suspense key={layer.id} fallback={null}>
-                  <Weather type={layer.type} intensity={layer.intensity} direction={layer.direction} amount={layer.amount} speed={layer.speed} camera={localCam} rect={weatherRect} mask={masked} />
+                  <Weather type={layer.type as WeatherType} intensity={layer.intensity} direction={layer.direction} amount={layer.amount} speed={layer.speed} camera={localCam} rect={weatherRect} mask={masked} />
                 </Suspense>
               );
             })}

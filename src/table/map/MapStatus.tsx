@@ -1,6 +1,7 @@
 import { Icon } from "../../ui/icons";
 import { cssRect } from "../../ui/pageZoom";
 import { MoveApprovals, TrapsSprung } from "../MovePlay";
+import { PlaytestBar } from "../PlaytestBar";
 import { GM } from "../../ui/gmTitle";
 import type { MapModel } from "./useMapModel";
 
@@ -21,6 +22,7 @@ export function MapStatus({ model }: { model: MapModel }) {
           {hint}
         </p>
       ) : null}
+      {gmSeat && map.testing && map.test ? <PlaytestBar test={map.test} actions={actions} /> : null}
       {gmSeat && map.previewing ? (() => {
         const activeToken = map.previewTokenId ? map.tokens.find((token) => token.id === map.previewTokenId) ?? null : null;
         const senseLabel = activeToken ? (activeToken.senses?.trim() || (activeToken.seesFt > 0 ? `Darkvision ${activeToken.seesFt} ${units}` : "Normal sight")) : "";

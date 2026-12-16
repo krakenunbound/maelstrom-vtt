@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 240" width="900" height="240">
+<defs>
+ <linearGradient id="dawn" x2="0" y2="1"><stop stop-color="#873950"/><stop offset=".48" stop-color="#e77d54"/><stop offset="1" stop-color="#ffdc87"/></linearGradient>
+ <g id="spire"><path d="M0 0l-14 48h4v88h20V48h4Z"/><path d="M-3 69v-9q3-9 6 0v9z" fill="#ffd888"/><path d="M0 7v-25l22 5-22 6" stroke="currentColor"/></g>
+</defs>
+<path fill="url(#dawn)" d="M0 0h900v240H0z"/>
+<g fill="none" stroke="#ffe6a1"><circle cx="759" cy="113" r="94"/><circle cx="759" cy="113" r="101" stroke-dasharray="1 6" stroke-width="6"/></g>
+<circle cx="759" cy="113" r="76" fill="#ffe5a0"/>
+<path fill="#ac5452" d="M0 151l172-80 98 64 113-34 164 54 60-36 115 58 139-36 39-47v146H0Z"/>
+<g fill="#68334b" color="#68334b"><use href="#spire" x="810" y="81"/><use href="#spire" transform="translate(727 78) scale(.84)"/><use href="#spire" transform="translate(762 50) scale(1.13)"/><path d="M692 207v-66h20v9h18v-9h87v-10h27v90Z"/></g>
+<g fill="#361e36" color="#361e36"><path d="M0 106l180 82 277-29 160 40 190-18 93-66v125H0Z"/><use href="#spire" transform="translate(868 59) scale(1.33)"/><use href="#spire" x="691" y="112"/></g>
+<path fill="none" stroke="#4a2439" stroke-width="3" d="M625 49q9 0 16 7 4-9 14-10M651 78q6-1 12 4 3-8 11-9M592 55l11 5 7-7"/>
+</svg>

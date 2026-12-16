@@ -1,0 +1,71 @@
+/* Scoped to the sheet so dice, cards, table and character state stay independent. */
+:is([data-sheet-style="moonveil"],[data-sheet-style-pick="moonveil"]) {
+  --scene:url("./moonveil.svg"); --night:#18172c; --surface:#292445; --metal:#dbc1ff;
+  --display:Cinzel,Georgia,serif; --curve:18px 5px; --badge:50%; --crest:"☾";
+  --pattern:radial-gradient(ellipse at top right,#5f508944,transparent 70%);
+}
+:is([data-sheet-style="starfarer"],[data-sheet-style-pick="starfarer"]) {
+  --scene:url("./starfarer.svg"); --night:#081922; --surface:#0c2b39; --metal:#62e1eb;
+  --display:Consolas,"Courier New",monospace; --curve:2px; --badge:2px; --crest:"✧";
+  --pattern:repeating-linear-gradient(0deg,#88ceff0c 0 1px,transparent 1px 22px),repeating-linear-gradient(90deg,#88ceff0c 0 1px,transparent 1px 22px);
+}
+:is([data-sheet-style="sunspire"],[data-sheet-style-pick="sunspire"]) {
+  --scene:url("./sunspire.svg"); --night:#261519; --surface:#48252a; --metal:#ffd182;
+  --display:Georgia,"Times New Roman",serif; --curve:4px 4px 12px 12px; --badge:50% 50% 6px 6px; --crest:"☀";
+  --pattern:repeating-linear-gradient(45deg,transparent 0 23px,#edbb6210 23px 24px);
+}
+:is([data-sheet-style-pick=moonveil],[data-sheet-style-pick=starfarer],[data-sheet-style-pick=sunspire]) .sheet-sample {
+  background:linear-gradient(90deg,var(--night),transparent 78%),var(--scene) right top/auto 74% no-repeat,var(--night);
+  font-family:var(--display); text-shadow:0 1px 4px #000;
+  & i { border-radius:var(--badge); border-color:var(--metal); }
+  & b { color:var(--metal); background:var(--surface); border-color:var(--metal); border-radius:var(--curve); }
+  & span:last-child { background:linear-gradient(90deg,var(--metal) 72%,var(--surface) 72%); }
+}
+:root .cc-sheet.cc-sheet:is([data-sheet-style=moonveil],[data-sheet-style=starfarer],[data-sheet-style=sunspire]) {
+  --brass:var(--sheet-hue,var(--metal)); --ink:#f6f5f2; --text:var(--ink); --panel:var(--night); --field:var(--night);
+  --muted:color-mix(in srgb,var(--metal) 25%,#c6c4c4);
+  --line:color-mix(in srgb,var(--metal) 36%,var(--night));
+  background:var(--pattern),var(--night); color:var(--ink); border-radius:7px;
+  & .cc-body { padding:6px; }
+  & .cc-head {
+    border-radius:var(--curve); border-color:var(--brass);
+    background:linear-gradient(90deg,var(--night) 0%,color-mix(in srgb,var(--night) 86%,transparent) 48%,transparent 90%),var(--scene) right center/cover no-repeat;
+  }
+  & .cc-portrait { border-radius:var(--badge); border:2px solid var(--brass); box-shadow:0 2px 14px #0007; }
+  & .cc-name { font:700 1.38rem var(--display); color:#fff; text-shadow:0 1px 5px #000; }
+  & .cc-identity .cc-box, & .cc-identity .cc-name { background:color-mix(in srgb,var(--night) 78%,transparent); border-color:var(--line); border-radius:var(--curve); }
+  & .cc-identity .cc-name { padding-inline:6px; }
+  & :is(.cc-panel,.package-sheet fieldset,.package-card) { border-radius:var(--curve); background:linear-gradient(130deg,var(--surface),var(--night)); border-color:var(--line); }
+  & :is(.cc-panel h4,.package-sheet legend,.package-card strong,.cc-tabs button) { color:var(--brass); font-family:var(--display); }
+  & :is(.cc-panel h4,.package-sheet legend,.package-sheet header strong)::before { content:var(--crest) / ""; margin-right:.45em; color:var(--brass); }
+  & .cc-tabs { min-height:0; overflow:auto; scrollbar-width:thin; padding-top:0; background:var(--night); }
+  & .cc-tabs button { flex-shrink:0; color:var(--muted); }
+  & .cc-tabs button[aria-selected=true] { color:var(--night); background:var(--brass); font-weight:700; }
+  & .cc-field, & .package-sheet :is(input,select,textarea) { color:var(--text); border-color:var(--line); background-color:var(--night); }
+  & :is(.cc-field,.package-sheet input):focus-visible { outline:2px solid var(--brass); outline-offset:1px; }
+  & .package-card button+button { border-radius:var(--curve); background:var(--surface); }
+}
+.cc-sheet[data-sheet-style=moonveil] {
+  & .cc-head { border-style:double; border-width:3px; }
+  & .cc-tabs button { border-radius:0 12px 12px 0; }
+  & .cc-boxes .cc-box { border-radius:12px 3px; }
+}
+.cc-sheet[data-sheet-style=starfarer] {
+  grid-template-columns:34px minmax(0,1fr);
+  & .cc-body { grid-column:2; grid-row:1; }
+  & .cc-tabs { grid-column:1; grid-row:1; border-left:0; border-right:1px solid var(--line); }
+  & .cc-tabs button { transform:rotate(180deg); }
+  & .cc-head { border-left:4px solid var(--brass); }
+  & :is(.cc-panel,.package-sheet fieldset) { border-top:2px solid var(--line); }
+  & :is(.cc-field.number,.package-control output) { font-family:var(--display); font-variant-numeric:tabular-nums; }
+}
+.cc-sheet[data-sheet-style=sunspire] {
+  grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr);
+  & .cc-body { grid-row:2; }
+  & .cc-tabs { grid-row:1; flex-direction:row; border-bottom:1px solid var(--brass); }
+  & .cc-tabs button { writing-mode:horizontal-tb; padding:9px 12px; border-radius:6px 6px 0 0; }
+  & .cc-panel h4 { font-variant:small-caps; letter-spacing:.06em; }
+}
+@container (min-width: 535px) {
+  .cc-sheet:is([data-sheet-style=moonveil],[data-sheet-style=starfarer],[data-sheet-style=sunspire]) .cc-head { padding-right:24%; }
+}

@@ -573,6 +573,9 @@ export interface ActionsSpec {
   game?: "5e" | "35e" | "2e" | "bf" | "cnc"; // shared/actions/parse.mjs's game words
   saves: { dc: "spell" | "cl" | "none" }; // a spell's DC (5E, 3.5E), the caster level (C&C), or a plain save (2E, BF)
   damageTypes: boolean; // resistances, immunities and vulnerabilities by type
+  failedRoundSeconds?: number;
+  failedTurnSeconds?: number;
+  turnSeconds?: number; // exploration turn, independent of initiative
   roundSeconds: number; // a round in game time (burn times, the calendar)
   friendlyFire: boolean; // an area's damage hits allies inside it too
   conditions?: string[]; // core condition ids it lists (absent: all)

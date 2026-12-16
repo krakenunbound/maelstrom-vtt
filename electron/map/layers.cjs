@@ -118,7 +118,7 @@ function cleanDrawing(raw) {
 // The mask is the GM's painted areas, as many as wanted: shapes (polygons:
 // rectangles, corners clicked) and brush strokes (a line of points with a
 // width), all together; soft: how far its edge fades, in map pixels.
-const FX_TYPES = ["rain", "storm", "snow", "blizzard", "fog", "clouds", "sandstorm", "embers", "ash", "leaves", "water"];
+const FX_TYPES = ["rain", "storm", "snow", "blizzard", "fog", "clouds", "sandstorm", "embers", "ash", "leaves", "water", "adjust_colors", "grayscale", "time_of_day"];
 function cleanFx(raw) {
   if (!raw || typeof raw !== "object") return null;
   const unit = (value, fallback) => Math.min(1, Math.max(0, num(value, fallback)));
@@ -143,6 +143,11 @@ function cleanFx(raw) {
     group: text(raw.group, "").slice(0, 40),
     players: raw.players !== false,
     shown: raw.shown !== false,
+    ...(raw.red != null ? { red: unit(raw.red, 0.5) } : {}),
+    ...(raw.green != null ? { green: unit(raw.green, 0.5) } : {}),
+    ...(raw.blue != null ? { blue: unit(raw.blue, 0.5) } : {}),
+    ...(raw.brightness != null ? { brightness: unit(raw.brightness, 0.5) } : {}),
+    ...(raw.time != null ? { time: ((num(raw.time, 0.5) % 1) + 1) % 1 } : {}),
   };
 }
 

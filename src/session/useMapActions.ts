@@ -46,7 +46,11 @@ export function useMapActions({
   const mapUndo = useCallback(() => send({ type: "map-undo" }), [send]);
   // The GM's image window: closed, or a play test (a test token, the players' view) on or off.
   const prepClose = useCallback(() => send({ type: "prep-close" }), [send]);
-  const playtest = useCallback((on: boolean, at?: { x: number; y: number }) => send({ type: "playtest", on, ...(at ? { at } : {}) }), [send]);
+  const playtest = useCallback(
+    (on: boolean, at?: { x: number; y: number }, opts?: { lamp?: string; vision?: number; ambient?: string; place?: boolean }) =>
+      send({ type: "playtest", on, ...(at ? { at } : {}), ...(opts ?? {}) }),
+    [send],
+  );
   // The player vision preview (the players' view of the GM's map, or a single token's eyes), and the table map shared or not.
   const visionPreview = useCallback((on: boolean, tokenId?: string) => send({ type: "playtest", preview: on, ...(tokenId !== undefined ? { tokenId } : {}) }), [send]);
   const shareTableMap = useCallback((on: boolean) => send(on ? { type: "map-share" } : { type: "scene-share", on: false }), [send]);

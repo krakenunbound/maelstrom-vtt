@@ -1,0 +1,46 @@
+.cc-portrait-frame .cc-local-settings {
+  position:absolute; bottom:0; left:0; display:grid; place-items:center; padding:0;
+  width:29px; height:29px; border:1px solid var(--brass,#CDAF72); color:#f4dfae;
+  border-radius:50%; background:#1b222c; cursor:pointer;
+}
+.cc-sheet-options { width:min(310px,92vw); max-height:90vh; overflow:auto; padding:18px;
+  border:1px solid var(--brass,#CDAF72); border-radius:10px; background:var(--panel,#18232c); color:var(--ink,#e9ebef); }
+.cc-sheet-options[open] { display:grid; gap:13px; }
+.cc-sheet-options::backdrop { background:#04090e88; }
+.cc-sheet-options label { display:flex; align-items:center; gap:9px; }
+.cc-sheet-options select { margin-left:auto; width:auto; max-width:65%; }
+.cc-sheet[data-sheet-color="amber"], .sheet-picker[data-sheet-color="amber"] { --sheet-hue:#edaa45; }
+.cc-sheet[data-sheet-color="ocean"], .sheet-picker[data-sheet-color="ocean"] { --sheet-hue:#53b9ea; }
+.cc-sheet[data-sheet-color="jade"], .sheet-picker[data-sheet-color="jade"] { --sheet-hue:#42c89a; }
+.cc-sheet[data-sheet-color="orchid"], .sheet-picker[data-sheet-color="orchid"] { --sheet-hue:#c092ed; }
+.cc-sheet[data-sheet-color] .cc-head, .cc-sheet[data-sheet-color] .cc-tabs button[aria-selected="true"] {
+  --herald-gold:var(--sheet-hue); border-color:var(--sheet-hue); box-shadow:inset 0 -3px var(--sheet-hue);
+}
+.cc-sheet[data-sheet-density="compact"] .cc-head { grid-template-columns:78px minmax(0,1fr); gap:10px; padding:6px; }
+.cc-sheet[data-sheet-density="compact"] .cc-portrait-frame,.cc-sheet[data-sheet-density="compact"] .cc-portrait { width:78px;height:78px; }
+.cc-sheet[data-sheet-density="compact"] .cc-portrait-frame .cc-token { width:36px; height:36px; bottom:0; right:0; }
+.cc-sheet[data-sheet-density="compact"] :is(.cc-boxes,.cc-identity) {gap:4px;}
+@container (max-width:320px) {
+  .cc-sheet[data-sheet-density="compact"] .cc-head { grid-template-columns:minmax(0,1fr); }
+}
+
+.sheet-picker { --accent-sheet:var(--sheet-hue,var(--brass,#d2a15a)); display:grid; gap:12px; min-width:0; width:100%; align-content:start; }
+.sheet-picker :is(h3,p) { margin:0; }
+.sheet-picker > label { display:flex; align-items:center; gap:8px; overflow-wrap:anywhere; }
+.sheet-picker input { accent-color:var(--accent-sheet); }
+.sheet-picker > label select { width:auto; margin-left:auto; }
+.sheet-choices { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr)); gap:12px; }
+.sheet-picker .sheet-choice { display:grid; position:relative; align-content:start; gap:6px; min-width:0; cursor:pointer; border:1px solid var(--line,#76684b); border-radius:10px; padding:12px; }
+.sheet-choice input[type=radio] { position:absolute; right:10px; top:116px; width:16px; height:16px; margin:0; }
+.sheet-choice strong { padding-right:24px; }
+.sheet-choice:has(:checked), .sheet-choice:hover { border-color:var(--accent-sheet); background:color-mix(in srgb,var(--accent-sheet) 9%,transparent); }
+.sheet-choice:focus-within { outline:2px solid var(--accent-sheet); outline-offset:2px; }
+.sheet-sample { display:grid; gap:6px; padding:9px; border-radius:6px; color:#f6e9d2; background:#24272b; font:600 13px Georgia,serif; height:96px; box-sizing:border-box; }
+.sheet-sample span { display:flex; gap:8px; align-items:center; }
+.sheet-sample i { width:28px; height:28px; border:1px solid #b9a88b; background:radial-gradient(circle at 50% 38%,#c2ad91 21%,transparent 23%),radial-gradient(ellipse at 50% 104%,#757c88 43%,#313a48 45%); }
+.sheet-sample b { flex:1; text-align:center; padding:4px; border:1px solid #766a5b; }
+.sheet-sample span:last-child { height:5px; background:linear-gradient(90deg,#ac9575 72%,#494a50 72%); }
+[data-sheet-style-pick=herald] .sheet-sample { background:radial-gradient(ellipse at top left,#855528,transparent 68%),linear-gradient(#352d49,#191c23 65%); }
+[data-sheet-style-pick=herald] .sheet-sample i { border-radius:50% 50% 40% 40%; border-color:var(--accent-sheet); }
+[data-sheet-style-pick=herald] .sheet-sample b { border-radius:5px 5px 50% 50%; background:linear-gradient(#35577e,#19283a); border-color:#6389b4; }
+[data-sheet-style-pick=herald] .sheet-sample span:last-child { border-radius:8px; background:linear-gradient(90deg,#67dc74 72%,#443a38 72%); }

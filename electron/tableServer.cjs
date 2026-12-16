@@ -420,6 +420,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   // Player vision preview: the players' view (all their tokens), no test token.
   const PREVIEW_SEAT = { role: "player", name: "@preview", everyone: true, looking: true };
   let testing = false;
+  let testRun = null;
   let previewing = false;
   // Maps whose own vision preview has been put on once this sitting (the GM may turn it off after).
   const previewedMaps = new Set();
@@ -433,7 +434,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         ? { role: "player", name: previewAs, looking: true }
         : PREVIEW_SEAT;
   const gmMap = () => (prep.scene() ? prep : map);
-  const mapOf = (client) => (client.role === "dm" ? gmMap() : map);
+  const mapOf = (client) => (client.role === "dm" ? (testing && testRun ? testRun.map : gmMap()) : map);
 
   // The combat tracker: each seat is sent its own view (combat.cjs viewFor).
   const combat = createCombat({
@@ -628,18 +629,38 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   // Each seat is sent its own view of the map (mapState viewFor), once per
   // burst of changes.
   let mapsPending = false;
-  // The play test: a test token (a player's, "@test") on the GM's map, and the
-  // GM's view becomes that player's; off, the test token goes.
-  function setPlaytest(on, at) {
-    const working = gmMap();
-    if (!working.scene()) throw new Error("Open an image first.");
-    const seat = { role: "dm", name: "GM" };
-    for (const token of working.tokens().filter((item) => item.owner === TEST_SEAT.name)) working.remove(token.id, seat);
-    testing = Boolean(on);
-    if (!testing) return;
-    const x = Number(at?.x);
-    const y = Number(at?.y);
-    working.place({ name: "Test player", owner: TEST_SEAT.name, faction: "friend", ...(Number.isFinite(x) && Number.isFinite(y) ? { x, y } : {}) }, seat);
+  // The play test: an isolated disposable copy of the active scene (electron/table/playtest.cjs)
+  // so testing player vision, lights, and scene ambient never mutates live campaign state.
+  function setPlaytest(on, at, input = {}) {
+    if (!on) {
+      testing = false;
+      testRun = null;
+      return;
+    }
+    const base = gmMap();
+    if (!base.scene()) throw new Error("Open an image first.");
+    if (!testing || !testRun || testRun.map.scene()?.id !== base.scene()?.id) {
+      testRun = require("./table/playtest.cjs").createPlaytest(base, {
+        ruleset,
+        records,
+        options: getOptions,
+        sceneImageSize,
+      });
+      testing = true;
+    }
+    const patch = {
+      ...(at ? { at } : {}),
+      ...(typeof input?.lamp === "string" ? { lamp: input.lamp } : {}),
+      ...(input?.vision !== undefined ? { vision: Number(input.vision) } : {}),
+      ...(typeof input?.ambient === "string" ? { ambient: input.ambient } : {}),
+      ...(input?.place === true ? { place: true } : {}),
+    };
+    testRun.configure(patch);
+    // If turned on without clicking to place yet and no place-mode requested, keep controls ready.
+    if (!testRun.controls.id && !at && input?.place !== true && !Object.keys(patch).length) {
+      const sc = testRun.map.scene();
+      testRun.configure({ at: { x: Math.round((sc?.width ?? 1000) / 2), y: Math.round((sc?.height ?? 1000) / 2) } });
+    }
   }
   const { torchClocks, torchListFor, sendTorches, syncTorches, advanceTorches, torchAction, lightPresetOf } = createTorchTimers({
     saved, hiddenFor, clients, map, prep, combat, effects, records, bookkeeping, sendCombat, sendMaps, addChat, send, getOptions,
@@ -688,10 +709,19 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
             if (!hidden) sendExplored(ws, client, map, remembers ? (opts.partyVision ? "*" : client.name) : null);
             continue;
           }
-          const working = gmMap();
-          const tickCache = working === prep ? prepTickCache : mapTickCache;
-          const view = working.viewFor(testing ? TEST_SEAT : previewing ? previewSeat() : seatOf(client), client.assetToken, tickCache);
-          sendMapView(ws, client, { ...view, prep: working === prep ? working.scene()?.id ?? null : null, testing, previewing, previewAs: previewing ? previewAs : "", previewTokenId: previewing ? previewTokenId : "", sceneHidden: sceneHiddenNow() });
+          const working = testing && testRun ? testRun.map : gmMap();
+          const tickCache = working === prep ? prepTickCache : working === map ? mapTickCache : new Map();
+          const view = working.viewFor(testing && testRun ? testRun.seat : previewing ? previewSeat() : seatOf(client), client.assetToken, tickCache);
+          sendMapView(ws, client, {
+            ...view,
+            prep: gmMap() === prep ? prep.scene()?.id ?? null : null,
+            testing,
+            ...(testing && testRun ? { test: { ...testRun.controls } } : {}),
+            previewing,
+            previewAs: previewing ? previewAs : "",
+            previewTokenId: previewing ? previewTokenId : "",
+            sceneHidden: sceneHiddenNow(),
+          });
           // The GM's player vision preview shows every player's explored areas together (or that token/player's alone).
           const exploredKey = previewing ? (previewTokenId ? (working.tokens().find((t) => t.id === previewTokenId)?.owner || "") : previewAs || "*") : null;
           sendExplored(ws, client, working, exploredKey);

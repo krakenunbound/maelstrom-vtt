@@ -3,6 +3,8 @@ import type { Session, TableRecord } from "../../session/useSession";
 import { Icon } from "../../ui/icons";
 import { rulesetFor } from "../../../shared/rulesets/registry.mjs";
 import { DropZone, linkRecord } from "./RecordDrop";
+import { ParcelDetails } from "../EmbeddedDetails";
+import { FormattedText } from "../records/FormattedText";
 
 // --- Treasure parcels ------------------------------------------------------------------
 export function ParcelView({ session, record, editable }: { session: Session; record: TableRecord; editable: boolean }) {
@@ -24,6 +26,11 @@ export function ParcelView({ session, record, editable }: { session: Session; re
       .catch((error) => setStatus(error instanceof Error ? error.message : "Could not do that."));
   return (
     <div className="parcel-view" data-parcel={record.id}>
+      <ParcelDetails
+        dm={session.role === "dm"}
+        description={record.data.description ?? record.data.text}
+        format={(text) => <FormattedText text={text} />}
+      />
       <h4>Items</h4>
       <ul className="parcel-items">
         {items.length === 0 ? <li className="hint">No items.</li> : null}

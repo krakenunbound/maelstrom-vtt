@@ -173,6 +173,7 @@ export type TableMap = {
   // whether the player vision preview is on, and whether the table map is held back from the players.
   prep?: string | null;
   testing?: boolean;
+  test?: { placing: boolean; id: string; lamp: string; vision: number; ambient: string };
   previewing?: boolean;
   // View as: the player or single token whose eyes the preview is ("": every player's).
   previewAs?: string;
@@ -244,7 +245,7 @@ export type DeathMarker = { id: string; x: number; y: number; set: string; varia
 export type MapDrawing = { id: string; by: string; color: string; width: number; points: number[]; shape?: "line" | "arrow" | "rect" | "ellipse" | "circle" | "cone" | "poly"; fill?: string; fillAlpha?: number; alpha?: number; group?: string };
 
 // An FX layer (FG's FX tab).
-export type MapFx = { id: string; name: string; type: import("../table/Weather").WeatherType; amount: number; intensity: number; speed: number; direction: number; mask: { use: boolean; mode: "inside" | "outside"; polygons: number[][]; strokes?: { width: number; points: number[] }[]; soft?: number }; group: string; players: boolean; shown: boolean };
+export type MapFx = { id: string; name: string; type: import("../table/Weather").WeatherType | "adjust_colors" | "grayscale" | "time_of_day"; amount: number; intensity: number; speed: number; direction: number; red?: number; green?: number; blue?: number; brightness?: number; time?: number; mask: { use: boolean; mode: "inside" | "outside"; polygons: number[][]; strokes?: { width: number; points: number[] }[]; soft?: number }; group: string; players: boolean; shown: boolean };
 export const EMPTY_MAP: TableMap = { sceneId: null, tokens: [], doors: [], vision: null,
   sight: false,
   locked: false,

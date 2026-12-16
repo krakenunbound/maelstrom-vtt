@@ -1,0 +1,10 @@
+.me-head .me-playtest,.playtest-bar .me-playtest{display:inline-flex;align-items:center;gap:6px;margin-left:auto;padding:5px 10px;white-space:nowrap;color:var(--brass);background:var(--brass-soft);border:1px solid var(--brass-dim);border-radius:5px;font-weight:600}
+.me-head .me-playtest:hover,.playtest-bar .me-playtest:hover{border-color:var(--brass)}
+.me-head .me-close{margin-left:8px}
+.playtest-bar{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;padding:7px 10px;background:var(--panel);color:var(--text);border-bottom:1px solid var(--line);font-size:12px;z-index:4}
+.playtest-bar strong,.playtest-bar label{display:inline-flex;gap:5px;align-items:center}
+.playtest-bar strong,.playtest-bar span{color:var(--brass)}
+.playtest-bar button,.playtest-bar select{height:28px;padding:3px 7px;font:inherit;width:auto;max-width:148px}
+.playtest-bar[data-placing=true]+.viewport{cursor:crosshair}
+.playtest-bar[data-placing=true]+.viewport .player-door{pointer-events:none}
+.viewport .token[data-name="Test player"]{outline:2px solid #faebae;outline-offset:2px}

@@ -85,7 +85,7 @@ function createMapHandlers(ctx) {
         } else {
           setPreviewing(false);
           setPreviewTokenId("");
-          setPlaytest(Boolean(msg.on), msg.at);
+          setPlaytest(Boolean(msg.on), msg.at, msg);
         }
         sendMaps();
       } catch (error) {

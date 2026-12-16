@@ -1,6 +1,6 @@
-import { useState, useSyncExternalStore, type ReactNode } from "react";
-import { diceStore } from "../../dice/diceStore";
+import { useState, type ReactNode } from "react";
 import "./herald.css";
+import { SheetOptions, useLocalSheet } from "./SheetOptions";
 import type { Session, TableRecord } from "../../session/useSession";
 import { Icon } from "../../ui/icons";
 import { hasLink, linkFrom, slotDrag, TOKEN_DRAG } from "../../ui/linkDrag";
@@ -96,8 +96,10 @@ export function SheetFrame({
       setClaiming(false);
     }
   };
-  // The sheet style this person chose (Settings > Themes): the standard sheet, or Herald.
-  const sheetStyle = useSyncExternalStore(diceStore.subscribe, diceStore.settings).sheetStyle ?? "";
+  // The sheet style this person chose (Settings > Themes or sheet gear): Ledger, Herald, Moonveil, Starfarer, or Sunspire.
+  const profile = session.ruleset || "";
+  const personal = useLocalSheet(profile);
+  const sheetStyle = personal.style;
   const data = record.data as Record<string, unknown>;
   const portrait = typeof data.portrait === "string" ? data.portrait : "";
   const drop = onDropRecord
@@ -134,7 +136,7 @@ export function SheetFrame({
         }
       : slotDrag({ kind: "sheet", record: record.id, label: record.name });
   return (
-    <article className={dropping ? `${className} dropping` : className} style={style} data-character={record.id} {...(sheetStyle ? { "data-sheet-style": sheetStyle } : {})} {...attrs} {...drop}>
+    <article className={dropping ? `${className} dropping` : className} style={style} data-character={record.id} data-sheet-density={personal.compact ? "compact" : undefined} data-sheet-color={personal.color || undefined} {...(sheetStyle ? { "data-sheet-style": sheetStyle } : {})} {...attrs} {...drop}>
       <div className="cc-body">
         {claimable ? (
           <div className="cc-claim-bar" role="status">
@@ -155,6 +157,7 @@ export function SheetFrame({
             <button type="button" className="cc-token" data-action="pick-token" disabled={!editable} title={editable ? `${tokenTitle} (drag onto a map to place; auto-adds to Combat Tracker & Party Sheet)` : tokenTitle} onClick={() => setPicking("token")} {...tokenDragProps}>
               {typeof data.token === "string" && data.token ? <Picture session={session} id={data.token} alt="Token" /> : portrait ? <Picture session={session} id={portrait} alt="Token" /> : <Icon name="character" size={18} />}
             </button>
+            {record.type === "character" && <SheetOptions profile={profile} />}
           </div>
           <div className="cc-identity">
             {name ?? <NameField record={record} session={session} editable={editable} />}

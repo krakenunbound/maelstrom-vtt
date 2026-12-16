@@ -1055,10 +1055,13 @@
     hiddenLayers = null,
     overlay = null,
     crop = null,
+    motionOverlay = false,
   } = {}) {
     const hidden = new Set((project.layers || []).filter(l => l.visible === false).map(l => l.id));
     if (Array.isArray(hiddenLayers)) for (const id of hiddenLayers) hidden.add(id);
-    const os = (project.objects || []).filter(o => o.visible !== false && !hidden.has(o.layer));
+    // Keep the reference frame in the editable document, never in the video overlay.
+    const os = (project.objects || []).filter(o => o.visible !== false && !hidden.has(o.layer)
+      && !(motionOverlay && o.id === "kraken-picture"));
     const overlayObjs = overlay?.project
       ? (overlay.project.objects || []).filter(o => o.visible !== false)
       : [];
@@ -1089,8 +1092,10 @@
 
     g.scale(scale, scale);
     g.translate(-cx, -cy);
-    g.fillStyle = project.background || "#000000";
-    g.fillRect(cx, cy, cw, ch);
+    if (!motionOverlay) {
+      g.fillStyle = project.background || "#000000";
+      g.fillRect(cx, cy, cw, ch);
+    }
     os.forEach((o) => drawArtObject(g, o, im(o.assetId), project));
 
     if (overlayObjs.length && Number(overlay.opacity) > 0) {

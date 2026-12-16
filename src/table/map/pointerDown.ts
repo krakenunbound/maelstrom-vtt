@@ -5,7 +5,7 @@ import { capture } from "./mapTools";
 import { NO_PICKS, togglePick } from "./selection";
 
 export function pointerDownHandlers(model: MapModel) {
-  const { gm, map, actions, templateAsk, onTemplateDone, scene } = model.table;
+  const { gm, gmSeat, map, actions, templateAsk, onTemplateDone, scene } = model.table;
   const { tool } = model.links;
   const { editorOpen, editTab, editTool, wallKind, buildRegionPayload, interiorRegionPayload, boxDrag, setWallDrag,
     setWallBox, picks, setPicks, setPickDrag, setPickBox, selectedWalls, setSelectedWalls, lightPreset,
@@ -23,7 +23,15 @@ export function pointerDownHandlers(model: MapModel) {
   const { paintFxArea } = model.commands;
   return {
     onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
-      if ((event.target as HTMLElement).closest(".map-controls, .map-corner, .map-nav, .legend, .token-tray, .token-menu, .token-hud, .scene-settings, .map-editor, .vision-preview-bar")) return;
+      if ((event.target as HTMLElement).closest(".map-controls, .map-corner, .map-nav, .legend, .token-tray, .token-menu, .token-hud, .scene-settings, .map-editor, .vision-preview-bar, .playtest-bar")) return;
+      if (gmSeat && map.testing && map.test?.placing && event.button === 0) {
+        const point = worldAt(event.clientX, event.clientY);
+        if (point) {
+          event.preventDefault();
+          actions.playtest?.(true, point);
+          return;
+        }
+      }
       // A left click while measuring (only while right button is actually held) drops a waypoint there.
       if (measure && event.button === 0) {
         if ((event.buttons & 2) === 2) {
