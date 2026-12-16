@@ -728,11 +728,14 @@ function npcOf(table, row, book = "") {
     return null;
   }
 }
-// The encounter asked for: the campaign's (id), or an active book's, read as the book has it (path: its FG path).
+// The encounter asked for: the campaign's (id, or campaign copy overriding a book fgPath), else an active book's.
 function battleOf(table, args) {
   if (!args.id && args.path) {
+    const path = String(args.path);
+    const existing = table.records.list({ type: "battle" }).find((rec) => rec.data?.fgPath === path);
+    if (existing) return existing;
     const library = require("./library.cjs");
-    const found = library.find(library.moduleOf(String(args.path)), String(args.path));
+    const found = library.find(library.moduleOf(path), path);
     if (!["battle", "battlerandom"].includes(found.type)) throw new Error("That is not an encounter.");
     return found;
   }
@@ -768,13 +771,36 @@ function generateEncounter(table, args) {
   return { ...made, rolled };
 }
 
+// A campaign encounter to edit: existing campaign record, else auto-create (or reuse) a campaign copy of a book
+// encounter keeping its fgPath & source so the book stays untouched and the open window upgrades in place.
+function editableBattle(table, args) {
+  if (args.id && table.records.get(args.id)) return must(table, args.id, "battle");
+  if (args.path) {
+    const path = String(args.path);
+    const existing = table.records.list({ type: "battle" }).find((rec) => rec.data?.fgPath === path);
+    if (existing) return existing;
+    const found = battleOf(table, { path });
+    const source = bookOf(found) || String(found.source ?? "");
+    const clonedData = JSON.parse(JSON.stringify(found.data ?? {}));
+    clonedData.fgPath = path;
+    return table.records.create(
+      { type: "battle", name: found.name, visibility: "gm", ...(source ? { source } : {}), data: clonedData },
+      table.seat,
+    );
+  }
+  return must(table, args.id, "battle");
+}
+
 async function encounterAction(table, args, from = "GM") {
   const action = String(args.action ?? "");
   if (action === "create") return table.records.create({ type: "battle", name: text(args.name) || "New encounter", visibility: "gm", data: { npclist: {} } }, table.seat);
   if (action === "generate") return generateEncounter(table, args);
-  // A book's encounter (opened from its list or a page) is read, run and ended as the book has it; changing it is
-  // the campaign's copy's (its window's lock makes one).
-  const battle = ["xp", "run", "end"].includes(action) ? battleOf(table, args) : must(table, args.id, "battle");
+  // Read/run/end work directly on book encounters; placement edits auto-copy book encounters into the campaign.
+  const battle = ["xp", "run", "end"].includes(action)
+    ? battleOf(table, args)
+    : ["place", "spots", "unplace-spot", "move-spot"].includes(action)
+      ? editableBattle(table, args)
+      : must(table, args.id, "battle");
   if (action === "add-npc") {
     const rawNpc = String(args.npc ?? "").trim();
     const npc = table.records.get(rawNpc) ?? resolveLinkedRecord(table, { class: "npc", recordname: rawNpc });

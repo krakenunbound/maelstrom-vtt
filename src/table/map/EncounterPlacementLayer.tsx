@@ -1,4 +1,5 @@
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
+import { snapCenter } from "../../../shared/map/geometry.mjs";
 import { useEncounterPlacements, type EncounterFaction, type EncounterOverlaySpot, type EncounterPlacementOverlay } from "../encounterPlacement";
 import { sideColor } from "../../ui/accessibility";
 import { cssX, cssY } from "../../ui/pageZoom";
@@ -27,7 +28,8 @@ function matchesScene(overlay: EncounterPlacementOverlay, sceneId: string, scene
  * GM-only map overlay showing pre-placed encounter token positions directly on the map.
  * Visible whenever an Encounter window is open (or after clicking "Show on map"), without adding
  * anything to the Combat Tracker or exposing hidden creatures to players.
- * When the encounter is unlocked, the GM can drag any placed token right on the map to move it.
+ * The GM can grab and drag any placed encounter token directly on the map to reposition it
+ * (snapping to the grid unless Alt is held); book encounters auto-copy into the campaign on first move.
  */
 export function EncounterPlacementLayer({ model }: { model: MapModel }) {
   const { gm, gmSeat, scene } = model.table;
@@ -43,6 +45,11 @@ export function EncounterPlacementLayer({ model }: { model: MapModel }) {
     x: number;
     y: number;
   } | null>(null);
+  // Optimistic drop positions so tokens stay where dropped while the server saves and refreshes.
+  const [pending, setPending] = useState<Record<string, { x: number; y: number }>>({});
+  useEffect(() => {
+    setPending({});
+  }, [overlays]);
 
   if (!gm && !gmSeat) return null;
   const matching = overlays.filter((ov) => ov.spots.length > 0 && matchesScene(ov, scene.id, scene.name, scene.imageUrl ?? ""));
@@ -58,16 +65,17 @@ export function EncounterPlacementLayer({ model }: { model: MapModel }) {
     <div className="encounter-placement-layer" data-encounter-placement-layer aria-label="Encounter token placements">
       {matching.map((overlay) =>
         overlay.spots.map((spot) => {
+          const spotKey = `${overlay.encounterId}:${spot.rowKey}:${spot.spotIndex}`;
           const isThisDrag =
             dragging &&
             dragging.encounterId === overlay.encounterId &&
             dragging.rowKey === spot.rowKey &&
             dragging.spotIndex === spot.spotIndex;
-          const pos = isThisDrag ? { x: dragging.x, y: dragging.y } : toWorld(spot);
-          const canDrag = overlay.editable && !overlay.fromBook && Boolean(overlay.onMoveSpot);
-          // Once a live token is already standing on this exact square (e.g. after "Add to tracker"),
-          // skip drawing a read-only preview ghost over top of it so the live token stays unobstructed.
-          if (!canDrag && tokens.some((tok) => Math.hypot(tok.x - pos.x, tok.y - pos.y) < tokenSize * 0.45)) {
+          const pos = isThisDrag ? { x: dragging.x, y: dragging.y } : (pending[spotKey] ?? toWorld(spot));
+          const canDrag = Boolean(overlay.onMoveSpot);
+          // Once a live combat token is already standing on this exact square (e.g. after "Add to tracker"),
+          // skip drawing a preview ghost over top of it so the live token stays unobstructed.
+          if (!isThisDrag && tokens.some((tok) => Math.hypot(tok.x - pos.x, tok.y - pos.y) < tokenSize * 0.45)) {
             return null;
           }
           const initials = spot.name
@@ -80,11 +88,11 @@ export function EncounterPlacementLayer({ model }: { model: MapModel }) {
           const borderColor = sideColor(FACTION_BORDER[spot.faction] ?? FACTION_BORDER.foe, false) ?? FACTION_BORDER.foe;
           return (
             <div
-              key={`${overlay.encounterId}:${spot.rowKey}:${spot.spotIndex}`}
+              key={spotKey}
               className={`encounter-ghost-token faction-${spot.faction}${canDrag ? " draggable" : ""}${isThisDrag ? " dragging" : ""}`}
               data-encounter-ghost={`${spot.rowKey}:${spot.spotIndex}`}
               data-faction={spot.faction}
-              title={`${spot.name} (${overlay.encounterName})${canDrag ? " — drag to reposition" : " — pre-placed encounter position"}`}
+              title={`${spot.name} (${overlay.encounterName})${canDrag ? " — drag to move (Alt for freehand)" : " — pre-placed encounter position"}`}
               style={
                 {
                   left: pos.x - tokenSize / 2,
@@ -133,10 +141,21 @@ export function EncounterPlacementLayer({ model }: { model: MapModel }) {
                       } catch {
                         /* already released */
                       }
-                      const finalX = dragging.x;
-                      const finalY = dragging.y;
+                      const raw = { x: dragging.x, y: dragging.y };
+                      const finalPos = event.altKey ? raw : snapCenter(scene, raw.x, raw.y, 1);
+                      const rx = Math.round(finalPos.x);
+                      const ry = Math.round(finalPos.y);
                       setDragging(null);
-                      overlay.onMoveSpot?.(spot.rowKey, spot.spotIndex, Math.round(finalX), Math.round(finalY));
+                      setPending((cur) => ({ ...cur, [spotKey]: { x: rx, y: ry } }));
+                      overlay.onMoveSpot?.(spot.rowKey, spot.spotIndex, rx, ry);
+                    }
+                  : undefined
+              }
+              onPointerCancel={
+                canDrag
+                  ? (event) => {
+                      if (!isThisDrag || dragging.pointerId !== event.pointerId) return;
+                      setDragging(null);
                     }
                   : undefined
               }

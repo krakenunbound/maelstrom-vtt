@@ -142,21 +142,26 @@ async function addBattle(table, fgPath, { place = true } = {}) {
     const record = table.records.get(npcPath)?.type === "npc" ? table.records.get(npcPath) : ensureNpc(table, npcPath, row.name);
     const counted = rollCount(table, row.expr || row.count);
     const count = Math.max(1, Math.min(100, counted || 1));
-    // Kraken's own spots (a campaign encounter's, by scene), or FG's (by its image).
+    // Kraken's own spots (by scene) and FG's (by image) can coexist per-spot when a GM repositions some creatures.
     const own = rows(row.maplink).filter((spot) => spot.scene && spot.scene === sceneId);
-    const spots = own.length ? own : rows(row.maplink).filter((spot) => frame && String(spot.imageref?.recordname ?? "").replace(/\.image@.*$|@.*$/g, "") === frame.image);
+    const spots = rows(row.maplink).filter(
+      (spot) =>
+        (spot.scene && spot.scene === sceneId) ||
+        (!spot.scene && frame && String(spot.imageref?.recordname ?? "").replace(/\.image@.*$|@.*$/g, "") === frame.image),
+    );
     const entries = await table.combat.add({ recordId: record.id, count, hidden: false, ...(row.faction ? { faction: row.faction } : {}) }, table.seat);
     const list = Array.isArray(entries) ? entries : [entries];
     list.forEach((entry, index) => {
       const spot = spots[index];
-      if (!place || !spot || (!frame && !own.length)) return;
+      const isOwn = Boolean(spot?.scene);
+      if (!place || !spot || (!frame && !isOwn)) return;
       // FG's map position (an encounter's maplink): from the picture's centre, y down (its pins'
       // matrices are y up; B2's 69 encounters sit on their pins only read this way); Kraken's: the map's own.
       // A newer module's map has its origin at the picture's top left (the picture layer's place, frame.base).
-      const x = own.length ? Number(spot.x) : frame.width / 2 + Number(spot.imagex) - Number(frame.base?.x ?? 0);
-      const y = own.length ? Number(spot.y) : frame.height / 2 + Number(spot.imagey) + Number(frame.base?.y ?? 0);
+      const x = isOwn ? Number(spot.x) : frame.width / 2 + Number(spot.imagex) - Number(frame.base?.x ?? 0);
+      const y = isOwn ? Number(spot.y) : frame.height / 2 + Number(spot.imagey) + Number(frame.base?.y ?? 0);
       const unknown = String(row.unidentified ?? "").trim() || (Number(record.data?.isidentified) === 0 && record.data?.nonid_name ? String(record.data.nonid_name) : "");
-      pending.push({ entry, record, x, y, unknown, faction: ["friend", "neutral", "foe", "none"].includes(row.faction) ? row.faction : "foe", fromBook: !own.length });
+      pending.push({ entry, record, x, y, unknown, faction: ["friend", "neutral", "foe", "none"].includes(row.faction) ? row.faction : "foe", fromBook: !isOwn });
     });
     added.push(...list.map((entry) => entry.name));
     // Spots its roll did not fill (1d4+1 picked for five, three came): the tokens put on them go.
