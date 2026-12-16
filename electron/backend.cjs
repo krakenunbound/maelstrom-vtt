@@ -283,10 +283,11 @@ function nextPack() {
     if (!check && !extra.error) return null;
     const embedded = check?.embeddedReport ?? null;
     const healed = [];
-    if (Array.isArray(embedded?.xmlHealed)) healed.push(...embedded.xmlHealed.slice(0, 12).map(String));
-    if (Array.isArray(embedded?.xmlRepairs)) healed.push(...embedded.xmlRepairs.slice(0, 12).map(String));
-    if (Array.isArray(embedded?.repairs)) healed.push(...embedded.repairs.slice(0, 12).map(String));
-    if (Array.isArray(embedded?.healed)) healed.push(...embedded.healed.slice(0, 12).map(String));
+    const healedText = (item) => (typeof item === "string" ? item : item?.note ? String(item.note) : item?.from && item?.to ? `Repaired ${item.from} -> ${item.to}` : String(item));
+    if (Array.isArray(embedded?.xmlHealed)) healed.push(...embedded.xmlHealed.slice(0, 12).map(healedText));
+    if (Array.isArray(embedded?.xmlRepairs)) healed.push(...embedded.xmlRepairs.slice(0, 12).map(healedText));
+    if (Array.isArray(embedded?.repairs)) healed.push(...embedded.repairs.slice(0, 12).map(healedText));
+    if (Array.isArray(embedded?.healed)) healed.push(...embedded.healed.slice(0, 12).map(healedText));
     if (Number(embedded?.mediaHealedCount) > 0) healed.push(`Resolved ${embedded.mediaHealedCount} case-mismatched media path${embedded.mediaHealedCount === 1 ? "" : "s"}.`);
     if (Number(embedded?.healedCount) > 0 && healed.length === 0) healed.push(`Auto-healed ${embedded.healedCount} XML / path issue${embedded.healedCount === 1 ? "" : "s"}.`);
     if (Number(embedded?.caseFixedMedia) > 0) healed.push(`Resolved ${embedded.caseFixedMedia} case-mismatched media path${embedded.caseFixedMedia === 1 ? "" : "s"}.`);

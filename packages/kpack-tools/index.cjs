@@ -231,7 +231,10 @@ function collectRecordLinks(value, out) {
   }
   if (typeof value === "object") {
     if (typeof value.recordname === "string" && value.recordname.trim()) {
-      out.push(value.recordname.replace(/&amp;/g, "&"));
+      // In FG XML, a windowreference/resultlink with an explicitly empty `class` ("") is an unbound/inactive slot.
+      if (!("class" in value) || String(value.class ?? "").trim() !== "") {
+        out.push(value.recordname.replace(/&amp;/g, "&"));
+      }
     }
     for (const [k, v] of Object.entries(value)) {
       if (k === "fgPath" || k === "sourcePath" || k === "sidecarPath" || k === "scene") continue;
@@ -467,7 +470,10 @@ function verify(packPath, { maxEntries = 50000, maxTotalUncompressedBytes = 2 * 
     if (grp) byGroup[grp] = (byGroup[grp] ?? 0) + 1;
 
     if (r.type === "tables" || r.type === "table") {
-      if (Object.keys(r.data?.tablerows ?? {}).length === 0) emptyTables += 1;
+      // Only check rollable tables (type "tables", or having dice/tablerows);
+      // FG HTML reference prose charts (type "table" with formatted data.text and no dice/rows) are not empty roll tables.
+      const isProseChart = r.type === "table" && r.data?.dice === undefined && r.data?.tablerows === undefined && Boolean(String(r.data?.text ?? "").trim());
+      if (!isProseChart && Object.keys(r.data?.tablerows ?? {}).length === 0) emptyTables += 1;
     }
     const locator = r.id || r.name || "record";
     checkMedia(r.data?.picture, locator);
@@ -499,7 +505,9 @@ function verify(packPath, { maxEntries = 50000, maxTotalUncompressedBytes = 2 * 
         externalDependencies.add(owner);
         continue;
       }
-      if (!target || /^\.+$/.test(target)) continue;
+      // Ignore external web URLs (FG <link class="url" recordname="https://...">),
+      // FG relative XML dot-paths ("..", "....weaponlist.id-00001.itemnote"), and FG virtual view classes.
+      if (!target || /^\.+/.test(target) || /^(?:https?:|mailto:|ftp:)/i.test(ref.trim()) || /^[a-z0-9_]+_view\./i.test(target)) continue;
       const resolved = resolvePayloadPath(pathMap, target);
       if (!resolved.ok && ownerLower !== "*") {
         brokenInternalLinks += 1;
@@ -521,9 +529,8 @@ function verify(packPath, { maxEntries = 50000, maxTotalUncompressedBytes = 2 * 
         externalDependencies.add(owner);
         continue;
       }
-      // FG <library> reference_list entries use standard relative XML parent pointers ("..", ".")
-      // paired with <recordtype> to open category lists — not broken record paths.
-      if (!target || /^\.+$/.test(target)) continue;
+      // Ignore external web URLs, FG relative XML parent/dot-paths ("..", "."), and FG virtual view classes.
+      if (!target || /^\.+/.test(target) || /^(?:https?:|mailto:|ftp:)/i.test(ref.trim()) || /^[a-z0-9_]+_view\./i.test(target)) continue;
       const resolved = resolvePayloadPath(pathMap, target);
       if (!resolved.ok && ownerLower !== "*") {
         brokenInternalLinks += 1;

@@ -166,7 +166,10 @@ function buildMediaIndex(fileList) {
     const suffix = at >= 0 ? trimmed.slice(at) : "";
     const core = (at >= 0 ? trimmed.slice(0, at) : trimmed).replaceAll("\\", "/").replace(/^\/+/, "");
     if (!/\.(png|jpe?g|webp|gif|webm|mp4|ogg|mp3|wav|m4a)$/i.test(core)) return null;
-    if (exact.has(core)) return { status: "exact", value: `${core}${suffix}` };
+    if (exact.has(core)) {
+      const normalized = `${core}${suffix}`;
+      return normalized !== trimmed ? { status: "healed", from: ref, to: normalized } : { status: "exact", value: normalized };
+    }
     const lower = core.toLowerCase();
     if (byLower.has(lower)) return { status: "healed", from: ref, to: `${byLower.get(lower)}${suffix}` };
     const slash = lower.lastIndexOf("/");
@@ -247,7 +250,7 @@ function analyzeLinks(records, moduleName = "", navigation = []) {
     const at = raw.indexOf("@");
     const targetPath = (at >= 0 ? raw.slice(0, at) : raw).toLowerCase();
     const owner = at >= 0 ? raw.slice(at + 1).trim() : "";
-    if (owner === "*" || /^\.+$/.test(targetPath)) return;
+    if (owner === "*" || /^\.+/.test(targetPath) || /^(?:https?:|mailto:|ftp:)/i.test(raw) || /^[a-z0-9_]+_view\./i.test(targetPath)) return;
     if (owner && modLower && owner.toLowerCase() !== modLower) {
       externalModules[owner] = (externalModules[owner] ?? 0) + 1;
       return;
@@ -272,7 +275,7 @@ function analyzeLinks(records, moduleName = "", navigation = []) {
       return;
     }
     if (val && typeof val === "object") {
-      if (typeof val.recordname === "string") checkRef(val.recordname);
+      if (typeof val.recordname === "string" && (!("class" in val) || String(val.class ?? "").trim() !== "")) checkRef(val.recordname);
       for (const item of Object.values(val)) walk(item);
     }
   };

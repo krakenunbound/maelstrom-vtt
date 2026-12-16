@@ -720,8 +720,10 @@ function parseModule(file, only) {
       try {
         const sidecarRoot = parseXml(xmlText(sidecarBytes), xmlHealed);
         const sidecar = convert(sidecarRoot);
-        if (!sidecar || typeof sidecar !== "object") {
-          sidecarDiagnostics.issues.push({ code: "SIDECAR_EMPTY", bitmap: imgEntry, sidecar: sidecarPath });
+        if (!sidecar || typeof sidecar !== "object" || Object.keys(sidecar).length === 0) {
+          // Empty stub XML sidecars (e.g. SmiteWorks art-pack brush stubs containing only <root></root>)
+          // carry no map/LOS/grid data and are not expected map records.
+          sidecarDiagnostics.expectedPairs -= 1;
           continue;
         }
         const baseName = path.posix.basename(imgEntry).replace(/\.[^.]+$/, "");
