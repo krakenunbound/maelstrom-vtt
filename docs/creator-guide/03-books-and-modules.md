@@ -148,7 +148,7 @@ Converted and authored `.kpack` v3 archives also support two structured metadata
 
 - **`navigation.json` (optional):** Preserves hierarchical library and category trees (including nested link targets) alongside `refindex` / `refpage` book chapters.
 - **`data.scene` v1 on `image` records:** Stores canonical map geometry (`grid`, `walls`, `doors`, `windows`, `terrain`, `lights`, `ambientLight`, `regions`, and `pins`) including explicit `lighting: false` flags and overlay tile bitmaps.
-- **Headless Converter & Verifier (`@maelstrom/kpack-tools` v0.1.2):** Maelstrom's desktop pack worker and standalone CLI share the same deterministic, ZIP-hardened conversion and verification engine (`npm run kpack-tools:pack` / `npm run stage5b`).
+- **Headless Converter & Verifier (`@maelstrom/kpack-tools` v0.1.5):** Maelstrom's desktop pack worker and standalone CLI share the same deterministic, ZIP-hardened conversion and verification engine (`npm run kpack-tools:pack` / `npm run stage5b`).
 
 ---
 

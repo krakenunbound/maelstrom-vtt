@@ -7,14 +7,15 @@ their Windows or Linux PC and hosts the table; players join from their browser (
 Edge, Brave or Firefox) with nothing to install, or from Maelstrom on their own Windows or Linux PC. It aims for Foundry-level presentation with Fantasy Grounds-level ease
 of use, and a built-in AI agent that can do anything the GM can.
 
-> **1.4.3.** Maelstrom VTT 1.4.3 is out (the version is in the
+> **1.4.4.** Maelstrom VTT 1.4.4 is out (the version is in the
 > app's title bar) — featuring the unified **Migration Hub** and **Smart Folder Importer**
-> (Fantasy Grounds, Foundry VTT, Roll20, D&D Beyond, UVTT) backed by `@maelstrom/kpack-tools`
-> v0.1.2, chunked Cloud Relay sync with per-seat reconnect security, single-layer
-> windowing with persistent Pin / Always-on-top, Map Studio wall/floor presets & `Alt`
-> freehand wall tracing, multi-component 5E combat damage aggregation, Campaign Health
-> Check & atomic disaster recovery, and a **115-gate** automated Release Qualification
-> suite. Please report what you find (see [Reporting problems](#reporting-problems)).
+> with color-coded Clean/Review/Failed conversion reports & `conversions.log` backed by
+> `@maelstrom/kpack-tools` v0.1.5 (hardened across 423 real FG modules), ruleset-driven
+> light & fuel timers with stateful Light/Extinguish/Relight + grace refund, chunked Cloud
+> Relay sync with per-seat reconnect security, single-layer windowing with persistent
+> Pin / Always-on-top, Map Studio wall/floor presets & `Alt` freehand wall tracing,
+> Campaign Health Check & atomic disaster recovery, and a **115-gate** automated Release
+> Qualification suite. Please report what you find (see [Reporting problems](#reporting-problems)).
 > Questions, help and tables looking for players: the [Maelstrom VTT Discord](https://discord.gg/8jj4v8UdXr).
 > Videos and walkthroughs: the [Maelstrom VTT YouTube channel](https://www.youtube.com/@MaelstromVTT).
 
