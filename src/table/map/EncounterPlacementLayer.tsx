@@ -1,7 +1,15 @@
-import { useState } from "react";
-import { useEncounterPlacements, type EncounterOverlaySpot, type EncounterPlacementOverlay } from "../encounterPlacement";
+import { useState, type CSSProperties } from "react";
+import { useEncounterPlacements, type EncounterFaction, type EncounterOverlaySpot, type EncounterPlacementOverlay } from "../encounterPlacement";
+import { sideColor } from "../../ui/accessibility";
 import { cssX, cssY } from "../../ui/pageZoom";
 import type { MapModel } from "./useMapModel";
+
+const FACTION_BORDER: Record<EncounterFaction, string> = {
+  friend: "#56B33F",
+  foe: "#C23741",
+  neutral: "#E5C138",
+  none: "#F2F4F8",
+};
 
 function matchesScene(overlay: EncounterPlacementOverlay, sceneId: string, sceneName: string, imageUrl: string): boolean {
   if (overlay.sceneId && overlay.sceneId === sceneId) return true;
@@ -69,18 +77,24 @@ export function EncounterPlacementLayer({ model }: { model: MapModel }) {
             .map((w) => w[0]?.toUpperCase() ?? "")
             .join("");
 
+          const borderColor = sideColor(FACTION_BORDER[spot.faction] ?? FACTION_BORDER.foe, false) ?? FACTION_BORDER.foe;
           return (
             <div
               key={`${overlay.encounterId}:${spot.rowKey}:${spot.spotIndex}`}
-              className={`encounter-ghost-token${canDrag ? " draggable" : ""}${isThisDrag ? " dragging" : ""}`}
+              className={`encounter-ghost-token faction-${spot.faction}${canDrag ? " draggable" : ""}${isThisDrag ? " dragging" : ""}`}
               data-encounter-ghost={`${spot.rowKey}:${spot.spotIndex}`}
+              data-faction={spot.faction}
               title={`${spot.name} (${overlay.encounterName})${canDrag ? " — drag to reposition" : " — pre-placed encounter position"}`}
-              style={{
-                left: pos.x - tokenSize / 2,
-                top: pos.y - tokenSize / 2,
-                width: tokenSize,
-                height: tokenSize,
-              }}
+              style={
+                {
+                  left: pos.x - tokenSize / 2,
+                  top: pos.y - tokenSize / 2,
+                  width: tokenSize,
+                  height: tokenSize,
+                  borderColor,
+                  "--ghost-faction": borderColor,
+                } as CSSProperties
+              }
               onPointerDown={
                 canDrag
                   ? (event) => {

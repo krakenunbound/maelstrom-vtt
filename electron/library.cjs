@@ -156,7 +156,7 @@ async function addBattle(table, fgPath, { place = true } = {}) {
       const x = own.length ? Number(spot.x) : frame.width / 2 + Number(spot.imagex) - Number(frame.base?.x ?? 0);
       const y = own.length ? Number(spot.y) : frame.height / 2 + Number(spot.imagey) + Number(frame.base?.y ?? 0);
       const unknown = String(row.unidentified ?? "").trim() || (Number(record.data?.isidentified) === 0 && record.data?.nonid_name ? String(record.data.nonid_name) : "");
-      pending.push({ entry, record, x, y, unknown, faction: row.faction === "friend" ? "friend" : row.faction === "neutral" ? "neutral" : "foe", fromBook: !own.length });
+      pending.push({ entry, record, x, y, unknown, faction: ["friend", "neutral", "foe", "none"].includes(row.faction) ? row.faction : "foe", fromBook: !own.length });
     });
     added.push(...list.map((entry) => entry.name));
     // Spots its roll did not fill (1d4+1 picked for five, three came): the tokens put on them go.

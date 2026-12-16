@@ -24,7 +24,7 @@ export const colorSafe = () => diceStore.settings().colorSafe === true;
 // Okabe and Ito's palette, told apart with every common colour-vision deficiency.
 const SAFE = { blue: "#56B4E9", orange: "#E69F00", yellow: "#F0E442", vermillion: "#D55E00", purple: "#CC79A7", grey: "#BBBBBB" };
 // The host's side colours (mapState.cjs FACTION_COLOR) and Foundry scenes' dispositions, as the safe set.
-const FACTION_SAFE: Record<string, string> = { "#56b33f": SAFE.blue, "#a6a6a6": SAFE.yellow, "#c23741": SAFE.orange, "#18a9d1": SAFE.purple };
+const FACTION_SAFE: Record<string, string> = { "#56b33f": SAFE.blue, "#e5c138": SAFE.yellow, "#a6a6a6": SAFE.yellow, "#c23741": SAFE.orange, "#f2f4f8": SAFE.grey, "#18a9d1": SAFE.purple };
 const DISPOSITION_SAFE: Record<number, string> = { 1: SAFE.blue, 0: SAFE.yellow, [-1]: SAFE.orange, [-2]: SAFE.purple };
 
 // A token's ring: a side's colour swapped for the safe one; a player's own colour stays theirs.

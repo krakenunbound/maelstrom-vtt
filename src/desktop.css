@@ -891,7 +891,8 @@ html.window-dragging, html.window-dragging * { user-select: none !important; -we
 .ct-row { border: 1px solid var(--line); border-left-width: 4px; border-radius: 8px; color: var(--text); background: var(--panel); }
 .ct-row.faction-friend { border-left-color: #56b33f; }
 .ct-row.faction-foe { border-left-color: #c23741; }
-.ct-row.faction-neutral { border-left-color: #a6a6a6; }
+.ct-row.faction-neutral { border-left-color: #e5c138; }
+.ct-row.faction-none { border-left-color: #f2f4f8; }
 .ct-row.active { background: linear-gradient(90deg, rgba(210, 161, 90, 0.22), rgba(210, 161, 90, 0.04)); border-color: var(--brass-dim); box-shadow: 0 0 0 1px var(--brass-dim) inset; }
 /* Keep hidden entries distinguishable without fading names, stats or controls. */
 .ct-row.hidden-entry { border-style: dashed; }
@@ -3809,8 +3810,8 @@ button.ct-turn.on { cursor: grab; }
 .ct-faction i { width: 9px; height: 9px; border-radius: 2px; border: 1px solid rgba(255, 255, 255, 0.6); }
 .ct-faction.faction-foe i { background: #c23741; }
 .ct-faction.faction-friend i { background: #56b33f; }
-.ct-faction.faction-neutral i { background: #a6a6a6; }
-.ct-faction.faction-none i { background: transparent; }
+.ct-faction.faction-neutral i { background: #e5c138; }
+.ct-faction.faction-none i { background: #f2f4f8; }
 .ct-confirm { display: inline-flex; gap: 4px; }
 /* FG's creature sections in the tracker: space and reach, offense, defense, traits and actions opened in place. */
 .ct-creature { display: grid; gap: 6px; padding: 6px 0 8px; border-bottom: 1px solid var(--panel-edge); }
@@ -4257,8 +4258,9 @@ label.set-row { cursor: pointer; }
 .encounter-faction { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; }
 .encounter-faction .faction-dot { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
 .encounter-faction.faction-foe { color: #e0554b; }
-.encounter-faction.faction-neutral { color: #d8b84a; }
+.encounter-faction.faction-neutral { color: #e5c138; }
 .encounter-faction.faction-friend { color: #5cc46a; }
+.encounter-faction.faction-none { color: #f2f4f8; }
 .encounter-faction:disabled { opacity: 1; cursor: default; }
 .five-items li.is-container { border-left: 2px solid var(--brass-dim); padding-left: 4px; }
 .five-items li.drop-over { outline: 2px dashed var(--brass); outline-offset: 2px; background: var(--brass-soft); }
@@ -4548,11 +4550,18 @@ label.set-row { cursor: pointer; }
 .quick-slots.upright .quick-slots-grip i { width: 2px; height: auto; align-self: stretch; }
 .quick-slots[data-locked="true"] .quick-slots-grip { cursor: default; opacity: 0.5; }
 
-/* FG's INITIND as a ring: a dashed brass ring turning round the token whose turn it is. */
+/* Active-turn indicator on map tokens (idle tokens stay static with their faction border only). */
+@media (prefers-reduced-motion: no-preference) {
+  .token-active:not(.token-active-ring) .token-disc { animation: token-turn-pulse 2s ease-in-out infinite; }
+}
+@keyframes token-turn-pulse {
+  0%, 100% { box-shadow: 0 0 0 3px var(--brass), 0 0 14px 3px rgba(210, 161, 90, 0.7); }
+  50% { box-shadow: 0 0 0 4px #ffe094, 0 0 24px 7px rgba(255, 214, 118, 0.95); }
+}
 .token-active-ring .token-disc { box-shadow: none; }
 .token-active-ring::after { content: ""; position: absolute; inset: 2%; border: 3px dashed var(--brass); border-radius: 50%; pointer-events: none; animation: token-ring-turn 6s linear infinite; }
 @keyframes token-ring-turn { to { rotate: 360deg; } }
-@media (prefers-reduced-motion: reduce) { .token-active-ring::after { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .token-active-ring::after, .token-active .token-disc { animation: none; } }
 /* An effect mark (FG's TGME "mark"): one sign with the number of effects. */
 .token-effect-mark { display: grid; place-items: center; border-radius: 50%; }
 .token-effect-mark b { position: static; font-weight: 700; line-height: 1; }
@@ -5598,7 +5607,7 @@ label.set-row { cursor: pointer; }
   .kcard-sparks { display: none; }
   .portrait-chip.active .chip-face, .chip-turn-ring, .chip-turn, .top-bar-toggle.live { animation: none; }
   .portrait-chip.active .chip-face { box-shadow: 0 0 18px rgba(255, 190, 90, 0.8); }
-  .target-reticle, .light-anim, .token-active-ring::after, .token-bubble, .turn-banner, .turn-banner-glow, .turn-card, .cc-levelup.ready, .media-marquee-track, .emblem.decal, .read-aloud-bubble { animation: none; }
+  .target-reticle, .light-anim, .token-active-ring::after, .token-active .token-disc, .token-bubble, .turn-banner, .turn-banner-glow, .turn-card, .cc-levelup.ready, .media-marquee-track, .emblem.decal, .read-aloud-bubble { animation: none; }
   .world .map-tile img.map-tile-spin, .world .map-tile .map-tile-scroll { animation: none; }
   .tower-art.on .tower-die, .tower-art.on .tower-door, .tower-art.busy, .tower-art.on .tower-gear { animation: none; }
   .tower-art.on .tower-die.d1 { opacity: 1; transform: translate(0, 30px); }
@@ -7079,10 +7088,10 @@ label.set-row { cursor: pointer; }
 .encounter-ghost-token {
   position: absolute;
   border-radius: 50%;
-  border: 2.5px dashed #6bd685;
-  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.65), 0 0 14px rgba(107, 214, 133, 0.55);
-  background: rgba(18, 26, 22, 0.85);
-  opacity: 0.92;
+  border: 3px solid var(--ghost-faction, #c23741);
+  box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.78), 0 2px 8px rgba(0, 0, 0, 0.55);
+  background: rgba(16, 18, 22, 0.86);
+  opacity: 0.94;
   display: grid;
   place-items: center;
   user-select: none;
@@ -7094,9 +7103,8 @@ label.set-row { cursor: pointer; }
 .encounter-ghost-token.dragging {
   cursor: grabbing;
   opacity: 1;
-  border-style: solid;
-  border-color: var(--brass);
-  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.75), 0 0 18px rgba(214, 170, 92, 0.85);
+  border-color: var(--brass) !important;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.8), 0 0 16px rgba(214, 170, 92, 0.85);
 }
 .encounter-ghost-token img {
   width: 100%;
@@ -7108,24 +7116,24 @@ label.set-row { cursor: pointer; }
   font-family: Cinzel, Georgia, serif;
   font-weight: 700;
   font-size: 0.95rem;
-  color: #e8f5ec;
+  color: #f0ece2;
 }
 .encounter-ghost-check {
   position: absolute;
-  right: -4px;
-  top: -4px;
-  width: 18px;
-  height: 18px;
+  right: -3px;
+  top: -3px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
-  background: #257a3e;
-  border: 1.5px solid #9df2b3;
-  color: #fff;
-  font-size: 11px;
+  background: rgba(18, 22, 28, 0.92);
+  border: 1.5px solid var(--ghost-faction, #c23741);
+  color: #f2f4f8;
+  font-size: 10px;
   font-weight: 800;
   display: grid;
   place-items: center;
   line-height: 1;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
 }
 .encounter-ghost-name {
   position: absolute;
@@ -7136,8 +7144,8 @@ label.set-row { cursor: pointer; }
   padding: 1px 6px;
   border-radius: 4px;
   background: rgba(10, 14, 18, 0.88);
-  border: 1px solid rgba(107, 214, 133, 0.5);
-  color: #dff7e6;
+  border: 1px solid color-mix(in srgb, var(--ghost-faction, #c23741) 60%, transparent);
+  color: #f2efe8;
   font-size: 11px;
   font-weight: 600;
   pointer-events: none;

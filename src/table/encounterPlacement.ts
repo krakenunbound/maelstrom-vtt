@@ -2,10 +2,13 @@ import { useSyncExternalStore } from "react";
 
 export const ENCOUNTER_SPOT_DRAG = "application/x-maelstrom-encounter-spot";
 
+export type EncounterFaction = "friend" | "foe" | "neutral" | "none";
+
 export type EncounterOverlaySpot = {
   rowKey: string;
   spotIndex: number;
   name: string;
+  faction: EncounterFaction;
   tokenUrl: string;
   x: number;
   y: number;

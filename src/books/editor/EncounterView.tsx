@@ -6,7 +6,7 @@ import { slotDrag } from "../../ui/linkDrag";
 import { useOpenLink } from "../../ui/useOpenLink";
 import { useWindows } from "../../ui/Windows";
 import { encounterPlacing, spotsWanted } from "../../table/encounterPlacing";
-import { ENCOUNTER_SPOT_DRAG, encounterPlacementStore, type EncounterOverlaySpot } from "../../table/encounterPlacement";
+import { ENCOUNTER_SPOT_DRAG, encounterPlacementStore, type EncounterFaction, type EncounterOverlaySpot } from "../../table/encounterPlacement";
 import { imageWindow, mapWindow, type MapSpot } from "../../table/imageWindow";
 import { QuickMapPanel } from "../QuickMapPanel";
 import { DropZone, linkRecord } from "./RecordDrop";
@@ -20,8 +20,8 @@ type PlacementInfo = {
   totalPlaced: number;
   map: { book?: string; file?: string; scene?: string; name: string; at?: MapSpot } | null;
 };
-const FACTIONS = ["foe", "neutral", "friend"] as const;
-const FACTION_WORDS: Record<string, string> = { foe: "Foe", neutral: "Neutral", friend: "Friend" };
+const FACTIONS = ["foe", "neutral", "friend", "none"] as const;
+const FACTION_WORDS: Record<string, string> = { foe: "Foe", neutral: "Neutral", friend: "Friend", none: "Unknown" };
 
 export function EncounterView({ session, record, editable }: { session: Session; record: TableRecord; editable: boolean }) {
   const windows = useWindows();
@@ -142,7 +142,7 @@ export function EncounterView({ session, record, editable }: { session: Session;
     mapWindow.front?.();
   };
   const linked = rows.map(([, row]) => String(row.link?.recordname ?? "")).join("|");
-  const countsSig = rows.map(([, row]) => `${row.count ?? 1}:${row.maplink ? Object.keys(row.maplink as object).length : 0}`).join("|");
+  const countsSig = rows.map(([, row]) => `${row.count ?? 1}:${row.faction ?? "foe"}:${row.maplink ? Object.keys(row.maplink as object).length : 0}`).join("|");
   useEffect(() => void act("xp"), [linked, countsSig]);
 
   // A row's token: its book's picture, else its creature's.
@@ -162,10 +162,14 @@ export function EncounterView({ session, record, editable }: { session: Session;
       const rowSpots = placement?.rows[key]?.spots ?? [];
       const url = tokenUrl(row, key);
       rowSpots.forEach((spot, idx) => {
+        const rowFaction: EncounterFaction = (FACTIONS as readonly string[]).includes(String(row.faction))
+          ? (String(row.faction) as EncounterFaction)
+          : "foe";
         spots.push({
           rowKey: key,
           spotIndex: idx,
           name: String(row.name ?? "Creature"),
+          faction: rowFaction,
           tokenUrl: url,
           x: spot.x,
           y: spot.y,

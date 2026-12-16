@@ -4,8 +4,8 @@ const { cleanEffect } = require("../combat.cjs");
 
 const MAX_TEMPLATES = 60;
 
-// FG's faction colours (ColorManager token faction defaults).
-const FACTION_COLOR = { friend: "#56B33F", neutral: "#A6A6A6", foe: "#C23741", none: "#18A9D1" };
+// Token faction border colours: Green = friendly, Red = foe, Yellow = neutral, White = unknown.
+const FACTION_COLOR = { friend: "#56B33F", neutral: "#E5C138", foe: "#C23741", none: "#F2F4F8" };
 const FACTIONS = Object.keys(FACTION_COLOR);
 const PLAYER_COLORS = ["#d2a15a", "#6cb6ff", "#e07a6a", "#81b90c", "#ca81ff", "#77e7e8", "#ffb347", "#f4f1ea"];
 const MAX_TOKENS = 400;

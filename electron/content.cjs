@@ -784,7 +784,7 @@ async function encounterAction(table, args, from = "GM") {
     if (!/^\d+$/.test(count) && !/^[\d\s+\-dD]+$/.test(count.replace(/\$PC/gi, "1"))) throw new Error("A count is a number or dice (1d4+1, $PC).");
     const recLink = table.records.get(npc.id) ? npc.id : String(npc.data?.fgPath ?? npc.id);
     const token = args.token ? text(args.token, 300) : typeof npc.data?.token === "string" ? text(npc.data.token, 300) : "";
-    return table.records.update(battle.id, { data: { npclist: { [nextKey(list)]: { name: npc.name, count, faction: ["friend", "neutral", "foe"].includes(args.faction) ? args.faction : "foe", link: { class: "npc", recordname: recLink }, ...(token ? { token } : {}) } } } }, table.seat);
+    return table.records.update(battle.id, { data: { npclist: { [nextKey(list)]: { name: npc.name, count, faction: ["friend", "neutral", "foe", "none"].includes(args.faction) ? args.faction : "foe", link: { class: "npc", recordname: recLink }, ...(token ? { token } : {}) } } } }, table.seat);
   }
   if (action === "remove-npc") return table.records.update(battle.id, { data: { npclist: { [String(args.row)]: null } } }, table.seat);
   if (action === "set-npc") {
@@ -792,7 +792,7 @@ async function encounterAction(table, args, from = "GM") {
     if (!row) throw new Error(`No row ${args.row}.`);
     const patch = {};
     if (args.count !== undefined) patch.count = String(args.count).slice(0, 20);
-    if (args.faction !== undefined) patch.faction = ["friend", "neutral", "foe"].includes(args.faction) ? args.faction : "foe";
+    if (args.faction !== undefined) patch.faction = ["friend", "neutral", "foe", "none"].includes(args.faction) ? args.faction : "foe";
     // FG's identified magnifier: "" identified, else what the players call it until they know.
     if (args.unidentified !== undefined) patch.unidentified = text(args.unidentified, 48);
     return table.records.update(battle.id, { data: { npclist: { [String(args.row)]: patch } } }, table.seat);
@@ -1050,7 +1050,7 @@ function rowRecord(table, row) {
 function placeRowToken(table, row, x, y, extra = {}) {
   const record = rowRecord(table, row);
   const unknown = String(row.unidentified ?? "").trim();
-  const faction = ["friend", "neutral"].includes(row.faction) ? row.faction : "foe";
+  const faction = ["friend", "neutral", "foe", "none"].includes(row.faction) ? row.faction : "foe";
   return table.map.place({ recordId: record.id, name: row.name || record.name, x, y, hidden: true, faction, allowSecond: true, ...(unknown ? { unidentified: unknown } : {}), ...extra }, table.seat);
 }
 // A creature's tokens standing on spots of the open map and on no tracker line, taken off.
