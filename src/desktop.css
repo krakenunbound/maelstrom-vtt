@@ -7163,8 +7163,8 @@ label.set-row { cursor: pointer; }
 .ct-sec-btn {
   position: relative;
 }
-.ct-sec-btn.on {
-  background: rgba(210, 161, 90, 0.24);
+.ct-row .ct-tools button.ct-sec-btn.on {
+  background: rgba(210, 161, 90, 0.28);
   border-color: var(--brass);
   color: #ffe8b0;
 }

@@ -54,11 +54,20 @@ export function CombatRow({ entry, session, active }: { entry: CombatEntry; sess
   const [open, setOpen] = useState(false);
   const [panels, setPanels] = useState({ targets: false, footprint: false, offense: false, defense: false, effects: false });
   const togglePanel = (key: keyof typeof panels) => setPanels((cur) => ({ ...cur, [key]: !cur[key] }));
+  const toggleSettings = () => {
+    const next = !open;
+    setOpen(next);
+    if (next) {
+      setPanels((cur) => ({ ...cur, footprint: true, offense: true, defense: true, effects: true }));
+    } else {
+      setPanels({ targets: false, footprint: false, offense: false, defense: false, effects: false });
+    }
+  };
   const showTargets = panels.targets;
-  const showFootprint = panels.footprint || open;
-  const showOffense = panels.offense || open;
-  const showDefense = panels.defense || open;
-  const showEffects = panels.effects || open;
+  const showFootprint = panels.footprint;
+  const showOffense = panels.offense;
+  const showDefense = panels.defense;
+  const showEffects = panels.effects;
   const [dragOver, setDragOver] = useState(false);
   const [saveStat, setSaveStat] = useState("wisdom");
   // The GM's save box: the stats the game saves with, the modifier's word, the button (its manifest's tracker.saves).
@@ -498,7 +507,7 @@ export function CombatRow({ entry, session, active }: { entry: CombatEntry; sess
               <Icon name="flask" size={15} />
               {entry.effects.length > 0 ? <em className="ct-sec-count">{entry.effects.length}</em> : null}
             </button>
-            <button type="button" className={open ? "ct-sec-btn on" : "ct-sec-btn"} aria-label={`More actions for ${entry.name}`} title="Full inspector & vitals (HP, AC, damage/heal, saves, remove)" aria-expanded={open} onClick={() => setOpen(!open)}>
+            <button type="button" className={open ? "ct-sec-btn on" : "ct-sec-btn"} aria-label={`More actions for ${entry.name}`} title="Full inspector & vitals (HP, AC, damage/heal, saves, remove)" aria-expanded={open} onClick={toggleSettings}>
               <Icon name="settings" size={15} />
             </button>
           </span>
