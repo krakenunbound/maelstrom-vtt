@@ -605,6 +605,11 @@ export function SmartImportPanel({
                 Scan Foundry VTT
               </button>
             ) : null}
+            {window.kraken?.openLogs ? (
+              <button type="button" className="ghost" data-action="smart-import-logs" title="Open the Maelstrom Logs folder (includes conversions.log)" onClick={() => void window.kraken?.openLogs?.()}>
+                Conversion Log
+              </button>
+            ) : null}
           </div>
         </div>
       ) : null}
@@ -864,6 +869,7 @@ export function SmartImportPanel({
 }
 
 function ConversionReportCard({ report }: { report: PackConversionReport }) {
+  const [copied, setCopied] = useState(false);
   const allTypeChips = summarizeTypeChips(report.byType, 20);
   const groupedBrokenLinks = (() => {
     const counts = new Map<string, { from: string; target: string; count: number }>();
@@ -879,12 +885,34 @@ function ConversionReportCard({ report }: { report: PackConversionReport }) {
   })();
   const missingMediaCount = Array.isArray(report.missingMedia) ? report.missingMedia.length : Number(report.missingMedia) || 0;
   const emptyTablesCount = Array.isArray(report.emptyTables) ? report.emptyTables.length : Number(report.emptyTables) || 0;
+  const copyReport = () => {
+    const lines: string[] = [
+      `Status: ${report.status}${report.skipped ? " (already up to date)" : ""}`,
+      ...(report.file ? [`Output: ${report.file}`] : []),
+      `Records: ${report.records} (${allTypeChips.join(", ")})`,
+      `Media files: ${report.mediaCount} | Navigation entries: ${report.navigation}`,
+    ];
+    if (report.errors.length) lines.push("", `Errors (${report.errors.length}):`, ...report.errors.map((e) => `- ${e}`));
+    if (report.warnings.length) lines.push("", `Warnings (${report.warnings.length}):`, ...report.warnings.map((w) => `- ${w}`));
+    if (groupedBrokenLinks.length) lines.push("", `Unresolved Internal Links:`, ...groupedBrokenLinks.map((l) => `- ${l.from ? `${l.from} -> ` : ""}${l.target}${l.count > 1 ? ` (x${l.count})` : ""}`));
+    if (report.healed.length) lines.push("", `Auto-Healed:`, ...report.healed.map((h) => `- ${h}`));
+    if (report.externalDependencies.length) lines.push("", `External Book References: ${report.externalDependencies.join(", ")}`);
+    void navigator.clipboard?.writeText(lines.join("\n")).then(() => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    });
+  };
   return (
     <div className="smart-import-report" data-smart-report>
       <div className="smart-report-section">
         <div className="smart-report-head">
           <strong>What Was Found &amp; Converted</strong>
-          {report.file ? <code className="smart-report-file">{shortFileName(report.file)}</code> : null}
+          <div className="smart-import-actions">
+            {report.file ? <code className="smart-report-file">{shortFileName(report.file)}</code> : null}
+            <button type="button" className="ghost" data-action="smart-import-copy-report" onClick={copyReport}>
+              {copied ? "Copied!" : "Copy Report"}
+            </button>
+          </div>
         </div>
         <div className="smart-report-chips">
           <span className="smart-import-chip">{report.records} total record{report.records === 1 ? "" : "s"}</span>

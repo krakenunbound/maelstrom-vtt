@@ -36,6 +36,8 @@ const VERSION = process.env.KRAKEN_VERSION || "0.0.0";
 if (!USER_DATA) throw new Error("The backend needs KRAKEN_USER_DATA.");
 // What goes wrong in this process is kept in <userData>/logs/backend.log (Settings > Open logs).
 const backendLog = require("./logFile.cjs").createLog(path.join(USER_DATA, "logs"), "backend");
+// Persistent human-readable conversion log for every FG / Foundry / Roll20 / .kpack import (<userData>/logs/conversions.log).
+const conversionLog = require("./logFile.cjs").createLog(path.join(USER_DATA, "logs"), "conversions");
 backendLog.capture();
 // Something no handler caught: logged (capture's monitor), the hosted campaign saved, and the table goes on.
 process.on("uncaughtException", (error) => {
@@ -281,9 +283,11 @@ function nextPack() {
     if (!check && !extra.error) return null;
     const embedded = check?.embeddedReport ?? null;
     const healed = [];
+    if (Array.isArray(embedded?.xmlHealed)) healed.push(...embedded.xmlHealed.slice(0, 12).map(String));
     if (Array.isArray(embedded?.xmlRepairs)) healed.push(...embedded.xmlRepairs.slice(0, 12).map(String));
     if (Array.isArray(embedded?.repairs)) healed.push(...embedded.repairs.slice(0, 12).map(String));
     if (Array.isArray(embedded?.healed)) healed.push(...embedded.healed.slice(0, 12).map(String));
+    if (Number(embedded?.mediaHealedCount) > 0) healed.push(`Resolved ${embedded.mediaHealedCount} case-mismatched media path${embedded.mediaHealedCount === 1 ? "" : "s"}.`);
     if (Number(embedded?.healedCount) > 0 && healed.length === 0) healed.push(`Auto-healed ${embedded.healedCount} XML / path issue${embedded.healedCount === 1 ? "" : "s"}.`);
     if (Number(embedded?.caseFixedMedia) > 0) healed.push(`Resolved ${embedded.caseFixedMedia} case-mismatched media path${embedded.caseFixedMedia === 1 ? "" : "s"}.`);
     return {
@@ -328,6 +332,15 @@ function nextPack() {
       skipped: Boolean(ok && value?.skipped),
       error: ok ? undefined : String(value),
     });
+    const logLevel = !ok ? "error" : report?.status === "Review" ? "warn" : "info";
+    const typeCounts = Object.entries(report?.byType ?? {})
+      .filter(([, n]) => Number(n) > 0)
+      .map(([k, n]) => `${k}=${n}`)
+      .join(", ");
+    conversionLog.write(
+      logLevel,
+      `[${report?.status || (ok ? "Pass" : "Blocked")}] ${ok ? (value?.title || value?.name || id) : id}${value?.skipped ? " (up to date)" : ""} | source=${found.file}${report?.file ? ` | out=${report.file}` : ""} | records=${report?.records ?? 0}${typeCounts ? ` (${typeCounts})` : ""} | media=${report?.mediaCount ?? 0}${report?.warnings?.length ? ` | warnings: ${report.warnings.join(" ; ")}` : ""}${report?.errors?.length ? ` | errors: ${report.errors.join(" ; ")}` : ""}`,
+    );
     emit("packs-event", {
       id,
       ok,

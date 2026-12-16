@@ -499,7 +499,7 @@ function verify(packPath, { maxEntries = 50000, maxTotalUncompressedBytes = 2 * 
         externalDependencies.add(owner);
         continue;
       }
-      if (!target) continue;
+      if (!target || /^\.+$/.test(target)) continue;
       const resolved = resolvePayloadPath(pathMap, target);
       if (!resolved.ok && ownerLower !== "*") {
         brokenInternalLinks += 1;
@@ -521,7 +521,9 @@ function verify(packPath, { maxEntries = 50000, maxTotalUncompressedBytes = 2 * 
         externalDependencies.add(owner);
         continue;
       }
-      if (!target) continue;
+      // FG <library> reference_list entries use standard relative XML parent pointers ("..", ".")
+      // paired with <recordtype> to open category lists — not broken record paths.
+      if (!target || /^\.+$/.test(target)) continue;
       const resolved = resolvePayloadPath(pathMap, target);
       if (!resolved.ok && ownerLower !== "*") {
         brokenInternalLinks += 1;

@@ -247,7 +247,7 @@ function analyzeLinks(records, moduleName = "", navigation = []) {
     const at = raw.indexOf("@");
     const targetPath = (at >= 0 ? raw.slice(0, at) : raw).toLowerCase();
     const owner = at >= 0 ? raw.slice(at + 1).trim() : "";
-    if (owner === "*") return;
+    if (owner === "*" || /^\.+$/.test(targetPath)) return;
     if (owner && modLower && owner.toLowerCase() !== modLower) {
       externalModules[owner] = (externalModules[owner] ?? 0) + 1;
       return;
