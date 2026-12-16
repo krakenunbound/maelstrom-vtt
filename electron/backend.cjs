@@ -277,8 +277,43 @@ function nextPack() {
   packJob.progress = { done: 0, total: 0 };
   const { Worker } = require("worker_threads");
   const worker = new Worker(path.join(__dirname, "packWorker.cjs"), { workerData: { file: found.file, folder: packs.packFolder(), ...(foundry ? { foundry: found.file } : {}) } });
+  const summarizeVerification = (check, extra = {}) => {
+    if (!check && !extra.error) return null;
+    const embedded = check?.embeddedReport ?? null;
+    const healed = [];
+    if (Array.isArray(embedded?.xmlRepairs)) healed.push(...embedded.xmlRepairs.slice(0, 12).map(String));
+    if (Array.isArray(embedded?.repairs)) healed.push(...embedded.repairs.slice(0, 12).map(String));
+    if (Array.isArray(embedded?.healed)) healed.push(...embedded.healed.slice(0, 12).map(String));
+    if (Number(embedded?.healedCount) > 0 && healed.length === 0) healed.push(`Auto-healed ${embedded.healedCount} XML / path issue${embedded.healedCount === 1 ? "" : "s"}.`);
+    if (Number(embedded?.caseFixedMedia) > 0) healed.push(`Resolved ${embedded.caseFixedMedia} case-mismatched media path${embedded.caseFixedMedia === 1 ? "" : "s"}.`);
+    return {
+      status: check?.status || (extra.error ? "Blocked" : "Pass"),
+      records: Number(check?.records) || 0,
+      byType: check?.byType && typeof check.byType === "object" ? check.byType : {},
+      mediaCount: Number(check?.mediaCount) || 0,
+      navigation: Number(check?.navigation) || 0,
+      archiveEntries: Number(check?.archiveEntries) || 0,
+      missingMedia: Array.isArray(check?.missingMedia) ? check.missingMedia.length : Number(check?.missingMedia) || 0,
+      ambiguousMedia: Array.isArray(check?.ambiguousMedia) ? check.ambiguousMedia.length : Number(check?.ambiguousMedia) || 0,
+      emptyTables: Array.isArray(check?.emptyTables) ? check.emptyTables.length : Number(check?.emptyTables) || 0,
+      brokenInternalLinks: Number(check?.brokenInternalLinks) || 0,
+      brokenLinks: Array.isArray(check?.brokenLinks)
+        ? check.brokenLinks.slice(0, 50).map((item) =>
+            typeof item === "string"
+              ? { from: "", target: item }
+              : { from: String(item?.from ?? ""), target: String(item?.target ?? "") },
+          )
+        : [],
+      externalDependencies: Array.isArray(check?.externalDependencies) ? check.externalDependencies.slice(0, 20) : [],
+      healed: [...new Set(healed)].slice(0, 20),
+      warnings: Array.isArray(check?.warnings) ? check.warnings.slice(0, 50) : [],
+      errors: Array.isArray(check?.errors) ? check.errors.slice(0, 50) : extra.error ? [String(extra.error)] : [],
+      file: extra.file || check?.file || "",
+      skipped: Boolean(extra.skipped),
+    };
+  };
   let answered = false;
-  const finish = (ok, value) => {
+  const finish = (ok, value, failedMeta = null) => {
     if (answered) return;
     answered = true;
     if (ok) packJob.made.push({ id, ...value, at: Date.now() });
@@ -287,16 +322,23 @@ function nextPack() {
     packJob.progress = null;
     books().refresh();
     if (packJob.queue.length === 0) contentRefresh();
+    const check = ok ? value?.verification : failedMeta?.verification;
+    const report = summarizeVerification(check, {
+      file: ok ? value?.file : undefined,
+      skipped: Boolean(ok && value?.skipped),
+      error: ok ? undefined : String(value),
+    });
     emit("packs-event", {
       id,
       ok,
-      name: value?.name,
-      title: value?.title,
-      ruleset: value?.ruleset,
-      status: value?.status,
-      skipped: Boolean(value?.skipped),
-      file: value?.file,
-      warnings: value?.verification?.warnings?.slice(0, 3) ?? [],
+      name: ok ? value?.name : failedMeta?.name,
+      title: ok ? value?.title : failedMeta?.title,
+      ruleset: ok ? value?.ruleset : failedMeta?.ruleset,
+      status: ok ? value?.status : "Blocked",
+      skipped: Boolean(ok && value?.skipped),
+      file: ok ? value?.file : undefined,
+      warnings: report?.warnings ?? [],
+      report,
       error: ok ? undefined : String(value),
     });
     setImmediate(nextPack);
@@ -304,7 +346,7 @@ function nextPack() {
   worker.on("message", (message) => {
     if (message?.progress) packJob.progress = message.progress;
     else if (message?.ok) finish(true, message.made);
-    else if (message && message.ok === false) finish(false, message.error);
+    else if (message && message.ok === false) finish(false, message.error, message);
   });
   worker.once("error", (error) => finish(false, error?.message ?? error));
   worker.once("exit", (code) => finish(false, `The pack maker stopped (${code}).`));
@@ -1728,7 +1770,34 @@ const calls = {
         title: info.title,
         ruleset: info.ruleset || "Any",
         status: check?.status || "Pass",
-        warnings: check?.warnings?.slice(0, 3) ?? [],
+        warnings: check?.warnings?.slice(0, 50) ?? [],
+        report: check
+          ? {
+              status: check.status || "Pass",
+              records: Number(check.records) || 0,
+              byType: check.byType ?? {},
+              mediaCount: Number(check.mediaCount) || 0,
+              navigation: Number(check.navigation) || 0,
+              archiveEntries: Number(check.archiveEntries) || 0,
+              missingMedia: Array.isArray(check.missingMedia) ? check.missingMedia.length : Number(check.missingMedia) || 0,
+              ambiguousMedia: Array.isArray(check.ambiguousMedia) ? check.ambiguousMedia.length : Number(check.ambiguousMedia) || 0,
+              emptyTables: Array.isArray(check.emptyTables) ? check.emptyTables.length : Number(check.emptyTables) || 0,
+              brokenInternalLinks: Number(check.brokenInternalLinks) || 0,
+              brokenLinks: Array.isArray(check.brokenLinks)
+                ? check.brokenLinks.slice(0, 50).map((item) =>
+                    typeof item === "string"
+                      ? { from: "", target: item }
+                      : { from: String(item?.from ?? ""), target: String(item?.target ?? "") },
+                  )
+                : [],
+              externalDependencies: Array.isArray(check.externalDependencies) ? check.externalDependencies.slice(0, 20) : [],
+              healed: [],
+              warnings: Array.isArray(check.warnings) ? check.warnings.slice(0, 50) : [],
+              errors: Array.isArray(check.errors) ? check.errors.slice(0, 50) : [],
+              file: dest,
+              skipped: false,
+            }
+          : null,
       };
     }
     if (info.kind === "dungeondraft-pack") {

@@ -97,7 +97,7 @@ try {
     });
     if (!compiled.ok || compiled.status === "Blocked") {
       const reason = compiled.verification?.errors?.[0] || "Pack failed Stage 5B verification (Blocked).";
-      parentPort.postMessage({ ok: false, error: reason });
+      parentPort.postMessage({ ok: false, error: reason, verification: compiled.verification ?? null, name: compiled.name, title: compiled.title, ruleset: compiled.ruleset });
       return;
     }
     const targetDir = packs.gameFolder(destRoot, compiled.ruleset || "Any");

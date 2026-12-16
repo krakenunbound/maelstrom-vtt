@@ -84,6 +84,25 @@ export type KrakenPacksView = {
   made: { id: string; title: string; records: number; pictures: number; bytes: number; at: number }[];
   failed: { id: string; error: string; at: number }[];
 };
+export type PackConversionReport = {
+  status: string;
+  records: number;
+  byType: Record<string, number>;
+  mediaCount: number;
+  navigation: number;
+  archiveEntries: number;
+  missingMedia: number;
+  ambiguousMedia: number;
+  emptyTables: number;
+  brokenInternalLinks: number;
+  brokenLinks: { from: string; target: string }[];
+  externalDependencies: string[];
+  healed: string[];
+  warnings: string[];
+  errors: string[];
+  file?: string;
+  skipped?: boolean;
+};
 export type KrakenPacksApi = {
   view: (input?: { ruleset?: string }) => Promise<KrakenPacksView>;
   make: (ids: string[]) => Promise<{ queued: string[]; waiting: number }>;
@@ -91,7 +110,7 @@ export type KrakenPacksApi = {
   foundry?: () => Promise<{ folder: string; modules: { id: string; title: string; packs: string[]; system: string; made: boolean; state: string; notes?: string[] }[] }>;
   makeFoundry?: (ids: string[]) => Promise<{ queued: string[]; waiting: number }>;
   openFolder: () => Promise<string>;
-  onEvent: (handler: (event: { id: string; ok: boolean; name?: string; title?: string; ruleset?: string; status?: string; skipped?: boolean; file?: string; warnings?: string[]; error?: string }) => void) => () => void;
+  onEvent: (handler: (event: { id: string; ok: boolean; name?: string; title?: string; ruleset?: string; status?: string; skipped?: boolean; file?: string; warnings?: string[]; report?: PackConversionReport | null; error?: string }) => void) => () => void;
 };
 export type KrakenApi = {
   getPathForFile?: (file: File) => string;
