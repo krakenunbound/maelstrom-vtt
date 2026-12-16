@@ -828,6 +828,56 @@ async function encounterAction(table, args, from = "GM") {
   // or spots { row: [{ x, y }] } (map pixels), each creature's hidden token put there (snapped to the grid, the next
   // free square) and the spot kept with the encounter for this map (add: after the ones it has here, else instead).
   if (action === "spots") return pickSpots(table, battle, args);
+  // Remove one placed spot from an encounter row (clicking a green checkmark to unplace it back to a draggable token).
+  if (action === "unplace-spot") {
+    const rowKey = String(args.row ?? "");
+    const row = battle.data.npclist?.[rowKey];
+    if (!row) throw new Error(`No row ${rowKey}.`);
+    const idx = Math.max(0, Math.floor(Number(args.index) || 0));
+    const entries = rows(row.maplink);
+    if (idx >= entries.length) return { encounter: battle.name, removed: false };
+    const [, removedSpot] = entries[idx];
+    const remaining = entries.filter((_, i) => i !== idx).map(([, s]) => s);
+    // Clear any unclaimed hidden token standing on the removed spot on the open map.
+    try {
+      if (removedSpot?.scene && (table.map.scene?.() ?? table.scene?.())?.id === removedSpot.scene) {
+        const rec = rowRecord(table, row);
+        clearStanding(table, rec.id, [removedSpot]);
+      }
+    } catch {
+      /* ignore if map not open */
+    }
+    const nextMaplink = Array.isArray(row.maplink)
+      ? remaining
+      : Object.fromEntries(remaining.map((s, i) => [`id-${String(i + 1).padStart(5, "0")}`, s]));
+    const nextNpclist = { ...(battle.data.npclist ?? {}), [rowKey]: { ...row, maplink: nextMaplink } };
+    table.records.update(battle.id, { data: { ...battle.data, npclist: nextNpclist } }, table.seat, { replace: true });
+    return { encounter: battle.name, removed: true, remaining: remaining.length };
+  }
+  // Reposition one placed spot on the currently open map (dragging a placed encounter ghost token on the map).
+  if (action === "move-spot") {
+    const rowKey = String(args.row ?? "");
+    const row = battle.data.npclist?.[rowKey];
+    if (!row) throw new Error(`No row ${rowKey}.`);
+    const idx = Math.max(0, Math.floor(Number(args.index) || 0));
+    const x = Math.round(Number(args.x));
+    const y = Math.round(Number(args.y));
+    if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error("Missing spot coordinates.");
+    const scene = openScene(table);
+    const entries = rows(row.maplink);
+    const list = entries.map(([, s]) => ({ ...s }));
+    if (idx < list.length) {
+      list[idx] = { scene: scene.id, x, y };
+    } else {
+      list.push({ scene: scene.id, x, y });
+    }
+    const nextMaplink = Array.isArray(row.maplink)
+      ? list
+      : Object.fromEntries(list.map((s, i) => [`id-${String(i + 1).padStart(5, "0")}`, s]));
+    const nextNpclist = { ...(battle.data.npclist ?? {}), [rowKey]: { ...row, maplink: nextMaplink } };
+    table.records.update(battle.id, { data: { ...battle.data, npclist: nextNpclist } }, table.seat, { replace: true });
+    return { encounter: battle.name, scene: scene.name, x, y };
+  }
   // Quick map's tokens: the party in one of the map's nine zones (a 3x3 grid over the picture), the encounter's
   // creatures in another (its friends with the party), their spots kept for this map.
   if (action === "quick-map") {
@@ -897,10 +947,17 @@ function encounterPlacement(table, battle) {
     for (const [, spot] of rows(row.maplink)) {
       if (spot.scene) {
         const sceneId = String(spot.scene);
+        const openSc = table.map.scene?.() ?? table.scene?.();
         const rec = table.records.get(sceneId);
+        const mapName = String(
+          (openSc?.id === sceneId ? openSc.name : "") ||
+            table.scenes?.get?.(sceneId)?.name ||
+            rec?.name ||
+            "Map",
+        );
         const entry = {
           scene: sceneId,
-          mapName: String(rec?.name ?? "Map"),
+          mapName,
           x: Math.round(Number(spot.x) || 0),
           y: Math.round(Number(spot.y) || 0),
         };

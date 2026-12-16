@@ -2,6 +2,7 @@ import { cssX, cssY } from "../../ui/pageZoom";
 import { dropOnMap, type DroppedLink } from "../mapDrops";
 import { placePicture } from "../editor/ImagesTab";
 import { carriesCreatureDrop, dropOnCreature, SET_FACTION_DRAG } from "../../effects/drops";
+import { ENCOUNTER_SPOT_DRAG, encounterPlacementStore, type DroppedEncounterSpot } from "../encounterPlacement";
 import type { MapModel } from "./useMapModel";
 
 export function mapDropHandlers(model: MapModel) {
@@ -35,12 +36,31 @@ export function mapDropHandlers(model: MapModel) {
         return;
       }
       // (A link from a quick slot, a book or the Sound window: the GM's, as a pin or a sound on the map.)
-      if (["application/x-kraken-record", "application/x-kraken-ct", "application/x-kraken-faction", "application/x-kraken-damage", "application/x-kraken-card", SET_FACTION_DRAG, ...(gm ? ["text/kraken-slot", "text/kraken-sound"] : [])].some((type) => [...event.dataTransfer.types].includes(type)) || carriesCreatureDrop([...event.dataTransfer.types])) {
+      if (["application/x-kraken-record", "application/x-kraken-ct", "application/x-kraken-faction", "application/x-kraken-damage", "application/x-kraken-card", SET_FACTION_DRAG, ...(gm ? ["text/kraken-slot", "text/kraken-sound", ENCOUNTER_SPOT_DRAG] : [])].some((type) => [...event.dataTransfer.types].includes(type)) || carriesCreatureDrop([...event.dataTransfer.types])) {
         event.preventDefault();
         event.stopPropagation();
       }
     },
     onDrop(event: React.DragEvent<HTMLDivElement>) {
+      // An unplaced encounter token dragged from an Encounter window's Placement row onto this map.
+      const encSpotRaw = gm ? event.dataTransfer.getData(ENCOUNTER_SPOT_DRAG) : "";
+      if (encSpotRaw) {
+        event.preventDefault();
+        event.stopPropagation();
+        const point = worldAt(cssX(event.clientX), cssY(event.clientY));
+        if (point) {
+          try {
+            const payload = JSON.parse(encSpotRaw) as DroppedEncounterSpot;
+            if (encounterPlacementStore.placeDropped(payload, point.x, point.y)) {
+              setHint(`Placed ${payload.name} on map.`);
+              window.setTimeout(() => setHint(""), 2500);
+            }
+          } catch {
+            /* ignore malformed drag payload */
+          }
+        }
+        return;
+      }
       if (gm && editorOpen && editTab === "images" && event.dataTransfer.files.length && !event.dataTransfer.types.includes("text/kraken-slot") && window.kraken) {
         // A picture file dropped on the map: into the tile library, then onto the map where it fell (not a new map).
         event.preventDefault();

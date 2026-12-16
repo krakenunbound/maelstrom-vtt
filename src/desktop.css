@@ -7053,13 +7053,92 @@ label.set-row { cursor: pointer; }
   transform: scale(1.08);
 }
 .encounter-spot.unplaced {
-  border: 1.5px dashed rgba(214, 170, 92, 0.45);
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--muted);
+  border: 1.5px solid rgba(214, 170, 92, 0.7);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--brass);
+}
+.encounter-spot.unplaced.draggable {
+  cursor: grab;
+}
+.encounter-spot.unplaced.draggable:hover {
+  border-color: var(--brass);
+  transform: scale(1.1);
 }
 .encounter-spot.unplaced img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.55;
+}
+/* DM-only pre-placed encounter token preview overlay on the map */
+.encounter-placement-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 26;
+}
+.encounter-ghost-token {
+  position: absolute;
+  border-radius: 50%;
+  border: 2.5px dashed #6bd685;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.65), 0 0 14px rgba(107, 214, 133, 0.55);
+  background: rgba(18, 26, 22, 0.85);
+  opacity: 0.92;
+  display: grid;
+  place-items: center;
+  user-select: none;
+}
+.encounter-ghost-token.draggable {
+  pointer-events: auto;
+  cursor: grab;
+}
+.encounter-ghost-token.dragging {
+  cursor: grabbing;
+  opacity: 1;
+  border-style: solid;
+  border-color: var(--brass);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.75), 0 0 18px rgba(214, 170, 92, 0.85);
+}
+.encounter-ghost-token img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.encounter-ghost-initials {
+  font-family: Cinzel, Georgia, serif;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #e8f5ec;
+}
+.encounter-ghost-check {
+  position: absolute;
+  right: -4px;
+  top: -4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #257a3e;
+  border: 1.5px solid #9df2b3;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  line-height: 1;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+}
+.encounter-ghost-name {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 2px);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(10, 14, 18, 0.88);
+  border: 1px solid rgba(107, 214, 133, 0.5);
+  color: #dff7e6;
+  font-size: 11px;
+  font-weight: 600;
+  pointer-events: none;
 }

@@ -17,6 +17,7 @@ import { MapMoveAndDraw } from "./MapMoveAndDraw";
 import { MapDoorsAndLights } from "./MapDoorsAndLights";
 import { EditorOverlay } from "./EditorOverlay";
 import { MapTokenLayer } from "./MapTokenLayer";
+import { EncounterPlacementLayer } from "./EncounterPlacementLayer";
 import { MapFeedback } from "./MapFeedback";
 
 export function MapWorld({ model }: { model: MapModel }) {
@@ -259,6 +260,7 @@ export function MapWorld({ model }: { model: MapModel }) {
       <TokenPaths tokens={tokens} scene={scene} diagonal={diagonal} units={units} terrain={map.terrain} width={frame.worldWidth} height={frame.worldHeight} scale={camera.scale} />
       <MoveRequestGhosts requests={map.moveRequests} tokens={tokens} width={frame.worldWidth} height={frame.worldHeight} scale={camera.scale} />
       <MapTokenLayer model={model} />
+      <EncounterPlacementLayer model={model} />
       <MapTiles model={model} level="above" />
       <MapMoveAndDraw model={model} />
       <MapFeedback model={model} />

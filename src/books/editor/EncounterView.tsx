@@ -6,6 +6,7 @@ import { slotDrag } from "../../ui/linkDrag";
 import { useOpenLink } from "../../ui/useOpenLink";
 import { useWindows } from "../../ui/Windows";
 import { encounterPlacing, spotsWanted } from "../../table/encounterPlacing";
+import { ENCOUNTER_SPOT_DRAG, encounterPlacementStore, type EncounterOverlaySpot } from "../../table/encounterPlacement";
 import { imageWindow, mapWindow, type MapSpot } from "../../table/imageWindow";
 import { QuickMapPanel } from "../QuickMapPanel";
 import { DropZone, linkRecord } from "./RecordDrop";
@@ -58,6 +59,14 @@ export function EncounterView({ session, record, editable }: { session: Session;
         if (action === "run") setStatus(`On the tracker: ${(result.added as string[]).join(", ")}.`);
         if (action === "place") {
           setStatus(`${result.placed} spots kept for ${result.scene}.`);
+          void act("xp");
+        }
+        if (action === "unplace-spot") {
+          setStatus("Token unplaced from map — drag its token onto a map to place it again.");
+          void act("xp");
+        }
+        if (action === "move-spot") {
+          setStatus(`Moved token position on ${String(result.scene ?? "map")}.`);
           void act("xp");
         }
         if (action === "end") setStatus(`${result.xp} XP to award on the party sheet.`);
@@ -144,6 +153,57 @@ export function EncounterView({ session, record, editable }: { session: Session;
     if (file && book) return session.bookUrl("picture", book, file);
     return npcs[key] && !npcs[key].includes("|") ? session.recordArtUrl(npcs[key], "token") : "";
   };
+
+  // Keep this encounter's pre-placed tokens visible on the GM's map while the encounter window is open,
+  // and wire drag-drop placement of unplaced tokens + drag-reposition of placed tokens.
+  useEffect(() => {
+    const spots: EncounterOverlaySpot[] = [];
+    for (const [key, row] of rows) {
+      const rowSpots = placement?.rows[key]?.spots ?? [];
+      const url = tokenUrl(row, key);
+      rowSpots.forEach((spot, idx) => {
+        spots.push({
+          rowKey: key,
+          spotIndex: idx,
+          name: String(row.name ?? "Creature"),
+          tokenUrl: url,
+          x: spot.x,
+          y: spot.y,
+          isBookCoord: !spot.scene,
+          mapName: spot.mapName,
+        });
+      });
+    }
+    encounterPlacementStore.set({
+      encounterId: record.id,
+      encounterName: record.name,
+      editable,
+      fromBook,
+      mapFile: placement?.map?.file ?? "",
+      mapName: placement?.map?.name ?? "",
+      sceneId: placement?.map?.scene,
+      spots,
+      onMoveSpot: editable && !fromBook
+        ? (rowKey, spotIndex, worldX, worldY) => {
+            void act("move-spot", { row: rowKey, index: spotIndex, x: worldX, y: worldY });
+          }
+        : undefined,
+      onPlaceSpot: editable && !fromBook
+        ? (rowKey, worldX, worldY) => {
+            void session
+              .content("encounter", { action: "spots", id: record.id, spots: { [rowKey]: [{ x: worldX, y: worldY }] }, add: true, place: false })
+              .then(() => {
+                setStatus("Token placed on map.");
+                void act("xp");
+              })
+              .catch((error) => setStatus(error instanceof Error ? error.message : "Could not place token."));
+          }
+        : undefined,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [record.id, record.name, editable, fromBook, placement, linked, countsSig, npcs]);
+
+  useEffect(() => () => encounterPlacementStore.remove(record.id), [record.id]);
   const linkOf = (row: NpcRow, key: string) => ({ kind: "record" as const, record: npcs[key] || String(row.link?.recordname ?? ""), label: String(row.name ?? "") });
 
   // Encounter CR and XP: use saved override if present, else computed from creatures & Party Sheet APL.
@@ -310,30 +370,58 @@ export function EncounterView({ session, record, editable }: { session: Session;
                       {Array.from({ length: shownSlots }, (_, idx) => {
                         const spot = spots[idx];
                         if (spot) {
+                          const canUnplace = editable && !fromBook;
                           return (
                             <button
                               key={idx}
                               type="button"
-                              className="encounter-spot placed"
+                              className={`encounter-spot placed${canUnplace ? " toggleable" : ""}`}
                               data-spot-placed="true"
-                              title={`Placed on ${spot.mapName || "Map"} (${spot.x}, ${spot.y}) — click to show on map`}
-                              onClick={() => void showOnMap(spot)}
+                              title={
+                                canUnplace
+                                  ? `Placed on ${spot.mapName || "Map"} — click to unplace (turns back into a draggable token)`
+                                  : `Placed on ${spot.mapName || "Map"} — unlock encounter to unplace or drag-reposition on the map`
+                              }
+                              onClick={() => {
+                                if (canUnplace) {
+                                  void act("unplace-spot", { row: key, index: idx });
+                                } else {
+                                  setStatus(`Placed on ${spot.mapName || "map"}. Click "Show on map" to view, or unlock/copy to campaign to edit placements.`);
+                                }
+                              }}
                             >
                               ✓
                             </button>
                           );
                         }
+                        const canPlace = editable && !fromBook;
                         return (
                           <button
                             key={idx}
                             type="button"
-                            className="encounter-spot unplaced"
+                            className={`encounter-spot unplaced${canPlace ? " draggable" : ""}`}
                             data-spot-placed="false"
-                            disabled={!editable || fromBook}
-                            title={editable && !fromBook ? "Not placed on a map yet — click to pick map spots" : "Not placed on a map yet"}
-                            onClick={() => editable && !fromBook && pickSpots()}
+                            draggable={canPlace}
+                            disabled={!canPlace}
+                            title={
+                              canPlace
+                                ? `Not placed on a map — drag this token onto a map to place ${row.name}, or click to pick spots`
+                                : "Not placed on a map yet — unlock or copy to campaign to drag-place on a map"
+                            }
+                            onDragStart={
+                              canPlace
+                                ? (event) => {
+                                    event.dataTransfer.setData(
+                                      ENCOUNTER_SPOT_DRAG,
+                                      JSON.stringify({ encounterId: record.id, rowKey: key, name: String(row.name ?? "Creature") }),
+                                    );
+                                    event.dataTransfer.effectAllowed = "copy";
+                                  }
+                                : undefined
+                            }
+                            onClick={() => canPlace && pickSpots()}
                           >
-                            {tok ? <img src={tok} alt="" loading="lazy" /> : "•"}
+                            {tok ? <img src={tok} alt={String(row.name ?? "")} loading="lazy" draggable={false} /> : "•"}
                           </button>
                         );
                       })}
