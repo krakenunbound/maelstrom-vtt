@@ -6963,3 +6963,103 @@ label.set-row { cursor: pointer; }
   border-color: var(--brass);
   background: var(--brass-soft);
 }
+/* Encounter map placement checkmarks & status pill */
+.encounter-link-cell {
+  width: 26px;
+  padding-right: 2px !important;
+}
+.encounter-placement-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border: 1px solid var(--panel-edge);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+}
+.encounter-placement-pill.placed {
+  border-color: rgba(94, 196, 118, 0.55);
+  background: rgba(94, 196, 118, 0.14);
+  color: #8fe8a5;
+  cursor: pointer;
+}
+.encounter-placement-pill.placed:hover {
+  background: rgba(94, 196, 118, 0.24);
+  border-color: #8fe8a5;
+}
+.encounter-placement-pill.partial {
+  border-color: rgba(214, 170, 92, 0.55);
+  background: rgba(214, 170, 92, 0.14);
+  color: var(--brass);
+  cursor: pointer;
+}
+.encounter-placement-pill.unplaced {
+  border-color: rgba(214, 170, 92, 0.3);
+  color: var(--muted);
+}
+.encounter-check-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: rgba(94, 196, 118, 0.25);
+  border: 1px solid #6bd685;
+  color: #8fe8a5;
+  font-size: 0.7rem;
+  line-height: 1;
+}
+.encounter-placement-row td {
+  padding-top: 2px !important;
+  padding-bottom: 7px !important;
+  background: rgba(0, 0, 0, 0.14) !important;
+}
+.encounter-placement-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding-left: 28px;
+}
+.encounter-placement-label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin-right: 2px;
+}
+.encounter-spot {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1;
+  overflow: hidden;
+}
+.encounter-spot.placed {
+  border: 1.5px solid #6bd685;
+  background: rgba(94, 196, 118, 0.2);
+  color: #8fe8a5;
+  cursor: pointer;
+}
+.encounter-spot.placed:hover {
+  background: rgba(94, 196, 118, 0.35);
+  transform: scale(1.08);
+}
+.encounter-spot.unplaced {
+  border: 1.5px dashed rgba(214, 170, 92, 0.45);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+}
+.encounter-spot.unplaced img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.55;
+}

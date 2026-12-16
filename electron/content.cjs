@@ -843,7 +843,115 @@ async function encounterAction(table, args, from = "GM") {
     const out = await party.earnXP(table, { id: battle.id, kind: "encounters", name: battle.name, xp, from: "Combat", record: battle.id });
     return { encounter: battle.name, xp, awarded: out.awarded };
   }
-  // Its XP and combined CR/EL, plus each creature's challenge rating and link.
+function bitmapInImage(value) {
+  if (!value || typeof value !== "object") return "";
+  if (typeof value.bitmap === "string" && /\.(png|jpe?g|webp|gif|avif|svg)$/i.test(value.bitmap)) return value.bitmap;
+  for (const inner of Object.values(value)) {
+    const found = bitmapInImage(inner);
+    if (found) return found;
+  }
+  return "";
+}
+function baseOfImage(image) {
+  const layers = [].concat(image?.layers?.layer ?? []).filter((layer) => layer && typeof layer === "object");
+  const matrix = String(layers.find((layer) => layer.type === "image" && layer.bitmap)?.matrix ?? "").split(",").map(Number);
+  return matrix.length === 16 && Number.isFinite(matrix[12]) && Number.isFinite(matrix[13]) ? { x: matrix[12], y: matrix[13] } : { x: 0, y: 0 };
+}
+// Inspect an encounter's pre-placed maplink spots (both book imageref spots and campaign scene spots).
+function encounterPlacement(table, battle) {
+  const library = require("./library.cjs");
+  const ownBook = bookOf(battle) || String(battle.source ?? "");
+  const imgCache = new Map();
+  const lookupImage = (mod, imgPath) => {
+    const cacheKey = `${mod}|${imgPath}`;
+    if (imgCache.has(cacheKey)) return imgCache.get(cacheKey);
+    let rec = null;
+    try {
+      rec = library.find(mod, imgPath);
+    } catch {
+      rec = null;
+    }
+    const info = rec
+      ? {
+          book: mod,
+          file: bitmapInImage(rec.data?.image),
+          name: String(rec.name || ""),
+          base: baseOfImage(rec.data?.image),
+          imagePath: String(rec.data?.fgPath ?? imgPath),
+        }
+      : null;
+    imgCache.set(cacheKey, info);
+    return info;
+  };
+
+  const rowPlacements = {};
+  const allBookSpots = [];
+  const allSceneSpots = [];
+  let totalWanted = 0;
+  let totalPlaced = 0;
+
+  for (const [key, row] of rows(battle.data?.npclist)) {
+    const countRaw = String(row.count ?? "1").trim();
+    const wanted = /^\d+$/.test(countRaw) ? Math.max(1, Number(countRaw)) : 1;
+    const spots = [];
+    for (const [, spot] of rows(row.maplink)) {
+      if (spot.scene) {
+        const sceneId = String(spot.scene);
+        const rec = table.records.get(sceneId);
+        const entry = {
+          scene: sceneId,
+          mapName: String(rec?.name ?? "Map"),
+          x: Math.round(Number(spot.x) || 0),
+          y: Math.round(Number(spot.y) || 0),
+        };
+        spots.push(entry);
+        allSceneSpots.push(entry);
+      } else if (spot.imageref?.recordname) {
+        const [inner, modRaw] = String(spot.imageref.recordname).split("@");
+        if (!inner) continue;
+        const mod = !modRaw || modRaw === "*" ? ownBook : modRaw;
+        const cleanInner = inner.replace(/\.image$/, "");
+        const imgPath = `${cleanInner}@${mod}`;
+        const info = mod ? lookupImage(mod, imgPath) : null;
+        const base = info?.base ?? { x: 0, y: 0 };
+        const x = Math.round((Number(spot.imagex) || 0) - base.x);
+        const y = Math.round((Number(spot.imagey) || 0) + base.y);
+        const entry = {
+          book: info?.book || mod,
+          file: info?.file || "",
+          mapName: info?.name || cleanInner,
+          imagePath: info?.imagePath || imgPath,
+          x,
+          y,
+        };
+        spots.push(entry);
+        if (entry.file) allBookSpots.push(entry);
+      }
+    }
+    rowPlacements[key] = { wanted, placed: spots.length, spots };
+    totalWanted += wanted;
+    totalPlaced += Math.min(wanted, spots.length);
+  }
+
+  let map = null;
+  if (allBookSpots.length) {
+    // Pick the map with the most spots in this encounter, then compute its centroid and spread radius.
+    const counts = new Map();
+    for (const s of allBookSpots) counts.set(`${s.book}|${s.file}`, (counts.get(`${s.book}|${s.file}`) ?? 0) + 1);
+    const bestKey = [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0];
+    const group = allBookSpots.filter((s) => `${s.book}|${s.file}` === bestKey);
+    const cx = Math.round(group.reduce((sum, s) => sum + s.x, 0) / group.length);
+    const cy = Math.round(group.reduce((sum, s) => sum + s.y, 0) / group.length);
+    const r = Math.round(Math.max(140, ...group.map((s) => Math.hypot(s.x - cx, s.y - cy))));
+    map = { book: group[0].book, file: group[0].file, name: group[0].mapName, at: { x: cx, y: cy, r } };
+  } else if (allSceneSpots.length) {
+    map = { scene: allSceneSpots[0].scene, name: allSceneSpots[0].mapName };
+  }
+
+  return { rows: rowPlacements, totalWanted, totalPlaced, map };
+}
+
+  // Its XP and combined CR/EL, plus each creature's challenge rating, link, and map placement status.
   if (action === "xp" || action === "recalc") {
     const { rulesetFor } = require("../shared/rulesets/registry.mjs");
     const field = rulesetFor(table.ruleset?.() ?? "").encounter?.cr ?? "cr";
@@ -859,10 +967,11 @@ async function encounterAction(table, args, from = "GM") {
       return [key, path ? `${path.split("@").slice(1).join("@")}|${path}` : ""];
     }));
     const stats = encounterStats(table, battle);
+    const placement = encounterPlacement(table, battle);
     if (action === "recalc" && battle.id && table.records.get(battle.id)) {
       table.records.update(battle.id, { data: { cr: stats.cr, exp: stats.xp } }, table.seat);
     }
-    return { encounter: battle.name, xp: stats.xp, cr: stats.cr, partyLevel: stats.partyLevel, xpMode: stats.xpMode, crs, npcs };
+    return { encounter: battle.name, xp: stats.xp, cr: stats.cr, partyLevel: stats.partyLevel, xpMode: stats.xpMode, crs, npcs, placement };
   }
   throw new Error("kraken_encounter does create, generate, add-npc, set-npc, remove-npc, place, spots, quick-map, run, end, xp or recalc.");
 }
