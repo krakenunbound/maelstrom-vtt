@@ -247,9 +247,10 @@ export function simulate(
   };
   const kickPerched = (perched: CANNON.Body[], attempt = 0) => {
     const under = [...bodies, ...others.filter((other) => other.body.position.y > gone / 2).map((other) => other.body)];
-    const pushSpeed = 4 + attempt * 1.4;
+    const pushSpeed = 4.5 + attempt * 1.8;
+    const margin = 2.4;
     perched.forEach((body) => {
-      // It slides off the die it rests on, away from that die's middle.
+      // Slide off the die it rests on, away from that die's middle.
       const below = under.filter((other) => other !== body).sort((a, b) => a.position.distanceTo(body.position) - b.position.distanceTo(body.position))[0];
       let dx = below ? body.position.x - below.position.x : 1;
       let dz = below ? body.position.z - below.position.z : 0;
@@ -258,17 +259,28 @@ export function simulate(
         const angle = Math.random() * Math.PI * 2;
         [dx, dz] = [Math.cos(angle), Math.sin(angle)];
       } else [dx, dz] = [dx / length, dz / length];
-      // ...and toward open table, so a die beside a rail is not pushed into it.
+      // Never shove a rail-wedged die back into the rail: zero any rail-ward component and steer inward.
+      let rx = 0;
+      let rz = 0;
+      if (body.position.x < area.left + margin) rx += 1;
+      if (body.position.x > area.right - margin) rx -= 1;
+      if (body.position.z < area.top + margin) rz += 1;
+      if (body.position.z > area.bottom - margin) rz -= 1;
+      if ((rx > 0 && dx < 0) || (rx < 0 && dx > 0)) dx = 0;
+      if ((rz > 0 && dz < 0) || (rz < 0 && dz > 0)) dz = 0;
+      // Steer toward open table interior; escalate inward bias and hop height on retries so corner-cradled dice clear neighbors.
       const cx = (area.left + area.right) / 2 - body.position.x;
       const cz = (area.top + area.bottom) / 2 - body.position.z;
       const toMiddle = Math.hypot(cx, cz) || 1;
-      dx += (cx / toMiddle) * 0.8;
-      dz += (cz / toMiddle) * 0.8;
+      const inward = 0.9 + attempt * 0.35;
+      dx += (cx / toMiddle) * inward + rx * 1.6;
+      dz += (cz / toMiddle) * inward + rz * 1.6;
       const both = Math.hypot(dx, dz) || 1;
       [dx, dz] = [dx / both, dz / both];
-      body.linearDamping = 0.45;
-      body.angularDamping = 0.6;
-      body.velocity.set(dx * pushSpeed, 1.5, dz * pushSpeed);
+      const lift = attempt === 0 ? 1.8 : Math.min(9, 2.6 + attempt * 1.4);
+      body.linearDamping = 0.22;
+      body.angularDamping = 0.35;
+      body.velocity.set(dx * pushSpeed, lift, dz * pushSpeed);
       body.angularVelocity.set((Math.random() - 0.5) * 8, 0, (Math.random() - 0.5) * 8);
       body.wakeUp();
     });
@@ -318,22 +330,26 @@ export function simulate(
   }
 
   // Bounded settling pass: if any die is still perched above the floor (y > 1) when the main loop ends,
-  // slide it off its support and let it settle flat before finalizing face orientation.
+  // slide or hop it off its support and let it settle flat before finalizing face orientation.
   let settleKicks = 0;
+  let lastKickFrame = -999;
   while (count < maxFrames && bodies.some((body) => body.position.y > 1 || (settleKicks > 0 && body.sleepState !== CANNON.Body.SLEEPING))) {
     const perched = bodies.filter((body) => body.position.y > 1);
-    const settledEnough = bodies.every(
-      (body) => body.sleepState === CANNON.Body.SLEEPING || (body.velocity.lengthSquared() < 0.25 && body.angularVelocity.lengthSquared() < 0.25),
+    const perchedStalled = perched.every(
+      (body) => body.sleepState === CANNON.Body.SLEEPING || (body.velocity.lengthSquared() < 0.45 && body.angularVelocity.lengthSquared() < 0.45),
     );
-    if (perched.length > 0 && settledEnough && settleKicks < 6) {
+    if (perched.length > 0 && settleKicks < 8 && count - lastKickFrame >= 16 && (perchedStalled || count - lastKickFrame >= 28)) {
       kickPerched(perched, settleKicks);
       settleKicks += 1;
+      lastKickFrame = count;
     }
     frame = count;
     bodies.forEach((body) => {
       if (body.sleepState === CANNON.Body.SLEEPING) return;
-      body.linearDamping = Math.max(body.linearDamping, 0.35);
-      body.angularDamping = Math.max(body.angularDamping, 0.45);
+      if (count - lastKickFrame > 10) {
+        body.linearDamping = Math.max(body.linearDamping, 0.35);
+        body.angularDamping = Math.max(body.angularDamping, 0.45);
+      }
       const spin = body.angularVelocity.length();
       if (spin > 65) body.angularVelocity.scale(65 / spin, body.angularVelocity);
     });

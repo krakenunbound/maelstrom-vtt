@@ -16,7 +16,7 @@ const PKG = JSON.parse(fs.readFileSync(path.join(__dirname, "package.json"), "ut
 const VERSION = PKG.version;
 const CONTRACT_VERSION = "kpack-v3/game-v2";
 const ADAPTER_VERSIONS = {
-  fg: "fg-adapter@1.1.0",
+  fg: "fg-adapter@1.2.0",
   foundry: "foundry-adapter@1.1.0",
   kpack: "kpack-native@3.0.0",
 };

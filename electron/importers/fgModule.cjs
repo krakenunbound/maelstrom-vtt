@@ -122,10 +122,37 @@ function convert(node) {
   // An image's repeated elements (<layer>, <occluder>, <light>, <stroke>,
   // <path>) become a list. Anything else repeated keeps the last, as before
   // (a module may write a field twice: the PHB's Magic Missile repeatbase).
+  const assignField = (target, parent, key, val) => {
+    const previous = Object.hasOwn(target, key) && target[key];
+    const isPlain = (x) => x && typeof x === "object" && !Array.isArray(x);
+    if (parent.tagName === "groups" && isPlain(previous) && isPlain(val)) {
+      // Combine disjoint group members while preserving last-write behavior on collisions.
+      const merged = { ...previous, ...val };
+      for (const part of ["index", "spells"]) {
+        if (isPlain(previous[part]) && isPlain(val[part])) {
+          merged[part] = { ...previous[part], ...val[part] };
+        }
+      }
+      target[key] = merged;
+    } else {
+      target[key] = val;
+    }
+  };
   const out = {};
   for (const kid of kids) {
+    // A loose formatted link list may follow the closing text element.
+    // Keep its markup instead of flattening every link onto one scalar key.
+    if (kid.tagName === "linklist" && !kid.getAttribute("type")) {
+      const links = elements(kid);
+      if (links.length && links.every((x) => x.tagName === "link" && x.hasAttribute("recordname"))) {
+        const markup = `<linklist>${innerXml(kid)}</linklist>`;
+        const field = typeof out.text === "string" ? "text" : "linklist";
+        out[field] = (typeof out[field] === "string" ? out[field] : "") + markup;
+        continue;
+      }
+    }
     const value = convert(kid);
-    if (!LIST_TAGS.has(kid.tagName)) out[kid.tagName] = value;
+    if (!LIST_TAGS.has(kid.tagName)) assignField(out, node, kid.tagName, value);
     else if (!(kid.tagName in out)) out[kid.tagName] = value;
     else if (Array.isArray(out[kid.tagName]) && out[`__list_${kid.tagName}`]) out[kid.tagName].push(value);
     else {
@@ -327,12 +354,15 @@ function siegeNpc(data) {
   const ac = parseInt(String(data.monsterac), 10);
   if (Number.isFinite(ac)) out.ac = { total: ac };
   const hdText = String(data.monsterhd ?? data.hd ?? "");
-  const hd = /(\d+)\s*\(\s*(d\d+)\s*\)/i.exec(hdText);
-  if (hd) {
-    out.hd = `${hd[1]}${hd[2]}`;
-    out.hdtext = hdText;
-    out.bth = Number(hd[1]);
-  } else if (/^\d+d\d+/.test(hdText)) out.hd = hdText.replace(/\s+/g, "");
+  const hdMatch = /^(\d+)(?:([+-]\d+)\((d\d+)\)|\((d\d+)\)([+-]\d+)?|(d\d+)([+-]\d+)?)$/i.exec(hdText.replace(/\s+/g, ""));
+  if (hdMatch) {
+    const [, count, before, dieBefore, dieAfter, after, plain, bonus] = hdMatch;
+    out.hd = count + (dieBefore || dieAfter || plain) + (before || after || bonus || "");
+    if (!plain) {
+      out.hdtext = hdText;
+      out.bth = Number(count);
+    }
+  }
   const hp = Number(data.monsterhp ?? data.hp);
   if (hp > 0) out.hptotal = hp;
   const saves = String(data.saves ?? data.Saves ?? "").toUpperCase();

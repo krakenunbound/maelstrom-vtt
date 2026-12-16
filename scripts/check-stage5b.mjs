@@ -332,6 +332,41 @@ try {
   assert.equal(projScene.scene.walls.length, 5, "Wall + door + secret door + window + terrain = 5 segments");
   assert.deepEqual(projScene.scene.walls[0].c, [100, 100, 400, 100], "Non-zero base matrix (600,-400) transforms (100,-100)->(100,100)");
 
+  // Fixture A2: repeated <groups>, loose <linklist>, and modified hit dice (@maelstrom/kpack-tools 0.1.6)
+  const fixAGroups = path.join(srcRoot, "fixture-a2-groups-links-hd");
+  fs.mkdirSync(fixAGroups, { recursive: true });
+  fs.writeFileSync(path.join(fixAGroups, "definition.xml"), "<root><name>Forest</name><ruleset>CoreRPG</ruleset></root>");
+  const grpXml = (name, n) => `<section><description>${name}</description><index><row${n}><link type="windowreference"><class>table</class><recordname>tables.id-0000${n}</recordname></link></row${n}></index><spells><entry${n}><name>${name}</name></entry${n}></spells></section>`;
+  const diceCases = ["1+2 (d8)", "3 (d10)+1", "5 - 2 (D6)", "2d12 + 3", "2 (d8)", "unknown", "1 (d8)+2 extra"];
+  const npcXml = diceCases.map((hd, i) => `<probe${i}><name>Test ${i}</name><monsterac type="number">12</monsterac><hd type="string">${hd}</hd></probe${i}>`).join("");
+  const rowXml = `<tablerows><id-00001><fromrange type="number">1</fromrange><torange type="number">6</torange><results><id-00001><result type="string">Drizzle</result></id-00001></results></id-00001></tablerows>`;
+  fs.writeFileSync(
+    path.join(fixAGroups, "db.xml"),
+    `<root><npc>${npcXml}</npc><lists><table><bycategory><groups>${grpXml("Rain", 1)}${grpXml("Mist", 2)}</groups></bycategory></table></lists><tables><id-00001><name>Rain</name>${rowXml}<text type="formattedtext"><p>Clouds</p></text><linklist><link class="table" recordname="tables.id-00002">Mist</link><link class="table" recordname="tables.id-00001">Rain</link></linklist></id-00001><id-00002><name>Mist</name>${rowXml}</id-00002></tables></root>`,
+  );
+  const resFixAGroups = tools.compile(fixAGroups, { outDir: outRoot, fileName: "Fixture-A2-Groups-Links-HD" });
+  assert.equal(resFixAGroups.status, "Pass", `Fixture A2 must pass cleanly: ${JSON.stringify(resFixAGroups.verification.findings)}`);
+  const grpPack = packs.readPack(resFixAGroups.file);
+  const expectedHd = ["1d8+2", "3d10+1", "5D6-2", "2d12+3", "2d8", "unknown", "1 (d8)+2 extra"];
+  const allGrp = [...grpPack.records, ...(grpPack.navigation ?? [])];
+  const findRec = (p) => allGrp.find((r) => r.data?.fgPath === `${p}@Forest` || r.data?.fgPath === p || r.id === `${p}@Forest` || r.id === p);
+  for (const [i, expr] of expectedHd.entries()) {
+    const rec = findRec(`npc.probe${i}`);
+    assert.equal(rec?.data?.hd, expr, `HD case ${i} (${diceCases[i]})`);
+    if ([0, 1, 2, 4].includes(i)) {
+      assert.equal(rec?.data?.hdtext, diceCases[i]);
+      assert.equal(rec?.data?.bth, parseInt(diceCases[i], 10));
+    }
+  }
+  const secRec = findRec("lists.table");
+  const sec = secRec?.data?.bycategory?.groups?.section;
+  assert.equal(sec?.description, "Mist");
+  assert.deepEqual(Object.keys(sec?.spells ?? {}), ["entry1", "entry2"]);
+  assert.deepEqual(Object.keys(sec?.index ?? {}), ["row1", "row2"]);
+  const tbl1 = findRec("tables.id-00001");
+  assert.match(tbl1?.data?.text ?? "", /<p>Clouds<\/p><linklist>/);
+  assert.deepEqual([...(tbl1?.data?.text ?? "").matchAll(/recordname="([^"]+)"/g)].map((m) => m[1]), ["tables.id-00002", "tables.id-00001"]);
+
   // =========================================================================
   // 3. Fixture B: Foundry VTT Counterpart (NeDB v10)
   // =========================================================================
