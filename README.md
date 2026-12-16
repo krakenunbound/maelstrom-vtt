@@ -7,15 +7,16 @@ their Windows or Linux PC and hosts the table; players join from their browser (
 Edge, Brave or Firefox) with nothing to install, or from Maelstrom on their own Windows or Linux PC. It aims for Foundry-level presentation with Fantasy Grounds-level ease
 of use, and a built-in AI agent that can do anything the GM can.
 
-> **1.4.4.** Maelstrom VTT 1.4.4 is out (the version is in the
-> app's title bar) — featuring the unified **Migration Hub** and **Smart Folder Importer**
-> with color-coded Clean/Review/Failed conversion reports & `conversions.log` backed by
-> `@maelstrom/kpack-tools` v0.1.5 (hardened across 423 real FG modules), ruleset-driven
-> light & fuel timers with stateful Light/Extinguish/Relight + grace refund, chunked Cloud
-> Relay sync with per-seat reconnect security, single-layer windowing with persistent
-> Pin / Always-on-top, Map Studio wall/floor presets & `Alt` freehand wall tracing,
-> Campaign Health Check & atomic disaster recovery, and a **115-gate** automated Release
-> Qualification suite. Please report what you find (see [Reporting problems](#reporting-problems)).
+> **1.4.5.** Maelstrom VTT 1.4.5 is out (the version is in the
+> app's title bar) — featuring the new **Campaign Book Studio** (2-pane adventure & guide
+> builder with Page Templates, Markdown import, Assets drag-and-drop, and redesigned rich
+> text), the upgraded **`/export` `.kpack` Module Packager** (native book export, Cover art,
+> Record Views, live Pre-Flight dependency checker, and Bundled Assets strip), **Modular
+> Combat Tracker** drawers with inline rollable combat text & live Effect Timers,
+> **Pre-Placed Encounter Token Map Overlays** with direct GM dragging & faction colors,
+> **Rollable Tables & Story-to-Parcel Extraction**, **AoE Auras / Multi-Floor Maps / WebM
+> Motion Media**, and **hardened live autosave with 15-minute rolling backups**.
+> Please report what you find (see [Reporting problems](#reporting-problems)).
 > Questions, help and tables looking for players: the [Maelstrom VTT Discord](https://discord.gg/8jj4v8UdXr).
 > Videos and walkthroughs: the [Maelstrom VTT YouTube channel](https://www.youtube.com/@MaelstromVTT).
 
