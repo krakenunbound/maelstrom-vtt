@@ -6924,3 +6924,42 @@ label.set-row { cursor: pointer; }
 .desktop.cinematic-focus .quick-slots:hover {
   opacity: 1;
 }
+/* Rollable table controls & inline book-table opener */
+.table-roll-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  margin-bottom: 8px;
+  border: 1px solid var(--panel-edge);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.025);
+}
+.table-roll-custom {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.table-roll-custom input,
+.table-roll-custom select {
+  font-size: 0.82rem;
+  padding: 2px 5px;
+}
+.inline-table-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin: 6px 0 2px;
+}
+.inline-table-open {
+  font-size: 0.78rem;
+  padding: 2px 8px;
+  border: 1px solid var(--brass-dim);
+  color: var(--brass);
+}
+.inline-table-open:hover {
+  border-color: var(--brass);
+  background: var(--brass-soft);
+}

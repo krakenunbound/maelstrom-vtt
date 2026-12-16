@@ -19,6 +19,9 @@ export function EncounterView({ session, record, editable }: { session: Session;
   const openLink = useOpenLink(session);
   const [status, setStatus] = useState("");
   const [xp, setXp] = useState<number | null>(null);
+  const [calcCr, setCalcCr] = useState<string>("");
+  const [partyLevel, setPartyLevel] = useState<number | null>(null);
+  const [xpMode, setXpMode] = useState<"fixed" | "party" | "baseline">("fixed");
   // Each creature's challenge rating and its record to open (the host reads them from the creature, a book's too).
   const [crs, setCrs] = useState<Record<string, string>>({});
   const [npcs, setNpcs] = useState<Record<string, string>>({});
@@ -31,10 +34,14 @@ export function EncounterView({ session, record, editable }: { session: Session;
     session
       .content<Record<string, unknown>>("encounter", { action, ...(fromBook ? { path: fgPath } : { id: record.id }), ...more })
       .then((result) => {
-        if (action === "xp") {
+        if (action === "xp" || action === "recalc") {
           setXp(Number(result.xp) || 0);
+          setCalcCr(String(result.cr ?? ""));
+          setPartyLevel(result.partyLevel !== undefined && result.partyLevel !== null ? Number(result.partyLevel) : null);
+          setXpMode((result.xpMode as "fixed" | "party" | "baseline") ?? "fixed");
           setCrs((result.crs as Record<string, string>) ?? {});
           setNpcs((result.npcs as Record<string, string>) ?? {});
+          if (action === "recalc") setStatus(`Updated CR ${String(result.cr || "–")} / ${Number(result.xp) || 0} XP.`);
         }
         if (action === "run") setStatus(`On the tracker: ${(result.added as string[]).join(", ")}.`);
         if (action === "place") setStatus(`${result.placed} spots kept for ${result.scene}.`);
@@ -68,20 +75,46 @@ export function EncounterView({ session, record, editable }: { session: Session;
     return npcs[key] && !npcs[key].includes("|") ? session.recordArtUrl(npcs[key], "token") : "";
   };
   const linkOf = (row: NpcRow, key: string) => ({ kind: "record" as const, record: npcs[key] || String(row.link?.recordname ?? ""), label: String(row.name ?? "") });
-  // FG 5E's encounter CR and XP: the record's own, else what its creatures make.
-  const cr = String(record.data.cr ?? "");
-  const exp = record.data.exp !== undefined && record.data.exp !== "" ? Number(record.data.exp) : xp;
+  // Encounter CR and XP: use saved override if present, else computed from creatures & Party Sheet APL.
+  const cr = String(record.data.cr ?? "").trim() || calcCr;
+  const exp = record.data.exp !== undefined && record.data.exp !== "" && Number(record.data.exp) > 0 ? Number(record.data.exp) : xp;
+  const xpHint =
+    xpMode === "party" && partyLevel
+      ? `Calculated from Party Sheet APL ${partyLevel}`
+      : xpMode === "baseline"
+        ? "No PCs in Party Sheet yet — showing equal-level baseline XP (adjusts automatically once PCs join)"
+        : xp !== null && exp !== xp
+          ? `Creatures calculate to ${xp} XP`
+          : undefined;
   const identified = (row: NpcRow) => !row.unidentified && Number(row.isidentified ?? 1) !== 0;
   const faction = (row: NpcRow) => (FACTIONS as readonly string[]).includes(String(row.faction)) ? String(row.faction) : "foe";
+  const isNpcDrop = (link: { kind: string; record?: string }) => {
+    if (link.kind !== "record" || !link.record) return false;
+    if (session.records[link.record]?.type === "npc") return true;
+    const p = link.record.includes("|") ? link.record.slice(link.record.indexOf("|") + 1) : link.record;
+    return /^(?:npc|reference\.npcdata)\./i.test(p);
+  };
   return (
     <div className="encounter-view" data-encounter={record.id}>
       <div className="encounter-totals">
         <span data-encounter-total-cr={cr}>
           <b>CR</b> {cr || "–"}
         </span>
-        <span data-encounter-total-xp={exp ?? ""} title={xp !== null && exp !== xp ? `Its creatures make ${xp} XP` : undefined}>
+        <span data-encounter-total-xp={exp ?? ""} title={xpHint}>
           <b>XP</b> {exp ?? "…"}
+          {xpMode === "party" && partyLevel ? <small className="hint" style={{ marginLeft: "4px" }}>(APL {partyLevel})</small> : xpMode === "baseline" ? <small className="hint" style={{ marginLeft: "4px" }}>(baseline)</small> : null}
         </span>
+        {!fromBook && editable ? (
+          <button
+            type="button"
+            className="ghost"
+            data-action="encounter-recalc"
+            title="Recalculate and save CR and XP from the encounter's creatures and active Party Sheet"
+            onClick={() => void act("recalc")}
+          >
+            ↻ Recalc CR/XP
+          </button>
+        ) : null}
       </div>
       <table className="record-table encounter-npcs">
         <thead>
@@ -159,8 +192,8 @@ export function EncounterView({ session, record, editable }: { session: Session;
         </tbody>
       </table>
       {editable ? (
-        <DropZone label="encounter" accepts={(link) => link.kind === "record" && session.records[link.record]?.type === "npc"} onLink={(link) => void act("add-npc", { npc: linkRecord(link) })}>
-          <span className="hint">Drop NPCs here (from the NPCs list). A count may be dice (1d4+1), rolled when they go on the tracker.</span>
+        <DropZone label="encounter" accepts={isNpcDrop} onLink={(link) => void act("add-npc", { npc: linkRecord(link) })}>
+          <span className="hint">Drop NPCs here (from the NPCs list or a Monster Manual). A count may be dice (1d4+1), rolled when added to the tracker.</span>
         </DropZone>
       ) : null}
       <div className="cc-inline">

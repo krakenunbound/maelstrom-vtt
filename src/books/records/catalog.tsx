@@ -115,18 +115,29 @@ export function groupsOf(data: Record<string, unknown>) {
   return groups.length ? groups : null;
 }
 
-// An FG table (its column labels, die and rows of results), as FG's table window shows it.
+// A rollable table (its column labels, die and rows of results + optional record links).
 export const TABLE_FIELDS = /^(tablerows|labelcol[0-9]+|resultscols|dice|mod|hiderollresults|output|table_positionoffset|description)$/;
+export type TableCellLink = { class: string; recordname: string };
 export function tableOf(data: Record<string, unknown>) {
   const rowsIn = data.tablerows;
   if (!rowsIn || typeof rowsIn !== "object") return null;
   const columns = Math.max(1, Number(data.resultscols) || 1);
   const labels = Array.from({ length: columns }, (_, index) => String(data[`labelcol${index + 1}`] ?? (columns === 1 ? "Result" : "")));
-  const rows = Object.values(rowsIn as Record<string, { fromrange?: number; torange?: number; results?: Record<string, { result?: string }> }>)
-    .map((row) => ({ from: Number(row.fromrange) || 0, to: Number(row.torange) || Number(row.fromrange) || 0, results: Object.keys(row.results ?? {}).sort().map((key) => String(row.results?.[key]?.result ?? "")) }))
+  const rows = Object.values(rowsIn as Record<string, { fromrange?: number; torange?: number; results?: Record<string, { result?: string; resultlink?: TableCellLink }> }>)
+    .map((row) => {
+      const keys = Object.keys(row.results ?? {}).sort();
+      return {
+        from: Number(row.fromrange) || 0,
+        to: Number(row.torange) || Number(row.fromrange) || 0,
+        results: Array.from({ length: columns }, (_, i) => String(row.results?.[keys[i]]?.result ?? "")),
+        links: Array.from({ length: columns }, (_, i) => {
+          const lnk = row.results?.[keys[i]]?.resultlink;
+          return lnk?.recordname ? { class: String(lnk.class ?? ""), recordname: String(lnk.recordname) } : null;
+        }),
+      };
+    })
     .sort((a, b) => a.from - b.from);
-  // The die as the roll works it out when the table names none (FG's DMG tables: 1d10 from rows 1 to 10), so the
-  // window shows it and every row's range, as FG's does.
+  // The die as the roll works it out when the table names none (e.g. 1d10 from rows 1 to 10).
   return { dice: String(data.dice ?? "").trim() || tableFormula(data), labels, rows };
 }
 

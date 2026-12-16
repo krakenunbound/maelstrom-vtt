@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { markInlineRolls } from "../ui/InlineRolls";
+import { enhanceInlineTables } from "../ui/inlineTables";
 import { useReadAloudFrames } from "./readAloud";
 import type { BookInfo, LibraryItem, QuickSlot, Session, TableRecord } from "../session/useSession";
 import { Icon } from "../ui/icons";
-import { slotDrag } from "../ui/linkDrag";
+import { linkFrom, SLOT_DRAG, slotDrag } from "../ui/linkDrag";
 import { useOpenLink } from "../ui/useOpenLink";
 import { linkOfRecordname } from "../../shared/text/formatted.mjs";
 import { useWindows } from "../ui/Windows";
@@ -194,21 +195,44 @@ const NEW_INPUT: Record<string, (session: Session, name: string) => Promise<Tabl
   table: (session, name) => session.content<TableRecord>("table-roll", { action: "create", name, dice: "d6", data: { tablerows: { "id-00001": { fromrange: 1, torange: 6, results: { "id-00001": { result: "" } } } } } }),
   story: (session, name) => session.content<TableRecord>("story", { action: "create", name }),
 };
-function CampaignRecords({ session, type, label, search }: { session: Session; type: string; label: string; search: string }) {
+function CampaignRecords({
+  session,
+  type,
+  label,
+  search,
+  customGroup,
+  recordGroups,
+  groupNames,
+  onAssignGroup,
+}: {
+  session: Session;
+  type: string;
+  label: string;
+  search: string;
+  customGroup: string;
+  recordGroups: Record<string, string>;
+  groupNames: string[];
+  onAssignGroup?: (recordId: string, groupName: string) => void;
+}) {
   const windows = useWindows();
   const menu = useRecordMenu(session);
   const [name, setName] = useState("");
   const [status, setStatus] = useState("");
   const wanted = search.trim().toLowerCase();
+  const groupOf = (record: TableRecord) => (groupNames.includes(recordGroups[record.id] ?? "") ? recordGroups[record.id] : "");
   const rows = Object.values(session.records)
     .filter((record) => record.type === type && !record.source && (!wanted || record.name.toLowerCase().includes(wanted)))
+    .filter((record) => !customGroup || (customGroup === "-" ? !groupOf(record) : groupOf(record) === customGroup))
     .sort((a, b) => String(a.data.chapter ?? "").localeCompare(String(b.data.chapter ?? "")) || (Number(a.data.order) || 0) - (Number(b.data.order) || 0) || a.name.localeCompare(b.name));
   const chapters = new Map<string, TableRecord[]>();
   for (const record of rows) chapters.set(String(record.data.chapter ?? ""), [...(chapters.get(String(record.data.chapter ?? "")) ?? []), record]);
-  const made = (record: TableRecord) => menu.actions.open(record.id, record.name);
+  const made = (record: TableRecord) => {
+    if (customGroup && customGroup !== "-" && onAssignGroup) onAssignGroup(record.id, customGroup);
+    menu.actions.open(record.id, record.name);
+  };
   return (
-    <section data-records-book="Campaign" data-campaign-list={type}>
-      <h4>Campaign</h4>
+    <section data-records-book={customGroup && customGroup !== "-" ? customGroup : "Campaign"} data-campaign-list={type}>
+      <h4>{customGroup === "-" ? "Campaign (Uncategorized)" : customGroup ? customGroup : "Campaign"}</h4>
       <form
         className="records-new cc-inline"
         onSubmit={(event) => {
@@ -223,19 +247,20 @@ function CampaignRecords({ session, type, label, search }: { session: Session; t
         }}
       >
         <input value={name} onChange={(event) => setName(event.target.value)} placeholder={`New ${label.replace(/s$/, "").toLowerCase()}`} aria-label={`New ${label.replace(/s$/, "").toLowerCase()} name`} />
-        <button type="submit" data-action="campaign-new" disabled={!name.trim()} title={`Make a new ${label.replace(/s$/, "").toLowerCase()} of the campaign's own`}>
+        <button type="submit" data-action="campaign-new" disabled={!name.trim()} title={`Make a new ${label.replace(/s$/, "").toLowerCase()}${customGroup && customGroup !== "-" ? ` in ${customGroup}` : ""}`}>
           <Icon name="plus" size={15} /> New
         </button>
       </form>
       {type === "table" ? <TableImport session={session} onMade={made} /> : null}
       {type === "story" ? <StoryTemplate session={session} onMade={made} /> : null}
       {status ? <p className="hint" role="status">{status}</p> : null}
-      {rows.length === 0 ? <p className="hint">None of the campaign's own yet.</p> : null}
+      {rows.length === 0 ? <p className="hint">{customGroup && customGroup !== "-" ? `No ${label.toLowerCase()} in ${customGroup} yet.` : "None of the campaign's own yet."}</p> : null}
       {[...chapters].map(([chapter, list]) => (
         <div key={chapter}>
           {chapter ? <h5 className="records-category">{chapter}</h5> : null}
           {list.map((record) => {
             const drag = slotDrag({ kind: "record", record: record.id, label: record.name });
+            const grp = groupOf(record);
             return (
               <div key={record.id} className="records-row" data-record-row={record.id} onContextMenu={(event) => menu.show(event, record)}>
                 <span className="records-drag-icon" role="button" tabIndex={-1} title={`Drag ${record.name} anywhere or click to open`} onClick={() => windows.open("record", record.name, record.id)} {...drag}>
@@ -244,10 +269,22 @@ function CampaignRecords({ session, type, label, search }: { session: Session; t
                 <button type="button" className="records-name" title={`Open ${record.name} (right-click: Duplicate, Delete)`} onClick={() => windows.open("record", record.name, record.id)} {...drag}>
                   <span className="records-title">{record.name}</span>
                 </button>
-                <span className="records-source" title="Campaign">Campaign</span>
+                <span className="records-source" title={grp || "Campaign"}>{grp || "Campaign"}</span>
                 <ShareMenu session={session} record={record} />
                 {type === "table" ? (
-                  <button type="button" data-action="campaign-table-roll" title="Roll it (the result goes to chat)" onClick={() => void session.content("table-roll", { action: "roll", id: record.id })}>
+                  <button
+                    type="button"
+                    data-action="campaign-table-roll"
+                    title="Roll this table"
+                    onClick={() =>
+                      void session
+                        .content<{ generated?: { id: string; name: string } }>("table-roll", { action: "roll", id: record.id })
+                        .then((res) => {
+                          if (res?.generated?.id) windows.open("record", res.generated.name, res.generated.id);
+                        })
+                        .catch(() => undefined)
+                    }
+                  >
                     🎲 Roll
                   </button>
                 ) : null}
@@ -268,6 +305,33 @@ export function AdventureList({ session, kind, onStory }: { session: Session; ki
   const [modules, setModules] = useState<BookInfo[] | null>(null);
   const [search, setSearch] = useState("");
   const [groupFilter, setGroupFilter] = useState("");
+  const [manageGroups, setManageGroups] = useState(false);
+  const [newGroup, setNewGroup] = useState("");
+  const [renamingGroup, setRenamingGroup] = useState<string | null>(null);
+  const [renameDraft, setRenameDraft] = useState("");
+  const gm = session.role === "dm";
+  const groupKey = CAMPAIGN_TYPES[kind] ?? kind;
+  const groupNames = (session.options.groupNames ?? {})[groupKey] ?? [];
+  const recordGroups = session.options.recordGroups ?? {};
+  const setGroups = (names: string[], moves: Record<string, string | null> = {}) => {
+    const nextGroups = { ...recordGroups };
+    for (const [id, name] of Object.entries(moves)) {
+      if (name) nextGroups[id] = name;
+      else delete nextGroups[id];
+    }
+    session.setTableOptions({ groupNames: { ...(session.options.groupNames ?? {}), [groupKey]: names }, recordGroups: nextGroups } as never);
+  };
+  const customGroupWanted = groupFilter.startsWith("group:") ? groupFilter.slice(6) : groupFilter === "uncat" ? "-" : "";
+  const campaignType = CAMPAIGN_TYPES[kind];
+  const campaignCount = campaignType ? Object.values(session.records).filter((r) => r.type === campaignType && !r.source).length : 0;
+  const customGroupCounts = new Map<string, number>();
+  if (campaignType) {
+    for (const r of Object.values(session.records)) {
+      if (r.type !== campaignType || r.source) continue;
+      const g = recordGroups[r.id];
+      if (g && groupNames.includes(g)) customGroupCounts.set(g, (customGroupCounts.get(g) ?? 0) + 1);
+    }
+  }
   type ParcelProposal = {
     key: string;
     name: string;
@@ -303,7 +367,7 @@ export function AdventureList({ session, kind, onStory }: { session: Session; ki
   }, [modules, kind, search]);
   const label = LABELS[kind];
   const shownModules = (modules ?? []).filter((book) => !groupFilter || groupFilter === `book:${book.name}`);
-  const showCampaign = Boolean(CAMPAIGN_TYPES[kind]) && (!groupFilter || groupFilter === "campaign");
+  const showCampaign = Boolean(CAMPAIGN_TYPES[kind]) && (!groupFilter || groupFilter === "campaign" || groupFilter === "uncat" || groupFilter.startsWith("group:"));
   const scanStoryParcels = async () => {
     setScanBusy(true);
     setScanStatus("");
@@ -355,13 +419,36 @@ export function AdventureList({ session, kind, onStory }: { session: Session; ki
             </label>
             <select id={`adv-grp-${kind}`} aria-label="Group" data-filter="book" value={groupFilter} onChange={(event) => setGroupFilter(event.target.value)}>
               <option value="">(All)</option>
-              {CAMPAIGN_TYPES[kind] ? <option value="campaign">Campaign</option> : null}
+              {CAMPAIGN_TYPES[kind] ? <option value="uncat">(Uncategorized)</option> : null}
+              {CAMPAIGN_TYPES[kind] ? <option value="campaign">Campaign ({campaignCount})</option> : null}
               {(modules ?? []).map((book) => (
                 <option key={`book:${book.name}`} value={`book:${book.name}`}>
                   {book.title || book.name} ({(session.library[`${book.name}|${kind}`] ?? []).length})
                 </option>
               ))}
+              {groupNames.length > 0 ? (
+                <optgroup label="Custom Groups">
+                  {groupNames.map((name) => (
+                    <option key={`group:${name}`} value={`group:${name}`}>
+                      {name} ({customGroupCounts.get(name) ?? 0})
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null}
             </select>
+            {gm && CAMPAIGN_TYPES[kind] ? (
+              <button
+                type="button"
+                className={manageGroups ? "on" : "ghost"}
+                aria-pressed={manageGroups}
+                data-action="adv-manage-groups"
+                title="Create, rename, or delete custom groups (drop campaign rows onto a group to move them)"
+                aria-label="Manage groups"
+                onClick={() => setManageGroups(!manageGroups)}
+              >
+                <Icon name="pen" size={14} />
+              </button>
+            ) : null}
             {kind === "parcel" ? (
               <button
                 type="button"
@@ -375,6 +462,101 @@ export function AdventureList({ session, kind, onStory }: { session: Session; ki
               </button>
             ) : null}
           </div>
+          {gm && CAMPAIGN_TYPES[kind] && manageGroups ? (
+            <div className="records-groups cc-inline" aria-label="Groups">
+              {groupNames.map((name) => (
+                <span
+                  key={name}
+                  className={customGroupWanted === name ? "records-group-chip on" : "records-group-chip"}
+                  data-group={name}
+                  title={`${name}: click to filter, double-click to rename, or drop a campaign item here`}
+                  onClick={() => renamingGroup !== name && setGroupFilter(customGroupWanted === name ? "" : `group:${name}`)}
+                  onDoubleClick={(event) => {
+                    event.stopPropagation();
+                    setRenamingGroup(name);
+                    setRenameDraft(name);
+                  }}
+                  onDragOver={(event) => {
+                    if ([...event.dataTransfer.types].includes(SLOT_DRAG)) event.preventDefault();
+                  }}
+                  onDrop={(event) => {
+                    const link = linkFrom(event);
+                    if (link?.kind !== "record" || !link.record || !session.records[link.record]) return;
+                    event.preventDefault();
+                    setGroups(groupNames, { [link.record]: name });
+                  }}
+                >
+                  {renamingGroup === name ? (
+                    <input
+                      autoFocus
+                      value={renameDraft}
+                      aria-label={`Rename group ${name}`}
+                      style={{ width: "10em" }}
+                      onClick={(e) => e.stopPropagation()}
+                      onChange={(e) => setRenameDraft(e.target.value)}
+                      onBlur={() => {
+                        const next = renameDraft.trim().slice(0, 40);
+                        setRenamingGroup(null);
+                        if (!next || next === name || groupNames.includes(next)) return;
+                        const renamedNames = groupNames.map((g) => (g === name ? next : g));
+                        const moves = Object.fromEntries(Object.entries(recordGroups).filter(([, g]) => g === name).map(([id]) => [id, next]));
+                        setGroups(renamedNames, moves);
+                        if (customGroupWanted === name) setGroupFilter(`group:${next}`);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") e.currentTarget.blur();
+                        if (e.key === "Escape") setRenamingGroup(null);
+                      }}
+                    />
+                  ) : (
+                    name
+                  )}
+                  <button
+                    type="button"
+                    className="ghost"
+                    aria-label={`Rename group ${name}`}
+                    title="Rename group"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setRenamingGroup(name);
+                      setRenameDraft(name);
+                    }}
+                  >
+                    <Icon name="pen" size={11} />
+                  </button>
+                  <button
+                    type="button"
+                    className="ghost"
+                    aria-label={`Remove the group ${name}`}
+                    title="Remove group (its records become uncategorized)"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      if (customGroupWanted === name) setGroupFilter("");
+                      setGroups(groupNames.filter((item) => item !== name), Object.fromEntries(Object.entries(recordGroups).filter(([, group]) => group === name).map(([id]) => [id, null])));
+                    }}
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const next = newGroup.trim().slice(0, 40);
+                  if (next && !groupNames.includes(next)) {
+                    setGroups([...groupNames, next]);
+                    setGroupFilter(`group:${next}`);
+                  }
+                  setNewGroup("");
+                }}
+              >
+                <input value={newGroup} onChange={(event) => setNewGroup(event.target.value)} placeholder="New group" aria-label="New group" />
+                <button type="submit" disabled={!newGroup.trim()} data-action="adv-new-group">
+                  + Group
+                </button>
+              </form>
+            </div>
+          ) : null}
         </div>
         {scanStatus ? (
           <p className="hint" role="status" style={{ margin: "6px 10px 2px" }}>
@@ -427,7 +609,18 @@ export function AdventureList({ session, kind, onStory }: { session: Session; ki
           <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search" aria-label={`Search ${label}`} />
         </div>
         <div className="records-list">
-          {showCampaign ? <CampaignRecords session={session} type={CAMPAIGN_TYPES[kind]!} label={label} search={search} /> : null}
+          {showCampaign ? (
+            <CampaignRecords
+              session={session}
+              type={CAMPAIGN_TYPES[kind]!}
+              label={label}
+              search={search}
+              customGroup={customGroupWanted}
+              recordGroups={recordGroups}
+              groupNames={groupNames}
+              onAssignGroup={(recordId, groupName) => setGroups(groupNames, { [recordId]: groupName })}
+            />
+          ) : null}
           {modules && modules.length === 0 ? <p className="hint empty-state"><b>{kind === "story" ? "No adventure is active" : "No module is active"}</b>Tick one under Modules.</p> : null}
           {shownModules.map((book) => {
             const items = session.library[`${book.name}|${kind}`] ?? [];
@@ -443,23 +636,25 @@ export function AdventureList({ session, kind, onStory }: { session: Session; ki
                     {list.map((item) => {
                       const bookLabel = (book.title || book.name).replace(/^Pathfinder\s+RPG\s*-\s*/i, "").replace(/^Pathfinder\s+/i, "PF ");
                       const itemIcon = kind === "table" ? "table" : kind === "battle" ? "encounter" : kind === "parcel" ? "coins" : kind === "story" ? "scroll" : kind === "npc" ? "skull" : "bookmark";
+                      const drag = slotDrag({ kind: "record", record: `${book.id}|${item.path}`, label: item.name });
                       return (
                       <div key={item.path} className="records-row library-row" data-library-item={item.name}>
                         <span
                           className="records-drag-icon"
                           role="button"
                           tabIndex={-1}
-                          title={`Open ${item.name}`}
+                          title={`Drag ${item.name} anywhere or click to open`}
                           onClick={() => (kind === "story" ? onStory?.(item.path, item.name) : openRecord(book.id, item.path, item.name))}
+                          {...drag}
                         >
                           <Icon name={itemIcon} size={13} />
                         </span>
                         {kind === "story" ? (
-                          <button type="button" className="records-name" data-action="library-story" title={`Read ${item.name}`} onClick={() => onStory?.(item.path, item.name)}>
+                          <button type="button" className="records-name" data-action="library-story" title={`Read ${item.name}`} onClick={() => onStory?.(item.path, item.name)} {...drag}>
                             <span className="records-title">{item.name}</span>
                           </button>
                         ) : (
-                          <button type="button" className="records-name" data-action="library-open" title={`Open ${item.name}`} onClick={() => openRecord(book.id, item.path, item.name)}>
+                          <button type="button" className="records-name" data-action="library-open" title={`Open ${item.name}`} onClick={() => openRecord(book.id, item.path, item.name)} {...drag}>
                             <span className="records-title">{item.name}</span>
                             {item.npcs || item.summary ? <span className="records-meta">{item.npcs ?? item.summary}</span> : null}
                           </button>
@@ -514,8 +709,16 @@ export function StoryWindow({ session, path: opened }: { session: Session; path:
   // Its boxed text, read aloud by the GM.
   const storyText = useRef<HTMLDivElement>(null);
   useReadAloudFrames(storyText, [entry?.html], entry?.name);
-  // Its dice as roll chips.
-  useEffect(() => markInlineRolls(storyText.current), [entry?.html]);
+  // Its dice as roll chips, and dice-headed HTML tables as one-click Rollable Tables.
+  useEffect(() => {
+    markInlineRolls(storyText.current);
+    enhanceInlineTables(storyText.current, {
+      session,
+      pageName: entry?.name,
+      onOpen: (id, name) => windows.open("record", name, id),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entry?.html, entry?.name]);
   const windows = useWindows();
   const [status, setStatus] = useState("");
   // The window's title follows the entry it shows (including when stepping back to the opened entry).

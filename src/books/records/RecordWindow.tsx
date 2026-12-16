@@ -147,12 +147,12 @@ export function RecordWindow({ session, id, record: given, book }: { session: Se
       <header>
         <span
           className="records-drag-icon record-header-link"
-          title={`Drag ${record.name} anywhere (quick slot, map, combat tracker, sheet, note, story)`}
-          {...slotDrag({ kind: "record", record: record.id, label: record.name })}
+          title={`Drag ${record.name} anywhere (table row, quick slot, map, combat tracker, sheet, note, story)`}
+          {...slotDrag({ kind: "record", record: given && book && typeof data.fgPath === "string" ? `${book}|${data.fgPath}` : record.id, label: record.name })}
         >
           <Icon name={listIcon(listOf(record))} size={14} />
         </span>
-        <h3 {...slotDrag({ kind: "record", record: record.id, label: record.name })}>{record.name}</h3>
+        <h3 {...slotDrag({ kind: "record", record: given && book && typeof data.fgPath === "string" ? `${book}|${data.fgPath}` : record.id, label: record.name })}>{record.name}</h3>
         <span className="record-source-pill" title={record.source || "Campaign"}>
           <Icon name="book" size={12} /> {record.source ? shortBookLabel(record.source) : "Campaign"}
         </span>
@@ -276,9 +276,52 @@ export function RecordWindow({ session, id, record: given, book }: { session: Se
                 }}
               >
                 {table.dice ? <td className="record-table-roll">{row.from === row.to ? row.from : `${row.from}-${row.to}`}</td> : null}
-                {row.results.map((result, column) => (
-                  <td key={column}>{result}</td>
-                ))}
+                {row.results.map((result, column) => {
+                  const link = row.links[column];
+                  const linkedRec = link ? session.records[link.recordname] : null;
+                  const openCellLink = () => {
+                    if (!link) return;
+                    if (linkedRec) {
+                      openLink({ kind: "record", record: linkedRec.id, label: result || linkedRec.name });
+                      return;
+                    }
+                    if (link.recordname.includes("|")) {
+                      const pipe = link.recordname.indexOf("|");
+                      openRecord(link.recordname.slice(0, pipe), link.recordname.slice(pipe + 1), result || link.class);
+                      return;
+                    }
+                    if (onLink) {
+                      onLink(link.class, link.recordname, result || link.class);
+                      return;
+                    }
+                    if (link.recordname.includes("@")) {
+                      const mod = link.recordname.split("@").slice(1).join("@");
+                      openRecord(mod, link.recordname, result || link.class);
+                    }
+                  };
+                  const linkIcon = link ? listIcon(link.class === "tables" ? "table" : link.class === "battlerandom" ? "battle" : link.class || "record") : "";
+                  return (
+                    <td key={column}>
+                      {link ? (
+                        <button
+                          type="button"
+                          className="record-link"
+                          data-table-cell-link={link.recordname}
+                          title={`Open ${result || linkedRec?.name || link.class}`}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            openCellLink();
+                          }}
+                          {...slotDrag({ kind: "record", record: link.recordname, label: result || linkedRec?.name || link.class })}
+                        >
+                          <Icon name={linkIcon} size={13} /> {result || linkedRec?.name || link.class}
+                        </button>
+                      ) : (
+                        result
+                      )}
+                    </td>
+                  );
+                })}
               </tr>
             ))}
           </tbody>

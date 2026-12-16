@@ -4,7 +4,9 @@ import type { BookBlock, BookPage, BookPageRef, BookSoundRef, QuickSlot, Session
 import { Icon } from "../ui/icons";
 import { hasLink, LINK_ICON, linkFrom, slotDrag } from "../ui/linkDrag";
 import { useOpenLink } from "../ui/useOpenLink";
+import { useWindows } from "../ui/Windows";
 import { markInlineRolls } from "../ui/InlineRolls";
+import { enhanceInlineTables } from "../ui/inlineTables";
 import { RichText } from "../core/fields/RichText";
 import { READ_FRAMES, ReadAloudButton } from "./readAloud";
 
@@ -294,11 +296,22 @@ function Inserter({ onPick, first = false }: { onPick: (block: BookBlock) => voi
 
 function BlockView({ shared, page, block, editing, onChange }: { shared: Shared; page: BookPage; block: BookBlock; editing: boolean; onChange: (patch: Partial<BookBlock>) => void }) {
   const openLink = useOpenLink(shared.session);
+  const windows = useWindows();
   const words = (formatted: string | undefined, html: string, save: (text: string) => void, label: string) =>
     editing ? (
       <RichText className="book-edit-text" value={formatted ?? ""} editable label={label} placeholder="Click to write" onSave={save} onOpen={openLink} read={<div dangerouslySetInnerHTML={{ __html: html }} />} />
     ) : (
-      <div ref={(element) => markInlineRolls(element)} dangerouslySetInnerHTML={{ __html: html }} />
+      <div
+        ref={(element) => {
+          markInlineRolls(element);
+          enhanceInlineTables(element, {
+            session: shared.session,
+            pageName: page.name,
+            onOpen: (id, name) => windows.open("record", name, id),
+          });
+        }}
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
     );
   if (block.kind === "header") {
     return editing ? <input className="book-header-edit" aria-label="The header" defaultValue={block.text} onBlur={(event) => event.target.value !== block.text && onChange({ text: event.target.value })} onKeyDown={(event) => event.key === "Enter" && !event.nativeEvent.isComposing && (event.target as HTMLInputElement).blur()} /> : <h3 className="book-header">{block.text}</h3>;

@@ -6,6 +6,7 @@
 // table's agent handle (what the GM and the agent act through), so the
 // table's message and the agent's tool go the same way.
 const { rollTable, flatResults, resultWords, parseTableText, isTable } = require("../shared/tables/roll.mjs");
+const { calculateEncounterStats } = require("../shared/rulesets/encounterMath.mjs");
 const { plainOf } = require("../shared/text/formatted.mjs");
 const { unidentified, itemName } = require("./records.cjs");
 
@@ -253,7 +254,13 @@ function rollOn(table, args, seat = table.seat, from = "GM") {
   const target = tableTarget(table, args, seat);
   const player = seat.role !== "dm";
   if (player && args.output) throw new Error("Only the GM rolls a table into a parcel, a story or an encounter.");
-  const roll = rollTable(target.data, { name: target.name, roll: (formula) => table.dice.roll(formula), find: (link) => findTable(table, link, seat), column: args.column, dice: args.dice, secret: args.hide === true });
+  const customMod = args.mod !== undefined && args.mod !== "" && Number.isFinite(Number(args.mod)) ? Number(args.mod) : null;
+  const rollData = customMod !== null ? { ...target.data, mod: customMod } : target.data;
+  let customDice = typeof args.dice === "string" && args.dice.trim() ? args.dice.trim() : undefined;
+  if (customDice && customMod !== null && customMod !== 0 && !/[+-]\s*\d+\s*$/.test(customDice)) {
+    customDice = `${customDice}${customMod > 0 ? "+" : ""}${customMod}`;
+  }
+  const roll = rollTable(rollData, { name: target.name, roll: (formula) => table.dice.roll(formula), find: (link) => findTable(table, link, seat), column: args.column, dice: customDice, secret: args.hide === true });
   const post = (one) => {
     const links = one.results.filter((result) => result.link).map((result) => ({ class: result.link.class, recordname: result.link.recordname, name: plainOf(result.text) }));
     const words = plainOf(resultWords(one));
@@ -261,14 +268,22 @@ function rollOn(table, args, seat = table.seat, from = "GM") {
     one.nested.forEach(post);
   };
   post(roll);
+  const bookHint = String(args.book ?? "").trim() || String(target.data?.fgPath ?? "").split("@").slice(1).join("@");
   const output = player ? "" : String(args.output ?? target.data.output ?? "");
-  const parcel = output === "parcel" ? parcelFromRoll(table, roll) : null;
-  // FG's table output to a story (the results as a new story's text) or an encounter (the NPCs it named).
-  const story = output === "story" ? storyFromRoll(table, roll) : null;
-  const encounter = output === "encounter" ? encounterFromRoll(table, roll) : null;
+  const parcel = output === "parcel" ? parcelFromRoll(table, roll, bookHint) : null;
+  // Table output to a story (the results as a new story's text) or an encounter (linked encounters or NPCs).
+  const story = output === "story" ? storyFromRoll(table, roll, bookHint) : null;
+  const encounter = output === "encounter" ? encounterFromRoll(table, roll, bookHint) : null;
+  const generated = encounter
+    ? { id: encounter.id, name: encounter.name, type: "battle" }
+    : parcel
+      ? { id: parcel.id, name: parcel.name, type: "treasureparcel" }
+      : story
+        ? { id: story.id, name: story.name, type: "story" }
+        : null;
   // A hidden roll's results are the GM's: a player who rolled it is told only that it was rolled.
   if (player && roll.secret) return { table: target.name, secret: true };
-  return { table: target.name, roll: roll.total, result: plainOf(resultWords(roll)), results: flatResults(roll).map((result) => ({ table: result.table, label: result.label, text: plainOf(result.text), link: result.link })), secret: roll.secret, ...(parcel ? { parcel: parcel.id } : {}), ...(story ? { story: story.id } : {}), ...(encounter ? { encounter: encounter.id } : {}) };
+  return { table: target.name, roll: roll.total, result: plainOf(resultWords(roll)), results: flatResults(roll).map((result) => ({ table: result.table, label: result.label, text: plainOf(result.text), link: result.link })), secret: roll.secret, ...(parcel ? { parcel: parcel.id } : {}), ...(story ? { story: story.id } : {}), ...(encounter ? { encounter: encounter.id } : {}), ...(generated ? { generated } : {}) };
 }
 function tableAction(table, args, seat = table.seat, from = "GM") {
   const action = String(args.action ?? "roll");
@@ -341,31 +356,133 @@ function identify(table, { id, item, on = true, name, notes }) {
 function newParcel(table, name) {
   return table.records.create({ type: "treasureparcel", name: text(name) || "Treasure", visibility: "gm", data: { itemlist: {}, coinlist: {} } }, table.seat);
 }
-// A roll into a new story (FG's output Story): each result a paragraph, its table's column label before it.
-function storyFromRoll(table, roll) {
-  const lines = flatResults(roll).map((result) => `<p>${result.label ? `<b>${plainOf(result.label)}:</b> ` : ""}${plainOf(result.text)}</p>`);
-  return storyAction(table, { action: "create", name: `[ROLL] ${roll.name}`, text: lines.join("") || "<p>-</p>" });
+// Resolve a table result link (campaign record id, "book|path", "path@Module", or relative path inside bookHint).
+function resolveLinkedRecord(table, link, bookHint = "") {
+  const raw = String(link?.recordname ?? "").replace(/@\*$/, "").trim();
+  if (!raw) return null;
+  const direct = table.records.get(raw);
+  if (direct) return direct;
+  let pathStr = raw;
+  let mod = bookHint;
+  if (raw.includes("|")) {
+    const pipe = raw.indexOf("|");
+    mod = raw.slice(0, pipe).trim() || mod;
+    pathStr = raw.slice(pipe + 1).trim();
+  }
+  if (pathStr.includes("@")) {
+    mod = pathStr.split("@").slice(1).join("@").trim() || mod;
+  } else if (mod) {
+    pathStr = `${pathStr}@${mod}`;
+  }
+  const live = table.records.list().find((r) => r.data?.fgPath === pathStr || r.data?.fgPath === raw);
+  if (live) return live;
+  if (pathStr.includes("@")) {
+    try {
+      const library = require("./library.cjs");
+      return library.find(library.moduleOf(pathStr), pathStr);
+    } catch {
+      return null;
+    }
+  }
+  return null;
 }
-// A roll into a new encounter (FG's output Enc.): each result that links an NPC, its count the number the text begins
-// with ("2 Goblins"), else 1.
-function encounterFromRoll(table, roll) {
+// Parse a leading count or dice expression from a table result ("1d4+2 giant rats", "2d4 zombies", "1-2 bugbears", "3 Goblins").
+function countExprFromText(words) {
+  const s = String(words ?? "").trim();
+  const dice = /^(\d*d\d+(?:\s*[+-]\s*\d+)?)\b/i.exec(s);
+  if (dice) return dice[1].replace(/\s+/g, "");
+  const range = /^(\d+)\s*[-–—]\s*(\d+)\b/.exec(s);
+  if (range) {
+    const lo = Number(range[1]);
+    const hi = Number(range[2]);
+    if (hi > lo) return `1d${hi - lo + 1}${lo > 1 ? `+${lo - 1}` : ""}`;
+    return String(lo);
+  }
+  const num = /^(\d+)\b/.exec(s);
+  return num ? num[1] : "1";
+}
+// A roll into a new story (output Story): each result a paragraph, preserving links and column labels.
+function storyFromRoll(table, roll) {
+  const lines = flatResults(roll).map((result) => {
+    const prefix = result.label ? `<b>${plainOf(result.label)}:</b> ` : "";
+    const label = plainOf(result.text);
+    if (result.link?.recordname) {
+      return `<p>${prefix}<link class="${text(result.link.class || "record", 40)}" recordname="${text(result.link.recordname, 300)}">${label || "Link"}</link></p>`;
+    }
+    return `<p>${prefix}${label}</p>`;
+  });
+  return storyAction(table, { action: "create", name: `[RESULT] ${roll.name}`, text: lines.join("") || "<p>-</p>" });
+}
+// A roll into a new encounter (output Enc.): supports both linked Encounters (battle/battlerandom, expanding their NPCs
+// and rolling any dice counts) AND linked NPCs (rolling leading counts/dice from the result text).
+function encounterFromRoll(table, roll, bookHint = "") {
+  const library = require("./library.cjs");
   const npclist = {};
   let n = 0;
   for (const result of flatResults(roll)) {
-    const record = result.link ? table.records.get(result.link.recordname) : null;
-    if (record?.type !== "npc") continue;
-    const count = /^\s*(\d+)/.exec(plainOf(result.text))?.[1] ?? "1";
-    n += 1;
-    npclist[`id-${String(n).padStart(5, "0")}`] = { name: record.name, count, faction: "foe", link: { class: "npc", recordname: record.id } };
+    const record = result.link ? resolveLinkedRecord(table, result.link, bookHint) : null;
+    if (!record) continue;
+    if (record.type === "battle" || record.type === "battlerandom" || (record.data && typeof record.data.npclist === "object" && rows(record.data.npclist).length > 0)) {
+      const srcBook = record.source || bookOf(record) || bookHint;
+      for (const [, row] of rows(record.data?.npclist)) {
+        const rolledCount = library.rollCount(table, row.expr || row.count);
+        if (rolledCount <= 0) continue;
+        const { expr: _expr, maplink: _maplink, ...kept } = row;
+        const recName = String(row.link?.recordname ?? "");
+        const link = row.link && srcBook && recName && !recName.includes("@") && !table.records.get(recName)
+          ? { ...row.link, recordname: `${recName}@${srcBook}` }
+          : row.link;
+        n += 1;
+        npclist[`id-${String(n).padStart(5, "0")}`] = { ...kept, count: String(rolledCount), ...(link ? { link } : {}) };
+      }
+      continue;
+    }
+    if (record.type === "npc") {
+      const expr = countExprFromText(plainOf(result.text));
+      const rolledCount = Math.max(1, library.rollCount(table, expr));
+      const recLink = table.records.get(record.id) ? record.id : String(record.data?.fgPath ?? record.id);
+      n += 1;
+      npclist[`id-${String(n).padStart(5, "0")}`] = {
+        name: record.name,
+        count: String(rolledCount),
+        faction: "foe",
+        link: { class: "npc", recordname: recLink },
+        ...(record.data?.token ? { token: String(record.data.token) } : {}),
+      };
+    }
   }
-  return table.records.create({ type: "battle", name: `[ROLL] ${roll.name}`, visibility: "gm", data: { npclist } }, table.seat);
+  const stats = encounterStats(table, { data: { npclist } });
+  return table.records.create(
+    {
+      type: "battle",
+      name: `[RESULT] ${roll.name}`,
+      visibility: "gm",
+      data: { npclist, ...(stats.cr ? { cr: stats.cr } : {}), ...(stats.xp ? { exp: stats.xp } : {}) },
+    },
+    table.seat,
+  );
 }
-function parcelFromRoll(table, roll) {
-  const parcel = newParcel(table, `[ROLL] ${roll.name}`);
+function parcelFromRoll(table, roll, bookHint = "") {
+  const parcel = newParcel(table, `[RESULT] ${roll.name}`);
+  const { rollAmount } = require("./library.cjs");
   for (const result of flatResults(roll)) {
-    const record = result.link ? table.records.get(result.link.recordname) : null;
-    if (record?.type === "item") addToParcel(table, parcel.id, { item: record.id });
-    else {
+    const record = result.link ? resolveLinkedRecord(table, result.link, bookHint) : null;
+    if (record?.type === "item") {
+      const itemData = { ...structuredClone(record.data ?? {}), name: record.name };
+      delete itemData.fgPath;
+      const list = table.records.get(parcel.id)?.data?.itemlist ?? {};
+      table.records.update(parcel.id, { data: { itemlist: { [nextKey(list)]: { ...itemData, count: 1 } } } }, table.seat);
+    } else if (isParcelRecord(record)) {
+      for (const [, coin] of rows(record.data?.coinlist)) {
+        const amt = rollAmount(table, coin.amount);
+        if (amt > 0) addToParcel(table, parcel.id, { coin: String(coin.description ?? coin.name ?? "GP"), amount: amt });
+      }
+      for (const [, item] of rows(record.data?.itemlist)) {
+        const list = table.records.get(parcel.id)?.data?.itemlist ?? {};
+        const count = Math.max(1, rollAmount(table, item.count) || 1);
+        table.records.update(parcel.id, { data: { itemlist: { [nextKey(list)]: { ...structuredClone(item), count } } } }, table.seat);
+      }
+    } else {
       const coin = /^\s*(\d+)\s*([a-z]{1,6})\s*$/i.exec(plainOf(result.text));
       if (coin) addToParcel(table, parcel.id, { coin: coin[2].toUpperCase(), amount: Number(coin[1]) });
       else if (plainOf(result.text) && plainOf(result.text) !== "-") addToParcel(table, parcel.id, { name: plainOf(result.text) });
@@ -528,20 +645,73 @@ async function parcelAction(table, args, from = "GM") {
 }
 
 // --- Encounters ---------------------------------------------------------------
-// A campaign encounter (FG's battle record): NPCs, each a link with a count
-// (a number, or dice rolled when it is added: a random encounter), a faction
-// and where its tokens go on a map. Its experience is its creatures' (the
-// game's manifest names the field: encounter.xp).
-function encounterXp(table, battle) {
-  const { rulesetFor } = require("../shared/rulesets/registry.mjs");
-  const field = rulesetFor(table.ruleset?.() ?? "").encounter?.xp ?? "xp";
-  let xp = 0;
-  for (const [, row] of rows(battle.data.npclist)) {
-    const npc = npcOf(table, row, bookOf(battle));
-    const count = /d/i.test(String(row.count ?? "")) ? 1 : Math.max(1, Number(row.count) || 1);
-    xp += (Number(String(field.split(".").reduce((value, key) => value?.[key], npc?.data ?? {}) ?? "").replace(/,/g, "")) || 0) * count;
+// Extract a character's total level from standard character sheet fields (level or summed classes).
+function characterLevelOf(record) {
+  const data = record?.data ?? {};
+  const direct = Number(data.level);
+  if (Number.isFinite(direct) && direct > 0) return direct;
+  const classes = data.classes;
+  if (classes && typeof classes === "object") {
+    let sum = 0;
+    for (const row of Object.values(classes)) {
+      if (row && typeof row === "object") {
+        const lvl = Number(row.level);
+        if (Number.isFinite(lvl) && lvl > 0) sum += lvl;
+      }
+    }
+    if (sum > 0) return sum;
   }
-  return xp;
+  return 0;
+}
+// Active party PC levels (Party Sheet members first, else friendly PCs on the Combat Tracker).
+function partyLevelsOf(table) {
+  const levels = [];
+  try {
+    const { PARTY_ID } = require("./party.cjs");
+    const partyRec = table.records.get(PARTY_ID);
+    const memberIds = Array.isArray(partyRec?.data?.members) ? partyRec.data.members : [];
+    for (const id of memberIds) {
+      const rec = table.records.get(id);
+      if (rec?.type === "character") {
+        const lvl = characterLevelOf(rec);
+        if (lvl > 0) levels.push(lvl);
+      }
+    }
+  } catch {
+    /* party sheet not initialized yet */
+  }
+  if (!levels.length && typeof table.combat?.entries === "function") {
+    for (const entry of table.combat.entries()) {
+      const rec = entry?.recordId ? table.records.get(entry.recordId) : null;
+      if (rec?.type === "character") {
+        const lvl = characterLevelOf(rec);
+        if (lvl > 0) levels.push(lvl);
+      }
+    }
+  }
+  return levels;
+}
+function readPath(obj, field) {
+  return String(field || "").split(".").reduce((value, key) => value?.[key], obj ?? {});
+}
+function encounterStats(table, battle) {
+  const { rulesetFor } = require("../shared/rulesets/registry.mjs");
+  const rsName = table.ruleset?.() ?? "";
+  const enc = rulesetFor(rsName).encounter ?? {};
+  const xpField = enc.xp ?? "xp";
+  const crField = enc.cr ?? "cr";
+  const creatures = [];
+  for (const [, row] of rows(battle.data?.npclist)) {
+    const npc = npcOf(table, row, bookOf(battle));
+    const data = npc?.data ?? {};
+    const cr = readPath(data, crField) ?? data.cr ?? data.challenge ?? "";
+    const xp = readPath(data, xpField) ?? data.xp ?? data.exp ?? "";
+    creatures.push({ cr, xp, count: row.expr || row.count || 1 });
+  }
+  return calculateEncounterStats({ ruleset: rsName, creatures, partyLevels: partyLevelsOf(table) });
+}
+function encounterXp(table, battle) {
+  return encounterStats(table, battle).xp;
 }
 // An encounter row's creature: the campaign's, else its book's (an active book's encounter: its creatures are the
 // book's, or another book's, "reference.npcdata.displacerbeast@DD MM Monster Manual"; one named without a book is the
@@ -606,11 +776,15 @@ async function encounterAction(table, args, from = "GM") {
   // the campaign's copy's (its window's lock makes one).
   const battle = ["xp", "run", "end"].includes(action) ? battleOf(table, args) : must(table, args.id, "battle");
   if (action === "add-npc") {
-    const npc = must(table, args.npc, "npc");
+    const rawNpc = String(args.npc ?? "").trim();
+    const npc = table.records.get(rawNpc) ?? resolveLinkedRecord(table, { class: "npc", recordname: rawNpc });
+    if (!npc || npc.type !== "npc") throw new Error(`No npc ${rawNpc}.`);
     const list = battle.data.npclist ?? {};
     const count = String(args.count ?? 1).trim().slice(0, 20) || "1";
     if (!/^\d+$/.test(count) && !/^[\d\s+\-dD]+$/.test(count.replace(/\$PC/gi, "1"))) throw new Error("A count is a number or dice (1d4+1, $PC).");
-    return table.records.update(battle.id, { data: { npclist: { [nextKey(list)]: { name: npc.name, count, faction: ["friend", "neutral", "foe"].includes(args.faction) ? args.faction : "foe", link: { class: "npc", recordname: npc.id }, ...(args.token ? { token: text(args.token, 300) } : {}) } } } }, table.seat);
+    const recLink = table.records.get(npc.id) ? npc.id : String(npc.data?.fgPath ?? npc.id);
+    const token = args.token ? text(args.token, 300) : typeof npc.data?.token === "string" ? text(npc.data.token, 300) : "";
+    return table.records.update(battle.id, { data: { npclist: { [nextKey(list)]: { name: npc.name, count, faction: ["friend", "neutral", "foe"].includes(args.faction) ? args.faction : "foe", link: { class: "npc", recordname: recLink }, ...(token ? { token } : {}) } } } }, table.seat);
   }
   if (action === "remove-npc") return table.records.update(battle.id, { data: { npclist: { [String(args.row)]: null } } }, table.seat);
   if (action === "set-npc") {
@@ -669,13 +843,13 @@ async function encounterAction(table, args, from = "GM") {
     const out = await party.earnXP(table, { id: battle.id, kind: "encounters", name: battle.name, xp, from: "Combat", record: battle.id });
     return { encounter: battle.name, xp, awarded: out.awarded };
   }
-  // Its XP, and each creature's challenge rating (FG's encounter CR column), the game's own field.
-  if (action === "xp") {
+  // Its XP and combined CR/EL, plus each creature's challenge rating and link.
+  if (action === "xp" || action === "recalc") {
     const { rulesetFor } = require("../shared/rulesets/registry.mjs");
     const field = rulesetFor(table.ruleset?.() ?? "").encounter?.cr ?? "cr";
     const list = Object.entries(battle.data.npclist ?? {}).filter(([, row]) => row && typeof row === "object");
     const found = Object.fromEntries(list.map(([key, row]) => [key, npcOf(table, row, bookOf(battle))]));
-    const crs = Object.fromEntries(list.map(([key]) => [key, String(found[key]?.data?.[field] ?? "")]));
+    const crs = Object.fromEntries(list.map(([key]) => [key, String(readPath(found[key]?.data ?? {}, field) ?? found[key]?.data?.cr ?? "")]));
     // Each creature's record to open: the campaign's (its id), or its book's ("book|path", the book's record window).
     const npcs = Object.fromEntries(list.map(([key]) => {
       const npc = found[key];
@@ -684,9 +858,13 @@ async function encounterAction(table, args, from = "GM") {
       const path = String(npc.data?.fgPath ?? "");
       return [key, path ? `${path.split("@").slice(1).join("@")}|${path}` : ""];
     }));
-    return { encounter: battle.name, xp: encounterXp(table, battle), crs, npcs };
+    const stats = encounterStats(table, battle);
+    if (action === "recalc" && battle.id && table.records.get(battle.id)) {
+      table.records.update(battle.id, { data: { cr: stats.cr, exp: stats.xp } }, table.seat);
+    }
+    return { encounter: battle.name, xp: stats.xp, cr: stats.cr, partyLevel: stats.partyLevel, xpMode: stats.xpMode, crs, npcs };
   }
-  throw new Error("kraken_encounter does create, generate, add-npc, set-npc, remove-npc, place, spots, quick-map, run, end or xp.");
+  throw new Error("kraken_encounter does create, generate, add-npc, set-npc, remove-npc, place, spots, quick-map, run, end, xp or recalc.");
 }
 
 // The map the GM works on (the image window's while one is open).
