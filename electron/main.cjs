@@ -1,3 +1,4 @@
+for (const stream of [process.stdout, process.stderr]) stream?.on?.("error", () => {});
 const { app, BrowserWindow, Menu, ipcMain, clipboard, dialog, shell, safeStorage, utilityProcess } = require("electron");
 const fs = require("fs");
 const os = require("os");

@@ -40,12 +40,23 @@ function createLog(folder, name) {
     }
   }
   // console.error and console.warn go to the log too (and still to the console).
+  // Guard stdout/stderr against broken or closed Windows console handles (e.g. when launched by an installer).
   function capture(target = console) {
+    for (const stream of [process.stdout, process.stderr]) {
+      if (stream && typeof stream.on === "function" && !stream.__maelstromErrGuard) {
+        stream.__maelstromErrGuard = true;
+        stream.on("error", () => {});
+      }
+    }
     for (const level of ["error", "warn"]) {
       const original = target[level].bind(target);
       target[level] = (...parts) => {
         write(level, ...parts);
-        original(...parts);
+        try {
+          original(...parts);
+        } catch {
+          /* closed or invalid stdio handle */
+        }
       };
     }
     process.on("uncaughtExceptionMonitor", (error) => write("fatal", error?.stack ?? String(error)));
