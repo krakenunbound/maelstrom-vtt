@@ -1,6 +1,6 @@
 # Troubleshooting and FAQ
 
-Answers to the questions GMs and players ask most, and what to do when something goes wrong. Maelstrom is in beta, so if your problem is not here, please report it (see the end of this page).
+Answers to the questions GMs and players ask most, and what to do when something goes wrong. If your problem is not here, please report it (see the end of this page).
 
 ## Players can't connect
 
@@ -40,7 +40,7 @@ Maelstrom VTT does **not** require Fantasy Grounds — it runs completely standa
 
 - Maelstrom can optionally read unencrypted `.mod` files straight from your Fantasy Grounds data folder's `modules` folder. **Settings > Table & Tools > Other programs' data folders** shows which folder it found (if any); point it at your folder there if Fantasy Grounds stores its data elsewhere. Encrypted/vault `.dat` store files cannot be read by Maelstrom.
 - A campaign's game decides which books fit it. A 5E module shows in a D&D 5E campaign, not in a Cairn one.
-- To convert any unencrypted `.mod` into a standalone Maelstrom `.kpack` file (so you never need Fantasy Grounds installed), use **Modules > Packs** (see [Records, books and packs](records-books-and-packs.md#maelstrom-packs)).
+- To convert any unencrypted `.mod`, unpacked Fantasy Grounds module/campaign folder, Foundry VTT module/world, or Universal VTT map into a standalone Maelstrom `.kpack`, open **Modules > Import** (Smart Folder Importer) or **My Campaigns > Migrate from FG / Foundry…** (see [Records, books and packs](records-books-and-packs.md#maelstrom-packs)). Each finished conversion displays a color-coded **Clean / Review / Failed** card showing exact record counts, media counts, any unresolved upstream links, and external book dependencies, and appends a full timestamped entry to `<userData>/logs/conversions.log` (reachable via the **Conversion Log** button).
 
 ## I changed a module and Maelstrom shows the old one
 
@@ -80,7 +80,7 @@ Not yet — Maelstrom currently builds for Windows and Linux (x64). **The Kraken
   - what you did, what you expected, and what happened;
   - a screenshot if you can;
   - for a problem a player sees, which browser they used;
-  - Maelstrom's logs (**Settings > Open logs**).
+  - Maelstrom's logs (**Settings > Open logs**, or **Conversion Log** on `Modules > Import` for `conversions.log`).
 
 ## My game, dice or character options look wrong
 

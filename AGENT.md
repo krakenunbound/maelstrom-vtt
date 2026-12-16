@@ -1,6 +1,8 @@
 # Maelstrom VTT and AI agents
 
-Maelstrom VTT is built for an AI agent from the ground up, not with one added afterwards. Everything a GM can do in the app, a local agent can do too, through the MCP server built into the app. The in-app DM assistant (plan step 6) will call the same tools.
+Maelstrom VTT is built for an AI agent from the ground up, not with one added afterwards. Everything a GM can do in the app, a local agent can do too, through the **140-tool MCP server** built into the app and the **in-app sidebar DM Assistant** (which calls the same host tools).
+
+*(For the complete ecosystem handoff — repo layout, website/Cloud Relay, GitHub/Wiki/Discord, `@maelstrom/kpack-tools`, Rust Core, and KPACK Maker — see [docs/HANDOFF.md](docs/HANDOFF.md).)*
 
 ## The rule
 
@@ -12,7 +14,7 @@ Maelstrom VTT is built for an AI agent from the ground up, not with one added af
    - Combat mechanics belong in the game's host hooks. See [docs/combat-rulesets.md](docs/combat-rulesets.md) before changing combat. Keep game names, tracker IDs and game-specific switches out of the shared tracker. Run the combat and coverage checks after changes.
    - Each manifest names the host message and the agent tool behind the game's buttons: `host.message` and `host.tool`.
    - `npm run coverage` also runs `scripts/check-manifests.mjs`, which fails if a manifest names a message with no tool or a tool that does not exist.
-   - Where a sheet is laid out by its manifest (Cairn so far), the manifest lists every field and its record path, and every button's `data-action`. An agent can read the paths there, then change them with `kraken_character_edit`, or press the buttons through the game's tool (`kraken_cairn`). The tools and hooks did not change.
+   - Where a sheet is laid out by its manifest (such as Cairn, Basic Fantasy, and external `game.json` v2 pack-games via `shared/packgame/`), the manifest lists every field and its record path, and every button's `data-action`. An agent can read the paths there, then change them with `kraken_character_edit`, or press the buttons through the game's tool. The tools and hooks stay unified.
 
 ## Campaign saving
 
@@ -68,7 +70,7 @@ doesn't get it (it could reach the tools withheld from the assistant).
 | **Campaigns** | |
 | List campaigns, make one | `kraken_campaigns`, `kraken_campaign_create` |
 | The start screen's campaign menu: Rename, Duplicate, Export .zip, Backups and restore (a backup at each Play and hourly while hosting, ten kept), Open folder, Delete (to the recycle bin) | `kraken_campaigns` action rename, duplicate, export, backups, backup, restore, folder, delete |
-| Settings > Open logs (the backend's and the window's rotating logs) | `kraken_logs` (open) |
+| Settings > Open logs (the backend's and the window's rotating logs, plus `<userData>/logs/conversions.log` from Smart Import / Modules > Import) | `kraken_logs` (open) |
 | Settings > Table & Tools > Other programs' data folders: Fantasy Grounds' data folder (KRAKEN_FG_DATA, else the GM's choice, else FG's own Data folder setting, else its default) and Foundry VTT's, each chosen or found by itself | `kraken_folders` action data (fgDataFolder, foundryDataFolder; `""` finds it by itself) |
 | Play (host) a campaign, leave; Internet with the router's port opened by itself (UPnP / NAT-PMP, closed on leave); the invite link (password in its #fragment), Copy, QR | `kraken_host` (internet, upnp; returns invite), `kraken_leave` |
 | See who is connected, what's going on | `kraken_status`, `kraken_players` |

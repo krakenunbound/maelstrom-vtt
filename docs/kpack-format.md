@@ -46,7 +46,8 @@ A pack is a zip file:
 ```text
 kraken-pack.json      what the book is (section 3)
 records.json          its records (section 5), [] for a pack of pictures only
-game.json             game definition, only in the core pack defining a game
+navigation.json       optional Stage 5B normalized book/library navigation tree
+game.json             game definition, only in the core pack defining a game (format "maelstrom-game", version 2)
 thumbnail.webp        its icon in the lists (square, 256 px; optional)
 images/..., tokens/..., sounds/...   its media, at any paths the records use
 ```
@@ -287,6 +288,7 @@ The GM's own packs come before the packs Maelstrom ships.
 
 ## 8. Changes
 
+- **3 (Stage 5B extensions, `@maelstrom/kpack-tools` v0.1.5, Maelstrom 1.4.2–1.4.4):** Backward-compatible shared contract with Maelstrom Core (Rust/Tauri): optional root `navigation.json` preserving normalized FG library/reference navigation targets, optional normalized `data.scene` (version 1) map geometry/lighting projection alongside legacy `data.image` layers, richer `from` provenance metadata, and standalone headless inspection/compilation/verification via `packages/kpack-tools/` (`npm run stage5b`). Hardened across 423 real FG modules and 5 live FG campaigns.
 - **3** (alpha.97): `kind`, `group`, `order`, `parent`, `thumbnail`,
   `contents`; packs kept in a folder per game; `kpack-make` and `kpack-check`.
   Since alpha.97: an active pack's sounds are kept in the sound library;

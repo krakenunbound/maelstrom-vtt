@@ -1,8 +1,8 @@
 # Notes for coding agents
 
-Kraken's own agent tools (the MCP server in the app) are described in
-[AGENT.md](AGENT.md); the plan and the log of the work are in
-[PLAN.md](PLAN.md).
+**Start every new session with [docs/HANDOFF.md](docs/HANDOFF.md)** for the complete current state of the Maelstrom ecosystem (desktop/web VTT, website & Cloud Relay, GitHub/Wiki/Discord, shared `@maelstrom/kpack-tools`, Rust Core sister project, and KPACK Maker).
+
+Maelstrom's 140 built-in MCP agent tools are documented in [AGENT.md](AGENT.md); architecture and module boundaries are in [docs/desktop-modules.md](docs/desktop-modules.md); the historical plan and progress log are in [PLAN.md](PLAN.md).
 
 ## Guides for making content
 
@@ -17,11 +17,18 @@ It is the sole procedure, including how to handle a game that Maelstrom does not
 
 ## Converting a Fantasy Grounds book into a pack
 
-[skills/fg-to-kpack/SKILL.md](skills/fg-to-kpack/SKILL.md) is the one guide. A conversion
-is done only when `npm run fg-conversion` (every field against the source) and
+[skills/fg-to-kpack/SKILL.md](skills/fg-to-kpack/SKILL.md) is the one guide. The shared headless converter lives in `packages/kpack-tools/` (`@maelstrom/kpack-tools`, shared with Maelstrom Core). A conversion
+is done only when `npm run fg-conversion` (every field against the source),
 `npm run pack-lists -- --module-gaps` (it plays: lists open, parcels hold, tables roll,
-links open; the module's own gaps listed under `source`) both pass. A loss is fixed in the converter (`electron/importers/fgModule.cjs`),
+links open; the module's own gaps listed under `source`), and `npm run stage5b` all pass. A loss is fixed in the converter (`electron/importers/fgModule.cjs`),
 never in the pack; packs already made are mended with `npm run repair-packs`.
+
+## Engineering & release gates
+
+- **Zero ruleset hardcoding:** Keep game-specific durations, mechanics, dice, and sheet fields in ruleset manifests (`shared/<id>/manifest.mjs`) or external `game.json` v2 packs (`shared/packgame/`), never hardcoded in core host/UI code.
+- **Verify visually in the real GUI:** Headless tests alone are not enough for UI changes — test interactive workflows in Electron (on Windows, use the `desktop-launch:launch_gui` MCP tool for visible desktop launches) and inspect screenshots.
+- **Verification commands:** `npm run build`, `npm run coverage`, `npm run stage5b`, `npm run docs:build && npm run docs:check`, and `npm run qualify` (115-gate release qualification).
+- **Git hygiene:** Stage explicit file paths only (never `git add -A`) and push to both `origin` and `F:\workspace\mvtt-gui-dec11\source.git`. Do **not** edit files in `H:\data reader` or `H:\KPACK-Maker-Share` from Web sessions.
 
 ## Converting Foundry VTT content into a pack
 

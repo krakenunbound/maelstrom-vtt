@@ -1,85 +1,70 @@
-# Developing Kraken
+# Developing Maelstrom VTT
+
+> **New session or ecosystem overview?** Start with [docs/HANDOFF.md](HANDOFF.md) — it covers the full ecosystem (VTT desktop/web, `maelstromvtt.com` Cloudflare Worker & Cloud Relay, GitHub/Wiki/Discord, `@maelstrom/kpack-tools`, Rust Core, and KPACK Maker).
 
 ## Setup
 
 Windows or Linux, Node.js 22 or newer, Git.
 
-```
+```bash
 npm install
-npm run build      # typecheck and build the interface into dist/
-npm start          # open the app on the last build
-npm run dev        # the interface alone in a browser, with hot reload
-npm run exe        # the Windows installer (Maelstrom-VTT-Setup.exe)
-npm run linux      # the Linux AppImage and .deb (on Linux or in WSL)
+npm run build        # typecheck (tsc --noEmit) and build the interface into dist/
+npm start            # open the app on the last build (on Windows via AI agent, use desktop-launch:launch_gui)
+npm run dev          # the interface alone in a browser, with hot reload
+npm run exe          # build Windows NSIS installer into release/Maelstrom-VTT-Setup.exe + latest.yml
+npm run linux        # build Linux AppImage and .deb (on Linux or inside WSL)
 ```
 
-`Maelstrom VTT.bat` (Windows) does install, build-when-changed and start in one.
+`Maelstrom VTT.bat` (Windows) runs install, build-when-changed, and launch in one click.
 
-To build the Linux packages from Windows, copy the source into a WSL
-distribution's own file system (not `/mnt/c`), then `npm ci` and
-`npm run linux` there; the packages land in its `release/` folder.
+To build the Linux packages from Windows, copy the source into a WSL distribution's own file system (not `/mnt/c`), then run `npm ci` and `npm run linux` there; the packages land in its `release/` folder.
 
-## Tests
+## Verification & release qualification
 
-- `npm run checks` runs the whole suite: each check launches the app (and, for
-  the player side, headless Chrome) and plays through a feature as a GM and a
-  test player would.
-- `npm run coverage` fails when a table action has no agent tool (every GM
-  action must also be a tool; see [AGENT.md](../AGENT.md)).
-- One feature at a time: `npm run <name>`, such as `descending-ui`,
-  `astra-ui`, `combat`, `map`, `records-ui`, `backdrops` (package.json lists
-  them all).
-- `KRAKEN_WINDOW_AT=x,y` places a test run's window (for example on another
-  monitor).
-- `KRAKEN_WINDOW_QUIET=1` opens a test run's window without taking focus (the
-  GM keeps the mouse and keyboard) and keeps its page running at full speed in
-  the background, so dice and timers behave as they do in front.
-- A test window left open (a run stopped half way) is closed by
-  `npm run close-test-windows` (`-- --dry` lists them first): only Electron
-  windows whose profile is in the temp folder, never your own Maelstrom.
-  `npm run checks` closes a timed-out check's whole process tree itself.
-- A window stuck in full screen (no title bar): F11 always takes it out,
-  whatever the F11 quick slot holds; Alt+F4 closes it.
+- `npm run qualify` — **Unified 10-pillar, 115-gate Release Qualification suite** (`scripts/qualify-release.mjs`), writing Markdown, JSON, and interactive HTML reports to `docs/release-qualification/latest/report.html`. Use `npm run qualify:fast` for headless-only checks and `npm run qualify:baseline` when refreshing `docs/release-qualification/baseline.json`.
+- `npm run coverage` — Fails when any table message, combat tracker action, or Map Studio control has no MCP agent tool, or when a ruleset manifest is out of sync (see [AGENT.md](../AGENT.md)).
+- `npm run check:project` — Enforces modular host architecture (`scripts/check-host-architecture.mjs`: 0 circular deps, strict layer direction) and renderer module boundaries (`scripts/check-desktop-modules.mjs`).
+- `npm run stage5b` — Runs the shared KPACK v3 / `game.json` v2 conformance fixtures and tests the standalone `@maelstrom/kpack-tools` release ZIP outside the repo tree.
+- `npm run docs:build && npm run docs:check` — Rebuilds and verifies both auto-loaded built-in documentation books (`games/packs/Any/*.kpack`), the standalone Creator Guide (`docs/creator-guide/index.html`), and the wiki site output.
+- One feature at a time: `npm run <name>`, such as `bookkeeping`, `bookkeeping-ui`, `smart-import`, `smart-import-ui`, `migration-hub`, `universal-ruleset`, `descending-ui`, `astra-ui`, `combat`, `map`, `records-ui`, `studio-tools` (`package.json` lists them all).
+- `KRAKEN_WINDOW_AT=x,y` places a test run's window (e.g. on a second monitor).
+- `KRAKEN_WINDOW_QUIET=1` opens a test run's window without taking focus while keeping Chromium timers/rendering at full speed.
+- `npm run close-test-windows` (`-- --dry` lists first) closes stray temporary test Electron windows without touching your own Maelstrom app.
+- Stuck in full screen? `F11` always exits full screen; `Alt+F4` closes the window.
 
-Tests that need licensed content (Fantasy Grounds modules) skip themselves
-when it is not on the computer.
+Tests that need licensed content (Fantasy Grounds modules) skip themselves when it is not on the machine.
 
 ## How it is laid out
 
 | Where | What |
 |---|---|
-| `electron/` | The host: `main.cjs` (windows), `backend.cjs` (a process of its own: the table server, campaigns, books, the agent bridge), `tableServer.cjs` (HTTP and WebSocket, permissions, what each player may see), `records.cjs`, `combat.cjs`, `mapState.cjs`, `dice.cjs` |
-| `electron/importers/` | Fantasy Grounds modules (`fgModule.cjs`) and other formats |
-| `electron/agent/` | The MCP tools (`tools.cjs`) and server |
-| `shared/` | Rules engines, used by both host and browser: `siege/` (Castles & Crusades), `dnd5e/` (the d20 family: D&D 5E and Descending Darkness), `astra/` (Apeira Astra), `map/` (grid, walls, line of sight, light) |
-| `src/` | The interface (React + TypeScript), one codebase for the GM's windows and the players' browsers |
-| `games/` | Kraken's own games written as data and built into module folders in `games/modules` (`npm run build-games`); see [games/README.md](../games/README.md) |
-| `scripts/` | Tests (`verify-*.mjs`), builds and tools |
+| `electron/` | The host: `main.cjs` (Electron window shell, dialogs, pop-outs), `backend.cjs` (utility process: table server, campaigns, packs, books, agent bridge, assistant), `tableServer.cjs` (composition root), `mapState.cjs` (scene store), `combat.cjs`, `records.cjs`, `bookkeeping.cjs`, `packWorker.cjs` |
+| `electron/table/` | Modular table host services: `sessions.cjs`, `wsDispatch.cjs`, `combatHandlers.cjs`, `mapHandlers.cjs`, `traps.cjs`, `chat.cjs`, `books.cjs`, `triggers.cjs`, `permissions.cjs`, `torches.cjs`, `audio.cjs`, `http.cjs`, `sessionLog.cjs`, `quickSlots.cjs`, `itemReceipts.cjs`, etc. |
+| `electron/map/` | Modular map services: `lighting.cjs`, `vision.cjs`, `movement.cjs`, `walls.cjs`, `layersOps.cjs`, `templates.cjs`, `savedMap.cjs`, `wallsClean.cjs` |
+| `electron/importers/` | Smart Folder Importer & converters: `smartScan.cjs`, `fgModule.cjs`, `fgCampaign.cjs`, `foundryModule.cjs`, `foundryWorld.cjs`, `roll20.cjs`, `kpack.cjs` |
+| `electron/agent/` | Built-in 140-tool MCP server (`tools.cjs`, `mcp-stdio.cjs`, `codeMode.cjs`) |
+| `packages/kpack-tools/` | Standalone headless `@maelstrom/kpack-tools` package (v0.1.5) — shared KPACK v3 / `game.json` v2 compiler, inspector, verifier & ruleset validator consumed by both Maelstrom Web and Maelstrom Core (Rust/Tauri) |
+| `shared/` | Shared rules engines & utilities used by both host and browser: `packgame/` (universal external `game.json` v2 rulesets), `bookkeeping/`, `actions/`, `packs/`, `map/`, `siege/`, `dnd5e/`, `dnd35/`, `pfrpg/`, `adnd2e/`, `bfrpg/`, `astra/`, `cairn/`, `fate/`, `forged/`, `ironsworn/`, `mgt2/` |
+| `src/` | React + TypeScript interface shared by the GM's Electron desktop and players' browsers (see [desktop-modules.md](desktop-modules.md)) |
+| `games/` | Maelstrom's open-content games & bundled SRDs built into `.kpack` files (`npm run build-packs`); see [games/README.md](../games/README.md) |
+| `website/` | `maelstromvtt.com` Cloudflare Worker (`maelstromvtt-web`): static marketing site (`public/`), Find-a-Game D1 lobby (`maelstrom-lobby`), and chunked `TableRelay` Durable Object (`src/relay.js`). Deploy with `npx wrangler deploy` from `website/`. |
+| `docs/wiki/` | Source Markdown for the GitHub Pages Wiki (`https://krakenunbound.github.io/maelstrom-vtt/`, auto-deployed by `.github/workflows/wiki.yml`) and the two built-in documentation `.kpack` books |
+| `scripts/` | Automated checks (`check-*.mjs`, `verify-*.mjs`), release qualification (`qualify-release.mjs`), pack tools (`kpack-*.mjs`), and doc builders |
 
 ## Ground rules
 
-- **Review technology choices on their merits.** Before adopting, extending, or
-  replacing a major dependency or subsystem, ask what it does, what outcome it
-  serves, why it was chosen, and whether a more modern approach would do the
-  job better. Check current upstream capabilities, compare candidates on a
-  representative workload, and record the evidence and tradeoffs. An existing
-  choice alone does not establish that the project owner requested it.
-- **No game rules in the core.** Rulesets sit on the core as Fantasy
-  Grounds' sit on CoreRPG.
-- **The host decides.** Every change goes through the host, which checks
-  permissions and sends each player only what they may see.
-- **Clean room.** Kraken reproduces how other tabletops behave, never their
-  code. No licensed content in the repository.
-- **Every action is a tool, with a test.**
-- **Fast.** Heavy work stays off the window's process.
+- **No game rules hardcoded in the core.** Rulesets sit on the core as Fantasy Grounds' sit on CoreRPG — either via built-in manifests (`shared/<id>/manifest.mjs`) or external `game.json` v2 packs (`shared/packgame/`). Even light/consumable durations and rest recovery must come from the active ruleset.
+- **The host decides.** Every change goes through the host, which checks permissions and sends each player only what their seat may see.
+- **Clean room.** Maelstrom reproduces how tabletops behave, never their code. Never commit licensed books, `.kpack` binaries from commercial content, API keys, or personal paths.
+- **Every action is a tool, with a test.** Enforced by `npm run coverage`.
+- **Fast & non-blocking.** Heavy work stays in `backend.cjs` or worker threads (`packWorker.cjs`), never in `main.cjs`.
+- **Dual-remote git hygiene.** Always stage explicit paths (never `git add -A`) and push commits/tags to both `origin` (`github.com/krakenunbound/maelstrom-vtt`) and the local bare mirror `F:\workspace\mvtt-gui-dec11\source.git`.
 
-The plan and the progress log are in [PLAN.md](../PLAN.md).
+## Website, Wiki, Discord & Screenshots
 
-## Screenshots
+- **Website (`maelstromvtt.com`):** Run `npx wrangler deploy` inside `website/`.
+- **Wiki (`krakenunbound.github.io/maelstrom-vtt/`):** Automatically rebuilt and published by `.github/workflows/wiki.yml` whenever `docs/wiki/**`, `docs/screenshots/**`, or `scripts/build-wiki.mjs` changes on `main`.
+- **Discord `#release-notes`:** Automatically posted by `.github/workflows/discord-release.yml` whenever a GitHub Release is published (first 3,800 chars of release notes).
+- **Screenshots:** `node scripts/readme-shots.mjs` captures full-screen tabletop screenshots into `docs/screenshots/`; copy matching WebP versions into `website/public/img/` when updating marketing shots.
 
-`node scripts/readme-shots.mjs` sets up both games' tables (characters, tokens, light, combat, a test player in Chrome) and takes the README's screenshots, full screen, into `docs/screenshots`. Use it after a visible change so the README shows the app as it is.
-
-## Versions
-
-`node scripts/bump-version.mjs` moves the version on; each pushed build is
-tagged `v<version>`.
+See [HANDOFF.md](HANDOFF.md) for the full release runbook and sibling-project map.

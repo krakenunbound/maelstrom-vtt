@@ -31,7 +31,7 @@ You need Windows or Linux, Node.js 22 or newer, and Git.
 
 ```
 git clone https://github.com/krakenunbound/maelstrom-vtt.git
-cd kraken-vtt
+cd maelstrom-vtt
 npm install
 npm run build
 npm start

@@ -17,7 +17,7 @@ Switched off, that part is not counted and nothing is penalised.
 
 ## Supplies
 
-The sheet's **Supplies**, on its Inventory tab, shows what a character carries and spends: the load, the containers, ammunition, consumables, rations and water, and light. The Castles & Crusades, Fate, Forged in the Dark and Worldbuilding sheets do not show Supplies yet, though rests work for them.
+The sheet's **Supplies**, on its Inventory tab, shows what a character carries and spends: the load, the containers, ammunition, consumables, rations and water, and light. Fate, Forged in the Dark and Worldbuilding sheets do not show Supplies, though rests work for them.
 
 ## Ammunition
 
@@ -45,7 +45,11 @@ Each day that ends on the calendar, and each long rest, every party member eats 
 
 ## Light
 
-Lighting a torch (from the Effects window, or **Light a torch** in Supplies) takes a torch from the pack; a lantern burns a flask of oil. A player with none cannot light it. The GM's own drop lights it anyway, and chat says so. A burnt-out lantern is lit again by hand with another flask.
+Lighting a torch (from the Effects window, or **Light a torch** in Supplies) takes a torch from the pack; a lantern burns a flask of oil. Burn durations follow the active ruleset's rules as written (for example, from each game's manifest or external `game.json` ruleset definition) rather than hardcoded values.
+
+- **Stateful Light / Extinguish / Relight toggle:** Once a torch or lantern is lit, the same button in **Supplies** switches to **Extinguish** (even when you have `0` spare fuel left in your pack). Clicking **Extinguish** snuffs the light without losing its remaining burn time; the button then switches to **Relight** so you can finish burning the same torch or flask later without spending another one.
+- **Accidental-click refund:** If you extinguish a freshly lit torch or lantern within 60 seconds (and 0 combat rounds elapsed), the unit of fuel is refunded automatically to your pack.
+- **Empty pack:** A player with no fuel and no paused remaining light cannot light a fresh flame. The GM's own drop lights it anyway, and chat says so. When a flame burns all the way out, light a fresh torch or flask by hand.
 
 ## Encumbrance and bag space
 
