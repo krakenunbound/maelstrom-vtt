@@ -1032,12 +1032,20 @@ span.ct-init { display: inline-block; }
 .roll-result.hit { background: #2f5f2a; color: #c9f2b8; }
 .roll-result.miss { background: #5a2a26; color: #f5c1b8; }
 .roll-result.none { background: #2a2f38; color: var(--muted); }
-.ct-actions { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 8px 6px 70px; }
+.ct-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 2px 8px 7px 70px; }
+.ct-actions-label { display: inline-flex; align-items: center; gap: 4px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--brass); margin-right: 2px; }
 .ct-attack { display: inline-flex; }
-.ct-attack button { padding: 2px 8px; font-size: 0.8rem; border-radius: 0; }
+.ct-attack button { padding: 3px 9px; font-size: 0.8rem; border-radius: 0; }
 .ct-attack button:first-child { border-radius: 6px 0 0 6px; }
 .ct-attack button:last-child { border-radius: 0 6px 6px 0; border-left: none; }
+.ct-attack button:not(:first-child):not(:last-child) { border-left: none; }
 .ct-attack button:only-child { border-radius: 6px; }
+.ct-attack .ct-atk-hit { background: rgba(210, 161, 90, 0.18); border-color: rgba(210, 161, 90, 0.58); color: #f6e2b8; font-weight: 600; }
+.ct-attack .ct-atk-hit:hover { background: rgba(210, 161, 90, 0.32); border-color: var(--brass); color: #fff4d8; }
+.ct-attack .ct-atk-dmg { background: rgba(194, 55, 65, 0.16); border-color: rgba(212, 88, 96, 0.52); color: #f7c9cc; }
+.ct-attack .ct-atk-dmg:hover { background: rgba(194, 55, 65, 0.3); border-color: #e06a72; color: #ffe8ea; }
+.ct-attack .ct-atk-full { background: rgba(210, 161, 90, 0.12); border-color: rgba(210, 161, 90, 0.45); color: #e8c78a; font-weight: 600; }
+.ct-attack .ct-atk-full:hover { background: rgba(210, 161, 90, 0.28); border-color: var(--brass); }
 .ct-target { display: inline-flex; align-items: center; gap: 4px; padding: 1px 4px 1px 8px; border: 1px solid rgba(255, 90, 77, 0.45); border-radius: 999px; background: rgba(255, 90, 77, 0.1); font-size: 0.75rem; }
 .ct-target button { padding: 0 4px; border: none; background: transparent; }
 .target-line { margin: 0; }

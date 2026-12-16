@@ -13,6 +13,7 @@ export type Clause =
 export type Piece = { text: string; clause?: Clause };
 
 const STAT = "(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma)";
+const SAVE_35 = "(Fortitude|Reflex|Will)";
 const TYPES = "(acid|bludgeoning|cold|fire|force|lightning|necrotic|piercing|poison|psychic|radiant|slashing|thunder)";
 const CONDITION = "(blinded|charmed|deafened|frightened|grappled|incapacitated|paralyzed|petrified|poisoned|restrained|stunned|unconscious)";
 const titled = (word: string) => word[0].toUpperCase() + word.slice(1).toLowerCase();
@@ -33,6 +34,8 @@ const PATTERNS: { re: RegExp; make: (match: RegExpExecArray) => Clause }[] = [
   { re: new RegExp(`\\bha(?:s|ve) the\\s+${CONDITION}\\s+condition`, "gi"), make: (m) => ({ kind: "effect", condition: titled(m[1]) }) },
   { re: new RegExp(`DC\\s*(\\d+)\\s+${STAT}\\s+saving throw`, "gi"), make: (m) => ({ kind: "save", dc: Number(m[1]), stat: m[2].toLowerCase() }) },
   { re: new RegExp(`${STAT}\\s+Saving Throw:\\s*DC\\s*(\\d+)`, "gi"), make: (m) => ({ kind: "save", dc: Number(m[2]), stat: m[1].toLowerCase() }) },
+  { re: new RegExp(`DC\\s*(\\d+)\\s+${SAVE_35}\\s+sav(?:e|ing throw)`, "gi"), make: (m) => ({ kind: "save", dc: Number(m[1]), stat: m[2].toLowerCase() }) },
+  { re: new RegExp(`${SAVE_35}\\s+(?:sav(?:e|ing throw)\\s+)?DC\\s*(\\d+)`, "gi"), make: (m) => ({ kind: "save", dc: Number(m[2]), stat: m[1].toLowerCase() }) },
 ];
 
 export function clausesOf(words: string): Piece[] {

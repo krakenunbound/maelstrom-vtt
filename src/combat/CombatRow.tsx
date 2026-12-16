@@ -424,6 +424,11 @@ export function CombatRow({ entry, session, active }: { entry: CombatEntry; sess
             };
             return (
               <>
+                {gm && entry.attacks?.length ? (
+                  <span className="ct-actions-label" aria-hidden="true">
+                    <Icon name="combat" size={12} /> Attacks
+                  </span>
+                ) : null}
                 {tracker?.attacks
                   ? entry.attacks?.map((attack) => {
                       // Attacks that always hit (Cairn): the die less Armor, with the game's die modes beside it.
@@ -431,11 +436,11 @@ export function CombatRow({ entry, session, active }: { entry: CombatEntry; sess
                       const words = { ...scope, entry: attack as unknown as CombatEntry };
                       return (
                         <span key={attack.key} className="ct-attack" {...{ [`data-${style.attr}`]: attack.key }}>
-                          <button type="button" data-action={style.hook} draggable onDragStart={dragAction({ kind: "attack", entryId: entry.id, weapon: attack.key })} onClick={() => session.ct("attack", { id: entry.id, weapon: attack.key })} title={`${textOfWords(style.title, words)} (or drag onto a creature/token)`}>
+                          <button type="button" className="ct-atk-hit" data-action={style.hook} draggable onDragStart={dragAction({ kind: "attack", entryId: entry.id, weapon: attack.key })} onClick={() => session.ct("attack", { id: entry.id, weapon: attack.key })} title={`${textOfWords(style.title, words)} (or drag onto a creature/token)`}>
                             {wordsOf(style.label, words)}
                           </button>
                           {style.modes.map((mode) => (
-                            <button key={mode.mode} type="button" data-mode={mode.mode} draggable onDragStart={dragAction({ kind: "attack", entryId: entry.id, weapon: attack.key, mode: mode.mode })} onClick={() => session.ct("attack", { id: entry.id, weapon: attack.key, mode: mode.mode })} title={`${mode.title} (or drag onto a creature/token)`}>
+                            <button key={mode.mode} type="button" className="ct-atk-full" data-mode={mode.mode} draggable onDragStart={dragAction({ kind: "attack", entryId: entry.id, weapon: attack.key, mode: mode.mode })} onClick={() => session.ct("attack", { id: entry.id, weapon: attack.key, mode: mode.mode })} title={`${mode.title} (or drag onto a creature/token)`}>
                               {mode.label}
                             </button>
                           ))}
@@ -446,6 +451,7 @@ export function CombatRow({ entry, session, active }: { entry: CombatEntry; sess
                   <span key={attack.key} className="ct-attack">
                     <button
                       type="button"
+                      className="ct-atk-hit"
                       draggable
                       onDragStart={dragAction({ kind: "attack", entryId: entry.id, weapon: attack.key })}
                       onClick={() => session.ct("attack", { id: entry.id, weapon: attack.key })}
@@ -463,14 +469,14 @@ export function CombatRow({ entry, session, active }: { entry: CombatEntry; sess
                         </>
                       )}
                     </button>
-                    {attack.bonuses && attack.bonuses.length > 1 ? (
-                      <button type="button" data-full-attack={attack.key} draggable onDragStart={dragAction({ kind: "attack", entryId: entry.id, weapon: attack.key, full: true })} onClick={() => session.ct("attack", { id: entry.id, weapon: attack.key, full: true })} title={`${attack.name}: full attack (${attack.bonuses.map((bonus) => (bonus >= 0 ? `+${bonus}` : bonus)).join("/")}) — click or drag onto a creature/token`}>
-                        Full
+                    {attack.damage ? (
+                      <button type="button" className="ct-atk-dmg" draggable onDragStart={dragAction({ kind: "damage", entryId: entry.id, weapon: attack.key })} onClick={() => session.ct("damage-roll", { id: entry.id, weapon: attack.key })} title={`${attack.name}: damage — click or drag onto a creature/token`}>
+                        {attack.damage}
                       </button>
                     ) : null}
-                    {attack.damage ? (
-                      <button type="button" draggable onDragStart={dragAction({ kind: "damage", entryId: entry.id, weapon: attack.key })} onClick={() => session.ct("damage-roll", { id: entry.id, weapon: attack.key })} title={`${attack.name}: damage — click or drag onto a creature/token`}>
-                        {attack.damage}
+                    {attack.bonuses && attack.bonuses.length > 1 ? (
+                      <button type="button" className="ct-atk-full" data-full-attack={attack.key} draggable onDragStart={dragAction({ kind: "attack", entryId: entry.id, weapon: attack.key, full: true })} onClick={() => session.ct("attack", { id: entry.id, weapon: attack.key, full: true })} title={`${attack.name}: full attack (${attack.bonuses.map((bonus) => (bonus >= 0 ? `+${bonus}` : bonus)).join("/")}) — click or drag onto a creature/token`}>
+                        Full
                       </button>
                     ) : null}
                   </span>
@@ -478,7 +484,7 @@ export function CombatRow({ entry, session, active }: { entry: CombatEntry; sess
                 {has(manifest, "multiAttack") && gm && (entry.attacks?.length ?? 0) > 1 ? (
                   // A creature's whole round (claw, claw, bite) at its first target (2E, Basic Fantasy).
                   <span className="ct-attack">
-                    <button type="button" data-full-attack="all" draggable onDragStart={dragAction({ kind: "attack", entryId: entry.id, weapon: "0", full: true })} onClick={() => session.ct("attack", { id: entry.id, weapon: "0", full: true })} title="Every attack this round — click or drag onto a creature/token">
+                    <button type="button" className="ct-atk-full" data-full-attack="all" draggable onDragStart={dragAction({ kind: "attack", entryId: entry.id, weapon: "0", full: true })} onClick={() => session.ct("attack", { id: entry.id, weapon: "0", full: true })} title="Every attack this round — click or drag onto a creature/token">
                       All attacks
                     </button>
                   </span>
