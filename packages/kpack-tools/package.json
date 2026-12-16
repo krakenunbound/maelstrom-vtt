@@ -1,6 +1,6 @@
 {
   "name": "@maelstrom/kpack-tools",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Headless KPACK v3 / game.json v2 inspector, compiler, verifier, and ruleset toolkit shared by Maelstrom Web and Maelstrom Core.",
   "main": "index.cjs",
   "bin": {

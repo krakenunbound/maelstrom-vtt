@@ -506,8 +506,10 @@ function verify(packPath, { maxEntries = 50000, maxTotalUncompressedBytes = 2 * 
         continue;
       }
       // Ignore external web URLs (FG <link class="url" recordname="https://...">),
-      // FG relative XML dot-paths ("..", "....weaponlist.id-00001.itemnote"), and FG virtual view classes.
+      // FG relative XML dot-paths ("..", "....weaponlist.id-00001.itemnote"), FG virtual view classes,
+      // and FG campaign-export intra-character `charsheet.*` links embedded inside pregencharsheet records.
       if (!target || /^\.+/.test(target) || /^(?:https?:|mailto:|ftp:)/i.test(ref.trim()) || /^[a-z0-9_]+_view\./i.test(target)) continue;
+      if (r.type === "pregencharsheet" && /^charsheet\./i.test(target)) continue;
       const resolved = resolvePayloadPath(pathMap, target);
       if (!resolved.ok && ownerLower !== "*") {
         brokenInternalLinks += 1;

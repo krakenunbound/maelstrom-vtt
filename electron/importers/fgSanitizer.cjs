@@ -145,13 +145,21 @@ function sanitizeXml(rawText) {
 function buildMediaIndex(fileList) {
   const exact = new Set();
   const byLower = new Map();
+  const byDirStem = new Map();
+  const dirStemCounts = new Map();
   const byBase = new Map();
   const baseCounts = new Map();
+  const IMG_EXT = /\.(png|jpe?g|webp|gif)$/i;
   for (const raw of fileList ?? []) {
     const clean = String(raw).replaceAll("\\", "/").replace(/^\.\//, "");
     exact.add(clean);
     const lower = clean.toLowerCase();
     if (!byLower.has(lower)) byLower.set(lower, clean);
+    if (IMG_EXT.test(lower)) {
+      const dirStem = lower.replace(IMG_EXT, "");
+      dirStemCounts.set(dirStem, (dirStemCounts.get(dirStem) ?? 0) + 1);
+      if (!byDirStem.has(dirStem)) byDirStem.set(dirStem, clean);
+    }
     const slash = lower.lastIndexOf("/");
     const base = slash >= 0 ? lower.slice(slash + 1) : lower;
     baseCounts.set(base, (baseCounts.get(base) ?? 0) + 1);
@@ -172,6 +180,13 @@ function buildMediaIndex(fileList) {
     }
     const lower = core.toLowerCase();
     if (byLower.has(lower)) return { status: "healed", from: ref, to: `${byLower.get(lower)}${suffix}` };
+    // Heal same-folder image extension mismatch (e.g. "images/Dragon.webp" -> "images/Dragon.jpg") when unambiguous.
+    if (IMG_EXT.test(lower)) {
+      const dirStem = lower.replace(IMG_EXT, "");
+      if (dirStemCounts.get(dirStem) === 1 && byDirStem.has(dirStem)) {
+        return { status: "healed", from: ref, to: `${byDirStem.get(dirStem)}${suffix}` };
+      }
+    }
     const slash = lower.lastIndexOf("/");
     const base = slash >= 0 ? lower.slice(slash + 1) : lower;
     if (baseCounts.get(base) === 1 && byBase.has(base)) {
@@ -244,13 +259,14 @@ function analyzeLinks(records, moduleName = "", navigation = []) {
   let unresolvedInternalLinks = 0;
 
   const unescapeXml = (s) => String(s ?? "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'");
-  const checkRef = (ref) => {
+  const checkRef = (ref, recordType = "") => {
     const raw = unescapeXml(ref).trim();
     if (!raw) return;
     const at = raw.indexOf("@");
     const targetPath = (at >= 0 ? raw.slice(0, at) : raw).toLowerCase();
     const owner = at >= 0 ? raw.slice(at + 1).trim() : "";
     if (owner === "*" || /^\.+/.test(targetPath) || /^(?:https?:|mailto:|ftp:)/i.test(raw) || /^[a-z0-9_]+_view\./i.test(targetPath)) return;
+    if (recordType === "pregencharsheet" && /^charsheet\./i.test(targetPath)) return;
     if (owner && modLower && owner.toLowerCase() !== modLower) {
       externalModules[owner] = (externalModules[owner] ?? 0) + 1;
       return;
@@ -263,24 +279,24 @@ function analyzeLinks(records, moduleName = "", navigation = []) {
     }
   };
 
-  const walk = (val) => {
+  const walk = (val, recordType) => {
     if (typeof val === "string") {
       if (val.includes("recordname=")) {
-        for (const match of val.matchAll(/recordname\s*=\s*["']([^"']+)["']/gi)) checkRef(match[1]);
+        for (const match of val.matchAll(/recordname\s*=\s*["']([^"']+)["']/gi)) checkRef(match[1], recordType);
       }
       return;
     }
     if (Array.isArray(val)) {
-      for (const item of val) walk(item);
+      for (const item of val) walk(item, recordType);
       return;
     }
     if (val && typeof val === "object") {
-      if (typeof val.recordname === "string" && (!("class" in val) || String(val.class ?? "").trim() !== "")) checkRef(val.recordname);
-      for (const item of Object.values(val)) walk(item);
+      if (typeof val.recordname === "string" && (!("class" in val) || String(val.class ?? "").trim() !== "")) checkRef(val.recordname, recordType);
+      for (const item of Object.values(val)) walk(item, recordType);
     }
   };
 
-  for (const record of records) walk(record.data);
+  for (const record of records) walk(record.data, record.type);
   return { internalLinks, unresolvedInternalLinks, externalModules };
 }
 

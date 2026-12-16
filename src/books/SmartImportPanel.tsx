@@ -948,6 +948,7 @@ function ConversionReportCard({ report }: { report: PackConversionReport }) {
           </ul>
           {missingMediaCount > 0 ? <small>Missing media references: {missingMediaCount}</small> : null}
           {emptyTablesCount > 0 ? <small>Empty rollable tables: {emptyTablesCount}</small> : null}
+          <small>The book converted and is ready to play — warnings usually reflect upstream publisher omissions (e.g. a separate token pack or deleted link in the original module).</small>
         </div>
       ) : null}
 
