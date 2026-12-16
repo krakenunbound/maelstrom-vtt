@@ -441,6 +441,32 @@ export function Desktop({
     return () => window.clearTimeout(chime);
   }, [turnEndsAt, gm, myTurn, session.combat.round, session.combat.active]);
 
+  // Ensure every open editor flushes and triggers an immediate host save on window close or Leave.
+  const flushAndSave = () => {
+    if (!gm) return;
+    window.dispatchEvent(new Event("maelstrom:flush-editors"));
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    session.tableCommand({ type: "save" });
+  };
+  useEffect(() => {
+    if (!gm) return;
+    const onUnload = () => flushAndSave();
+    window.addEventListener("beforeunload", onUnload);
+    window.addEventListener("pagehide", onUnload);
+    return () => {
+      window.removeEventListener("beforeunload", onUnload);
+      window.removeEventListener("pagehide", onUnload);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gm]);
+  const leaveSafely = () => {
+    if (!gm) {
+      session.leave();
+      return;
+    }
+    flushAndSave();
+    window.setTimeout(() => session.leave(), 160);
+  };
   const [combatBarMode, setCombatBarMode] = useState(false);
   const [cinematicFocus, setCinematicFocus] = useState(false);
   const stageLiveNow = Boolean(session.theater.activeActId || theaterPreviewId || (session.theater.landingEnabled && session.theater.landingActId && !scene));
@@ -595,7 +621,7 @@ export function Desktop({
               Sign out
             </button>
           ) : null}
-          <button type="button" className="ghost" onClick={() => session.leave()} title="Leave the table">
+          <button type="button" className="ghost" onClick={leaveSafely} title="Save and leave the table">
             <Icon name="leave" size={16} /> Leave
           </button>
         </div>

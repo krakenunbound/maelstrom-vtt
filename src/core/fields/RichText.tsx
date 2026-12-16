@@ -307,14 +307,30 @@ export function RichText({
     saveTimer.current = window.setTimeout(() => {
       saveTimer.current = null;
       save();
-    }, 900);
+    }, 450);
   };
-  useEffect(() => () => {
-    if (saveTimer.current !== null) {
-      window.clearTimeout(saveTimer.current);
-      saveTimer.current = null;
+  useEffect(() => {
+    const flushNow = () => {
+      if (saveTimer.current !== null) {
+        window.clearTimeout(saveTimer.current);
+        saveTimer.current = null;
+      }
       save();
-    }
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") flushNow();
+    };
+    window.addEventListener("beforeunload", flushNow);
+    window.addEventListener("pagehide", flushNow);
+    window.addEventListener("maelstrom:flush-editors", flushNow);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("beforeunload", flushNow);
+      window.removeEventListener("pagehide", flushNow);
+      window.removeEventListener("maelstrom:flush-editors", flushNow);
+      document.removeEventListener("visibilitychange", onVisibility);
+      flushNow();
+    };
   }, []);
   const insertTimestamp = () => {
     const root = ref.current;

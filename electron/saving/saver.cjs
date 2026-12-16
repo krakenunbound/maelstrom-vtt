@@ -26,7 +26,7 @@ function createSaver({ file, id, state, table, backup, notify = () => {}, warn =
   const hasWork = () => dirty() || log.size() > 0;
   const due = key => {
     if (!since.has(key)) return Infinity;
-    if (lastText.has(key)) return Math.min(lastText.get(key) + 5000, since.get(key) + 30000);
+    if (lastText.has(key)) return Math.min(lastText.get(key) + 2500, since.get(key) + 12000);
     return since.get(key) + (policy[key] ?? 0) * MINUTE;
   };
 
@@ -201,7 +201,8 @@ function createSaver({ file, id, state, table, backup, notify = () => {}, warn =
   }
   function close() {
     if (closed) return;
-    if (!checkpoint()) {
+    const saved = checkpoint(hasWork());
+    if (!saved) {
       try {
         const recovery = path.join(path.dirname(file), "recovery");
         fs.mkdirSync(recovery, { recursive: true });
@@ -209,6 +210,8 @@ function createSaver({ file, id, state, table, backup, notify = () => {}, warn =
         fs.writeFileSync(target + ".tmp", JSON.stringify(snapshot(true)), { flush: true });
         fs.renameSync(target + ".tmp", target);
       } catch (error) { warn("Could not write a recovery copy", error); }
+    } else if (needsBackup && backup && Date.now() - lastBackup >= 5 * MINUTE) {
+      try { backup(policy.retention); } catch { /* non-fatal on close */ }
     }
     dispose();
   }

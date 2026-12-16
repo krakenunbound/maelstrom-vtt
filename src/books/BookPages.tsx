@@ -176,6 +176,75 @@ const toKeep = (block: BookBlock): BookBlock => {
 };
 const newId = () => `e${Math.random().toString(36).slice(2, 10)}`;
 
+// Autosaving text input for Page Titles, Section Headings, and Image Captions:
+// saves 500ms after typing pauses, on blur/Enter, and immediately on close/leave.
+function AutoSaveInput({
+  value,
+  onSave,
+  className,
+  ariaLabel,
+  placeholder,
+  allowEmpty = false,
+}: {
+  value: string;
+  onSave: (next: string) => void;
+  className?: string;
+  ariaLabel: string;
+  placeholder?: string;
+  allowEmpty?: boolean;
+}) {
+  const [draft, setDraft] = useState(value);
+  const [was, setWas] = useState(value);
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
+  const valueRef = useRef(value);
+  valueRef.current = value;
+  const onSaveRef = useRef(onSave);
+  onSaveRef.current = onSave;
+  const timerRef = useRef<number | null>(null);
+  if (was !== value) {
+    setWas(value);
+    setDraft(value);
+    draftRef.current = value;
+  }
+  const flush = () => {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    const next = allowEmpty ? draftRef.current : draftRef.current.trim();
+    if ((allowEmpty || next) && next !== valueRef.current) onSaveRef.current(next);
+  };
+  useEffect(() => {
+    window.addEventListener("beforeunload", flush);
+    window.addEventListener("pagehide", flush);
+    window.addEventListener("maelstrom:flush-editors", flush);
+    return () => {
+      window.removeEventListener("beforeunload", flush);
+      window.removeEventListener("pagehide", flush);
+      window.removeEventListener("maelstrom:flush-editors", flush);
+      flush();
+    };
+  }, []);
+  return (
+    <input
+      className={className}
+      aria-label={ariaLabel}
+      placeholder={placeholder}
+      value={draft}
+      onChange={(event) => {
+        const next = event.target.value;
+        setDraft(next);
+        draftRef.current = next;
+        if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+        timerRef.current = window.setTimeout(flush, 500);
+      }}
+      onBlur={flush}
+      onKeyDown={(event) => event.key === "Enter" && !event.nativeEvent.isComposing && (event.target as HTMLInputElement).blur()}
+    />
+  );
+}
+
 export function BookPages({ shared, pages, focus, tick, onVisible }: { shared: Shared; pages: BookPageRef[]; focus: string; tick: number; onVisible: (page: string) => void }) {
   const box = useRef<HTMLDivElement>(null);
   // The page asked for comes into view (from the contents, a link, the page turners), and stays there while the
@@ -342,7 +411,7 @@ export function BookPageView({ shared, pageRef, onLoaded, onName }: { shared: Sh
           <Icon name="bookmark" size={16} />
         </button>
         {editing ? (
-          <input className="book-page-title" aria-label="The page's title" defaultValue={page.name} onBlur={(event) => event.target.value.trim() && event.target.value !== page.name && void keep(page.blocks, event.target.value.trim())} onKeyDown={(event) => event.key === "Enter" && !event.nativeEvent.isComposing && (event.target as HTMLInputElement).blur()} />
+          <AutoSaveInput className="book-page-title" ariaLabel="Page Title" placeholder="Page Title" value={page.name} onSave={(next) => void keep(page.blocks, next)} />
         ) : (
           <h2>{page.name}</h2>
         )}
@@ -532,7 +601,7 @@ function BlockView({ shared, page, block, editing, onChange }: { shared: Shared;
       />
     );
   if (block.kind === "header") {
-    return editing ? <input className="book-header-edit" aria-label="Section Heading" placeholder="Section Heading" defaultValue={block.text} onBlur={(event) => event.target.value !== block.text && onChange({ text: event.target.value })} onKeyDown={(event) => event.key === "Enter" && !event.nativeEvent.isComposing && (event.target as HTMLInputElement).blur()} /> : <h3 className="book-header">{block.text}</h3>;
+    return editing ? <AutoSaveInput className="book-header-edit" ariaLabel="Section Heading" placeholder="Section Heading" value={block.text} allowEmpty onSave={(text) => onChange({ text })} /> : <h3 className="book-header">{block.text}</h3>;
   }
   if (block.kind === "twocol") {
     return (
@@ -663,7 +732,7 @@ function Picture({ shared, page, block, editing, onChange }: { shared: Shared; p
         </div>
       ) : null}
       {editing ? (
-        <input className="book-caption-edit" aria-label="The caption" placeholder="Caption" defaultValue={block.caption} onBlur={(event) => event.target.value !== block.caption && onChange({ caption: event.target.value })} onKeyDown={(event) => event.key === "Enter" && !event.nativeEvent.isComposing && (event.target as HTMLInputElement).blur()} />
+        <AutoSaveInput className="book-caption-edit" ariaLabel="Image Caption" placeholder="Caption" value={block.caption} allowEmpty onSave={(caption) => onChange({ caption })} />
       ) : block.caption ? (
         <figcaption>{block.caption}</figcaption>
       ) : null}

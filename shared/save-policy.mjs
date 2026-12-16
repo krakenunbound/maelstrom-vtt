@@ -8,7 +8,7 @@ export const saveChoices = {
   backup: [15, 30, 60, 120],
   retention: [5, 10, 15, 20, 30],
 };
-export const saveDefaults = { combat: 2, editor: 2, table: 10, consolidate: 60, backup: 60, retention: 10 };
+export const saveDefaults = { combat: 1, editor: 1, table: 2, consolidate: 15, backup: 15, retention: 15 };
 export function savePolicy(input = {}) {
   const result = { ...saveDefaults };
   for (const [key, choices] of Object.entries(saveChoices)) {

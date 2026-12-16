@@ -2,7 +2,7 @@
 // (the arrows, or a page dragged onto another page or onto a section) and taken out. Every change is
 // kept with the campaign at once; the book's own file is never touched.
 import { askConfirm } from "../ui/Ask";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { BookContents } from "../session/useSession";
 import { Icon } from "../ui/icons";
 
@@ -14,30 +14,66 @@ const PAGE_DRAG = "text/kraken-book-page";
 const copy = (chapters: Chapters): Chapters => chapters.map((chapter) => ({ ...chapter, sections: chapter.sections.map((section) => ({ ...section, pages: section.pages.map((page) => ({ ...page })) })) }));
 const newId = () => `new-${[...crypto.getRandomValues(new Uint8Array(4))].map((n) => n.toString(16).padStart(2, "0")).join("")}`;
 
-// A name typed in place, kept when the GM leaves the field or presses Enter.
+// A name typed in place: autosaves 500ms after typing pauses, on blur/Enter, and immediately on page close.
 function NameField({ value, label, onSave, data }: { value: string; label: string; onSave: (name: string) => void; data: Record<string, string> }) {
   const [draft, setDraft] = useState(value);
   const [was, setWas] = useState(value);
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
+  const valueRef = useRef(value);
+  valueRef.current = value;
+  const onSaveRef = useRef(onSave);
+  onSaveRef.current = onSave;
+  const timerRef = useRef<number | null>(null);
   if (was !== value) {
     setWas(value);
     setDraft(value);
+    draftRef.current = value;
   }
-  const save = () => {
-    const name = draft.trim();
-    if (name && name !== value) onSave(name);
-    else setDraft(value);
+  const flush = (revertEmpty = false) => {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    const name = draftRef.current.trim();
+    if (name && name !== valueRef.current) onSaveRef.current(name);
+    else if (revertEmpty && !name) setDraft(valueRef.current);
   };
+  useEffect(() => {
+    const onFlush = () => flush(false);
+    window.addEventListener("beforeunload", onFlush);
+    window.addEventListener("pagehide", onFlush);
+    window.addEventListener("maelstrom:flush-editors", onFlush);
+    return () => {
+      window.removeEventListener("beforeunload", onFlush);
+      window.removeEventListener("pagehide", onFlush);
+      window.removeEventListener("maelstrom:flush-editors", onFlush);
+      onFlush();
+    };
+  }, []);
   return (
     <input
       className="book-toc-name"
       aria-label={label}
       placeholder={label}
       value={draft}
-      onChange={(event) => setDraft(event.target.value)}
-      onBlur={save}
+      onChange={(event) => {
+        const next = event.target.value;
+        setDraft(next);
+        draftRef.current = next;
+        if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+        timerRef.current = window.setTimeout(() => flush(false), 500);
+      }}
+      onBlur={() => flush(true)}
       onKeyDown={(event) => {
         if (event.key === "Enter" && !event.nativeEvent.isComposing) event.currentTarget.blur();
-        if (event.key === "Escape") setDraft(value);
+        if (event.key === "Escape") {
+          if (timerRef.current !== null) {
+            window.clearTimeout(timerRef.current);
+            timerRef.current = null;
+          }
+          setDraft(value);
+        }
       }}
       {...Object.fromEntries(Object.entries(data).map(([key, item]) => [`data-${key}`, item]))}
     />
