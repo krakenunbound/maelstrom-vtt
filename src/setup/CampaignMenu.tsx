@@ -18,7 +18,9 @@ export function CampaignMenu({ campaign, onChanged, onEdit, onError, open, onOpe
   const dialog = useRef<HTMLDialogElement>(null);
   const [which, setWhich] = useState<Dialog>(null);
   const [backups, setBackups] = useState<Backup[] | null>(null);
+  const [confirmRestore, setConfirmRestore] = useState<Backup | null>(null);
   const [health, setHealth] = useState<HealthReport | null>(null);
+  const [selectedFixes, setSelectedFixes] = useState<string[]>([]);
   const [note, setNote] = useState("");
   const manage = window.kraken?.manageCampaign;
 
@@ -48,13 +50,19 @@ export function CampaignMenu({ campaign, onChanged, onEdit, onError, open, onOpe
   const show = (next: Dialog) => {
     onOpenChange(false);
     setNote("");
+    setConfirmRestore(null);
     setWhich(next);
     if (next === "backups") {
       setBackups(null);
       void manage?.({ action: "backups", id: campaign.id }).then((value) => setBackups((value as { backups: Backup[] }).backups)).catch((caught: Error) => setNote(caught.message));
     } else if (next === "health") {
       setHealth(null);
-      void manage?.({ action: "health", id: campaign.id }).then((value) => setHealth(value as HealthReport)).catch((caught: Error) => setNote(caught.message));
+      setSelectedFixes([]);
+      void manage?.({ action: "health", id: campaign.id }).then((value) => {
+        const report = value as HealthReport;
+        setHealth(report);
+        setSelectedFixes(report.repairable ?? []);
+      }).catch((caught: Error) => setNote(caught.message));
     }
   };
   const close = () => {
@@ -91,6 +99,7 @@ export function CampaignMenu({ campaign, onChanged, onEdit, onError, open, onOpe
   const restore = async (backup: Backup) => {
     try {
       await manage?.({ action: "restore", id: campaign.id, backup: backup.id });
+      setConfirmRestore(null);
       setNote(`Restored the copy from ${new Date(backup.at).toLocaleString()}. What was there before is kept as a backup too.`);
       const value = (await manage?.({ action: "backups", id: campaign.id })) as { backups: Backup[] };
       setBackups(value.backups);
@@ -196,8 +205,27 @@ export function CampaignMenu({ campaign, onChanged, onEdit, onError, open, onOpe
                 <ul className="campaign-health-list">
                   {health.checks.map((item) => (
                     <li key={item.id} className={`health-item health-${item.severity}`} data-health-check={item.id}>
-                      <b>{item.title}</b>
-                      <small>{item.detail}</small>
+                      {item.fix ? (
+                        <label style={{ display: "flex", gap: "8px", alignItems: "flex-start", cursor: "pointer" }}>
+                          <input
+                            type="checkbox"
+                            checked={selectedFixes.includes(item.fix)}
+                            onChange={(event) => {
+                              const fix = item.fix!;
+                              setSelectedFixes((prev) => (event.target.checked ? [...new Set([...prev, fix])] : prev.filter((x) => x !== fix)));
+                            }}
+                          />
+                          <span>
+                            <b>{item.title}</b>
+                            <small>{item.detail}</small>
+                          </span>
+                        </label>
+                      ) : (
+                        <>
+                          <b>{item.title}</b>
+                          <small>{item.detail}</small>
+                        </>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -207,18 +235,20 @@ export function CampaignMenu({ campaign, onChanged, onEdit, onError, open, onOpe
                   <button
                     type="button"
                     data-action="health-repair"
+                    disabled={selectedFixes.length === 0}
                     onClick={() =>
-                      void manage?.({ action: "repair", id: campaign.id })
+                      void manage?.({ action: "repair", id: campaign.id, fixes: selectedFixes })
                         .then((value) => {
                           const res = value as { repaired: string[]; health: HealthReport };
                           setHealth(res.health);
+                          setSelectedFixes(res.health.repairable ?? []);
                           setNote(res.repaired?.length ? res.repaired.join(" ") : "No changes needed.");
                           onChanged(campaign.id);
                         })
                         .catch((caught: Error) => setNote(caught.message))
                     }
                   >
-                    Repair &amp; recover
+                    Apply {selectedFixes.length} selected fix{selectedFixes.length === 1 ? "" : "es"}
                   </button>
                 ) : null}
                 <button type="button" autoFocus onClick={close}>
@@ -243,16 +273,27 @@ export function CampaignMenu({ campaign, onChanged, onEdit, onError, open, onOpe
                       <li key={backup.id} data-backup={backup.id} data-integrity={backup.integrity ?? "ok"}>
                         <span>
                           <b>{backup.label || new Date(backup.at).toLocaleString()}</b>{" "}
-                          <span className={`backup-badge ${bad ? "bad" : "ok"}`}>{bad ? "Corrupted" : backup.verified ? "Verified" : "OK"}</span>
+                          <span className={`backup-badge ${bad ? "bad" : "ok"}`}>{bad ? "Corrupted" : backup.verified ? "Verified" : "Legacy (unverified)"}</span>
                           <small className="hint">
                             {" "}
                             {backup.label ? `${new Date(backup.at).toLocaleString()} · ` : ""}
                             {REASONS[backup.reason] ?? backup.reason} · {backup.bytes < 1024 * 1024 ? `${Math.max(1, Math.round(backup.bytes / 1024))} KB` : `${(backup.bytes / 1024 / 1024).toFixed(1)} MB`}
                           </small>
                         </span>
-                        <button type="button" className="ghost" data-action="restore" disabled={bad} onClick={() => void restore(backup)}>
-                          Restore
-                        </button>
+                        {confirmRestore?.id === backup.id ? (
+                          <span style={{ display: "inline-flex", gap: "6px", alignItems: "center" }}>
+                            <button type="button" className="danger" data-action="restore-confirm" onClick={() => void restore(backup)}>
+                              Confirm restore
+                            </button>
+                            <button type="button" className="ghost" onClick={() => setConfirmRestore(null)}>
+                              Cancel
+                            </button>
+                          </span>
+                        ) : (
+                          <button type="button" className="ghost" data-action="restore" disabled={bad} onClick={() => setConfirmRestore(backup)}>
+                            Restore
+                          </button>
+                        )}
                       </li>
                     );
                   })}

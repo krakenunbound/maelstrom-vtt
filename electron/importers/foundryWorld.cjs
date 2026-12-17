@@ -313,7 +313,7 @@ function importFoundryWorld(worldFolder, { campaignFile, name = "", foundryDataD
     }
     const folderName = folderById.get(actor.folder) ?? "";
     if (folderName) data.fgCategory = folderName;
-    records.push({ id: recId, type: isChar ? "character" : "npc", name: actor.name, visibility: isChar ? "all" : "gm", data });
+    records.push({ id: recId, type: isChar ? "character" : "npc", name: actor.name, visibility: Number(actor?.ownership?.default ?? 0) >= 2 ? "all" : "gm", data });
     counts[isChar ? "character" : "npc"] = (counts[isChar ? "character" : "npc"] ?? 0) + 1;
   }
 
@@ -471,7 +471,7 @@ function importFoundryWorld(worldFolder, { campaignFile, name = "", foundryDataD
   const hasMapExtras = Object.keys(mapWalls).length > 0 || Object.keys(mapSettings).length > 0;
   const state = {
     records,
-    books: { active: [], players: [], images: ownMapImages },
+    books: { active: [], shared: [], images: [] },
     ...(hasMapExtras ? { map: { walls: mapWalls, sight: mapSight, settings: mapSettings } } : {}),
   };
   campaigns.writeState(campaignFile, created.id, state, { records: true });

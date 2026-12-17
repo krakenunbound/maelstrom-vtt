@@ -10,7 +10,10 @@ const replayed = Symbol("replayed campaign changes");
 const digest = bytes => createHash("sha256").update(bytes).digest("hex");
 const plain = value => value !== null && typeof value === "object" && !Array.isArray(value);
 function damaged() {
-  throw new Error("The campaign journal is damaged or does not match its save. The files were left intact. Try a matching backup.");
+  throw Object.assign(
+    new Error("The campaign journal is damaged or does not match its save. The files were left intact. Try a matching backup."),
+    { damaged: true },
+  );
 }
 
 function recover(dir, state) {
@@ -19,7 +22,7 @@ function recover(dir, state) {
     data = fs.readFileSync(path.join(dir, name));
   } catch (error) {
     if (error.code === "ENOENT") return state;
-    throw error;
+    throw Object.assign(error, { ioError: true });
   }
   let start = 0, sequence = 0, records;
   const base = state._gen ?? 0;
@@ -28,7 +31,12 @@ function recover(dir, state) {
     if (end === -1) break; // Power lost during the last append. Never apply a partial line.
     const bytes = data.subarray(start + 65, end);
     if (data[start + 64] !== 32 || digest(bytes) !== data.toString("ascii", start, start + 64)) damaged();
-    const tx = JSON.parse(bytes.toString("utf8"));
+    let tx;
+    try {
+      tx = JSON.parse(bytes.toString("utf8"));
+    } catch {
+      damaged();
+    }
     if (tx?.version !== 1 || !Number.isSafeInteger(tx.base) || tx.seq !== ++sequence) damaged();
     // Checkpoint published, process interrupted before journal removal.
     if (tx.base < base && sequence === 1) return state;

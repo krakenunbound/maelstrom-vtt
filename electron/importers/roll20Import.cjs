@@ -150,7 +150,8 @@ function importRoll20File(filePath, { campaignFile = "", name = "", ruleset = "D
   for (const ch of chars) {
     const converted = convertRoll20Character(ch);
     const id = `${converted.type === "character" ? "char" : "r20-npc"}-${crypto.randomBytes(4).toString("hex")}`;
-    records.push({ id, type: converted.type, name: converted.name, visibility: converted.type === "character" ? "all" : "gm", data: converted.data });
+    const controlledAll = typeof ch?.controlledby === "string" && ch.controlledby.split(",").map((s) => s.trim().toLowerCase()).includes("all");
+    records.push({ id, type: converted.type, name: converted.name, visibility: converted.type === "character" && controlledAll ? "all" : "gm", data: converted.data });
     if (converted.type === "character") characterIds.push(id);
     counts[converted.type] = (counts[converted.type] ?? 0) + 1;
   }
@@ -217,7 +218,7 @@ function importRoll20File(filePath, { campaignFile = "", name = "", ruleset = "D
       data: { members: characterIds, parcel: { coins: {}, items: {} }, quests: {}, encounters: {}, awards: {}, order: { marching: [...characterIds], watches: {} } },
     });
   }
-  campaigns.writeState(campaignFile, created.id, { records, books: { active: [], players: [], images: [] } }, { records: true });
+  campaigns.writeState(campaignFile, created.id, { records, books: { active: [], shared: [], images: [] } }, { records: true });
   try {
     campaigns.backup(campaignFile, { id: created.id, reason: "import", label: `Imported from Roll20: ${baseName}` });
   } catch {

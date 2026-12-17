@@ -99,10 +99,10 @@ export function ModuleExport({ session }: { session: Session }) {
   const [kinds, setKinds] = useState<string[]>(Array.isArray(saved.kinds) ? saved.kinds : []);
   const [ids, setIds] = useState<string[]>(Array.isArray(saved.ids) ? saved.ids : []);
   const [recordViews, setRecordViews] = useState<string[]>(Array.isArray(saved.recordViews) ? saved.recordViews : []);
-  const [includeBook, setIncludeBook] = useState(saved.includeBook !== false);
+  const [forPlayers, setForPlayers] = useState(Boolean(saved.forPlayers));
+  const [includeBook, setIncludeBook] = useState(saved.forPlayers ? saved.includeBook === true : saved.includeBook !== false);
   const [readOnly, setReadOnly] = useState(Boolean(saved.readOnly));
   const [anyGame, setAnyGame] = useState(Boolean(saved.anyGame));
-  const [forPlayers, setForPlayers] = useState(Boolean(saved.forPlayers));
   const [cover, setCover] = useState<CoverRef | null>(saved.cover ?? null);
   const [coverDrop, setCoverDrop] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -149,13 +149,13 @@ export function ModuleExport({ session }: { session: Session }) {
 
   const bookStamp = session.bookContentsStamps["__campaign__"] ?? 0;
   const coverKey = cover ? `${cover.sourceBook}|${cover.file}` : "";
-  const selectionKey = `${kinds.join(",")}|${chosen.join(",")}|${includeBook ? 1 : 0}|${coverKey}|${bookStamp}|${Object.keys(session.records).length}`;
+  const selectionKey = `${kinds.join(",")}|${chosen.join(",")}|${includeBook ? 1 : 0}|${forPlayers ? 1 : 0}|${coverKey}|${bookStamp}|${Object.keys(session.records).length}`;
 
   useEffect(() => {
     let active = true;
     const timer = window.setTimeout(() => {
       void session
-        .content<ExportInfo>("module-export-info", { types: kinds, ids: chosen, includeBook, cover })
+        .content<ExportInfo>("module-export-info", { types: kinds, ids: chosen, includeBook, forPlayers, cover })
         .then((res) => {
           if (active) setInfo(res);
         })
@@ -356,7 +356,17 @@ export function ModuleExport({ session }: { session: Session }) {
           <input type="checkbox" checked={readOnly} onChange={(event) => setReadOnly(event.target.checked)} data-export-readonly="" /> Read-Only
         </label>
         <label title="Players can read this module directly when activated">
-          <input type="checkbox" checked={forPlayers} onChange={(event) => setForPlayers(event.target.checked)} data-export-players="" /> Player Module
+          <input
+            type="checkbox"
+            checked={forPlayers}
+            onChange={(event) => {
+              const next = event.target.checked;
+              setForPlayers(next);
+              if (next) setIncludeBook(false);
+            }}
+            data-export-players=""
+          />{" "}
+          Player Module
         </label>
         <label title="Available in campaigns of any ruleset">
           <input type="checkbox" checked={anyGame} onChange={(event) => setAnyGame(event.target.checked)} data-export-any="" /> Any Ruleset (not only {session.ruleset || "this game"})
@@ -369,7 +379,9 @@ export function ModuleExport({ session }: { session: Session }) {
           <span>
             <b>Campaign Book</b>{" "}
             <small className="hint">
-              {bookPages > 0 ? `(${bookChapters} chapter${bookChapters === 1 ? "" : "s"}, ${bookPages} page${bookPages === 1 ? "" : "s"} — exported as a readable reference manual)` : "(empty — add chapters & pages in Campaign Book)"}
+              {bookPages > 0
+                ? `(${bookChapters} chapter${bookChapters === 1 ? "" : "s"}, ${bookPages} page${bookPages === 1 ? "" : "s"} — ${forPlayers ? "opt-in: checked pages become player-readable" : "exported as a readable reference manual"})`
+                : "(empty — add chapters & pages in Campaign Book)"}
             </small>
           </span>
         </label>
@@ -497,6 +509,12 @@ export function ModuleExport({ session }: { session: Session }) {
           <p className="hint">Select records, add a Campaign Book image, or drop a Cover to preview bundled assets.</p>
         )}
       </section>
+
+      <p className="hint" data-export-audience={forPlayers ? "players" : "gm"} style={{ margin: "4px 0 0" }}>
+        {forPlayers
+          ? `Player-readable export: ${totalRecords} record${totalRecords === 1 ? "" : "s"}, ${bookIncluded ? bookPages : 0} Campaign Book page${bookIncluded && bookPages === 1 ? "" : "s"}, and ${assets.length} asset${assets.length === 1 ? "" : "s"} will be visible to players.`
+          : `GM-only export: ${totalRecords} record${totalRecords === 1 ? "" : "s"}, ${bookIncluded ? bookPages : 0} Campaign Book page${bookIncluded && bookPages === 1 ? "" : "s"}, and ${assets.length} asset${assets.length === 1 ? "" : "s"}.`}
+      </p>
 
       <footer className="module-export-footer">
         <button type="button" className="ghost" data-action="module-export-clear" onClick={clearForm}>

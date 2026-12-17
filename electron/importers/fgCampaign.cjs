@@ -416,6 +416,40 @@ function parseFgCampaign(folder) {
     ...portraitFiles.map((f) => `portraits/${f.rel}`),
   ];
 
+function resolveFgVisibility(node, fields) {
+  let explicitPublic = false;
+  let explicitPrivate = false;
+  let owner = "";
+  const sharedWith = [];
+  for (const child of elements(node)) {
+    const childTag = child.tagName.toLowerCase();
+    if (childTag === "public") {
+      const rawText = String(child.textContent ?? "").trim().toLowerCase();
+      if (rawText === "" || rawText === "1" || rawText === "true") explicitPublic = true;
+      else if (rawText === "0" || rawText === "false") explicitPrivate = true;
+    } else if (childTag === "holder") {
+      const holderName = String(child.getAttribute("name") ?? "").trim();
+      const holderOwner = String(child.getAttribute("owner") ?? "").trim().toLowerCase() === "true";
+      if (holderOwner && holderName) {
+        if (!owner) owner = holderName;
+      } else if (!holderOwner && holderName === "") {
+        explicitPublic = true;
+      } else if (!holderOwner && holderName) {
+        if (!sharedWith.includes(holderName)) sharedWith.push(holderName);
+      }
+    }
+  }
+  if (!explicitPublic && !explicitPrivate) {
+    if (fields.public === true || fields.public === 1 || fields.public === "1") explicitPublic = true;
+    else if (fields.public === false || fields.public === 0 || fields.public === "0") explicitPrivate = true;
+  }
+  if (explicitPrivate) return { owner, visibility: owner ? "owner" : "gm" };
+  if (explicitPublic) return { owner, visibility: "all" };
+  if (sharedWith.length > 0) return { owner, visibility: sharedWith };
+  if (owner) return { owner, visibility: "owner" };
+  return { owner: "", visibility: "gm" };
+}
+
   if (dbPath) {
     const root = parseXmlHealed(xmlText(fs.readFileSync(dbPath)), xmlHealed);
     for (const section of elements(root)) {
@@ -451,7 +485,7 @@ function parseFgCampaign(folder) {
         const id = recordType === "character"
           ? `char-${node.tagName}-${crypto.randomBytes(3).toString("hex")}`
           : `fg-${recordType}-${node.tagName}-${crypto.randomBytes(3).toString("hex")}`;
-        const isPublic = recordType === "character" || recordType === "note" || fields.public === true;
+        const access = resolveFgVisibility(node, fields);
         let data;
         if (recordType === "story") {
           const html = typeof fields.text === "string" ? fields.text : "";
@@ -467,7 +501,8 @@ function parseFgCampaign(folder) {
           id,
           type: recordType,
           name: recName,
-          visibility: isPublic ? "all" : "gm",
+          ...(access.owner ? { owner: access.owner } : {}),
+          visibility: access.visibility,
           data,
         });
         if (recordType === "character") characterIds.push(id);
@@ -664,13 +699,26 @@ function importFgCampaign(folder, { campaignFile, name = "", books = null, ownMa
   }
 
   // 4. Write atomic state.json + records.json
+  // Keep copied map inventory separate from the player handout shelf (books.images).
+  // Only explicitly shared public image records belong on the player handout shelf.
+  const sharedHandouts = [];
+  for (const rec of parsed.records) {
+    if (rec.type === "image" && rec.data?.own && rec.data?.file && (rec.visibility === "all" || Array.isArray(rec.visibility))) {
+      sharedHandouts.push({
+        book: "@own",
+        file: rec.data.file,
+        name: rec.name || path.basename(rec.data.file, path.extname(rec.data.file)),
+        ...(Array.isArray(rec.visibility) ? { to: rec.visibility } : {}),
+      });
+    }
+  }
   const hasMapExtras = Object.keys(mapWalls).length > 0 || Object.keys(mapSettings).length > 0;
   const state = {
     records,
     books: {
       active: activatedBooks,
-      players: playerBooks,
-      images: copiedImages.map((img) => ({ book: "@own", file: img.file, name: path.basename(img.file, path.extname(img.file)) })),
+      shared: playerBooks,
+      images: sharedHandouts,
     },
     ...(hasMapExtras ? { map: { walls: mapWalls, sight: mapSight, settings: mapSettings } } : {}),
     ...(parsed.motd ? { options: { motd: parsed.motd } } : {}),

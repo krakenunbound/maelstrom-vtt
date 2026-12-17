@@ -219,7 +219,10 @@ function readCandidate(filePath, valid) {
     text = fs.readFileSync(filePath, "utf8");
   } catch (error) {
     if (error && error.code === "ENOENT") return { exists: false, ok: false };
-    throw new Error(`Kraken could not read ${path.basename(filePath)} (${error?.code ?? error}); close whatever has it open and try again.`);
+    throw Object.assign(
+      new Error(`Kraken could not read ${path.basename(filePath)} (${error?.code ?? error}); close whatever has it open and try again.`),
+      { code: error?.code, ioError: true, cause: error },
+    );
   }
   try {
     const parsed = JSON.parse(text);
@@ -281,7 +284,35 @@ function readSnapshot(file, id) {
     damagedRecords = true;
   }
   const fileName = damagedRecords ? "records.json" : "state.json";
-  throw new Error(path.join(dir, fileName) + " is damaged and has no good copy matching a saved campaign; nothing was changed.");
+  throw Object.assign(
+    new Error(path.join(dir, fileName) + " is damaged and has no good copy matching a saved campaign; nothing was changed."),
+    { damaged: true },
+  );
+}
+
+// Resolve canonical state.json + records.json bytes when a campaign has an interrupted
+// staged generation (records.gN.json), fallback to .bak, or an un-checkpointed journal.
+// Returns null if the campaign has no save files yet or is already canonical on disk.
+function canonicalSnapshotFiles(file, id) {
+  const dir = folder(file, id);
+  const hasAny = ["state.json", "state.json.bak", "records.json", "records.json.bak"].some((n) => fs.existsSync(path.join(dir, n)));
+  if (!hasAny) return null;
+  const state = readState(file, id);
+  if (!needsCheckpoint(file, id, state)) return null;
+  const { records: rows, _recordsFile: _staged, [recovery]: _rec, [journal.replayed]: _rep, ...rest } = state;
+  const files = {};
+  let recordsHash = typeof rest._recordsHash === "string" ? rest._recordsHash : "";
+  if (Array.isArray(rows)) {
+    const recordsJson = JSON.stringify(rows);
+    recordsHash = hashText(recordsJson);
+    files["records.json"] = Buffer.from(recordsJson, "utf8");
+  }
+  const cleanState = {
+    ...rest,
+    ...(recordsHash ? { _recordsHash: recordsHash } : {}),
+  };
+  files["state.json"] = Buffer.from(JSON.stringify(cleanState), "utf8");
+  return files;
 }
 
 function cleanStagedRecords(dir, keep = "") {
@@ -418,7 +449,20 @@ function duplicate(file, input) {
     for (let n = 2; campaigns.some((campaign) => folderKey(campaign.name) === folderKey(name)); n++) name = named(` (copy ${n})`);
   }
   const copy = { ...found, id: crypto.randomBytes(8).toString("hex"), name, createdAt: Date.now(), playedAt: null };
-  copyFolder(folder(file, found.id), folder(file, copy.id), scratch);
+  let canonical = null;
+  try {
+    canonical = canonicalSnapshotFiles(file, found.id);
+  } catch {
+    /* keep raw copy behavior if live state is damaged */
+  }
+  const destDir = folder(file, copy.id);
+  copyFolder(folder(file, found.id), destDir, (entryName) => scratch(entryName) || Boolean(canonical && (entryName === "state.json" || entryName === "records.json" || entryName === journal.name)));
+  if (canonical) {
+    fs.mkdirSync(destDir, { recursive: true });
+    for (const [entryName, bytes] of Object.entries(canonical)) {
+      writeAtomic(path.join(destDir, entryName), bytes, { backup: false });
+    }
+  }
   copyFolder(picturesFolder(file, found.id), picturesFolder(file, copy.id));
   campaigns.unshift(copy);
   write(file, campaigns);
@@ -437,17 +481,29 @@ function remove(file, input) {
 function exportZip(file, input) {
   const { zipSync } = require("fflate");
   const found = find(read(file), input?.id);
+  let canonical = null;
+  try {
+    canonical = canonicalSnapshotFiles(file, found.id);
+  } catch {
+    /* keep raw zip behavior if live state is damaged */
+  }
   const entries = { "campaign.json": Buffer.from(JSON.stringify({ kraken: "campaign", version: 1, ...found }, null, 1)) };
-  const add = (from, prefix) => {
+  const add = (from, prefix, skipCanonical = false) => {
     if (!fs.existsSync(from)) return;
     for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
       if (scratch(entry.name)) continue;
+      if (skipCanonical && canonical && (entry.name === "state.json" || entry.name === "records.json" || entry.name === journal.name)) continue;
       const source = path.join(from, entry.name);
-      if (entry.isDirectory()) add(source, `${prefix}${entry.name}/`);
+      if (entry.isDirectory()) add(source, `${prefix}${entry.name}/`, false);
       else if (entry.isFile()) entries[`${prefix}${entry.name}`] = fs.readFileSync(source);
     }
   };
-  add(folder(file, found.id), "campaign/");
+  add(folder(file, found.id), "campaign/", true);
+  if (canonical) {
+    for (const [entryName, bytes] of Object.entries(canonical)) {
+      entries[`campaign/${entryName}`] = bytes;
+    }
+  }
   add(picturesFolder(file, found.id), "studio/");
   // Its own maps (Documents/Maelstrom VTT/Campaigns/<name>), which its image records name by file.
   if (input?.maps) add(String(input.maps), "maps/");
@@ -510,12 +566,16 @@ function backupsFolder(file, id) {
   return path.join(folder(file, id), "backups");
 }
 
-// Verify a single backup folder's integrity (manifest SHA-256 checksums + JSON structure + records hash + journal).
+// Verify a single backup folder's integrity (manifest SHA-256 checksums for core + media + JSON structure + records hash + journal).
 function verifyBackupDir(dir, id = path.basename(dir)) {
   const issues = [];
   let hasManifest = false;
   let appVersion = "";
+  let manifestVersion = 0;
+  let stateReadable = false;
+  let recordsReadable = false;
   const manifestPath = path.join(dir, "manifest.json");
+  const resolvedDir = path.resolve(dir);
   if (fs.existsSync(manifestPath)) {
     try {
       const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
@@ -523,9 +583,14 @@ function verifyBackupDir(dir, id = path.basename(dir)) {
         issues.push("manifest.json has invalid structure");
       } else {
         hasManifest = true;
+        manifestVersion = Number(manifest.version) || 1;
         appVersion = typeof manifest.appVersion === "string" ? manifest.appVersion : "";
         for (const [name, meta] of Object.entries(manifest.files)) {
-          const target = path.join(dir, name);
+          const target = path.resolve(dir, name);
+          if (!target.startsWith(resolvedDir + path.sep)) {
+            issues.push(`invalid manifest path ${name}`);
+            continue;
+          }
           if (!fs.existsSync(target)) {
             issues.push(`missing file ${name}`);
             continue;
@@ -551,7 +616,10 @@ function verifyBackupDir(dir, id = path.basename(dir)) {
     try {
       const parsed = JSON.parse(fs.readFileSync(statePath, "utf8"));
       if (!isStateDoc(parsed)) issues.push("state.json is not a valid campaign state");
-      else stateDoc = parsed;
+      else {
+        stateDoc = parsed;
+        stateReadable = true;
+      }
     } catch {
       issues.push("state.json is corrupted JSON");
     }
@@ -563,14 +631,19 @@ function verifyBackupDir(dir, id = path.basename(dir)) {
       const raw = fs.readFileSync(recordsPath, "utf8");
       const parsed = JSON.parse(raw);
       if (!isRecordsDoc(parsed)) issues.push("records.json is not a valid records list");
-      else if (stateDoc?._recordsHash && hashText(raw) !== stateDoc._recordsHash) {
-        issues.push("records.json does not match state.json generation hash");
+      else {
+        recordsReadable = true;
+        if (stateDoc?._recordsHash && hashText(raw) !== stateDoc._recordsHash) {
+          issues.push("records.json does not match state.json generation hash");
+        }
       }
     } catch {
       issues.push("records.json is corrupted JSON");
     }
   } else if (stateDoc?._recordsHash && !Array.isArray(stateDoc.records)) {
     issues.push("records.json is missing for state.json generation");
+  } else if (stateReadable) {
+    recordsReadable = true;
   }
   if (stateDoc && fs.existsSync(path.join(dir, journal.name))) {
     try {
@@ -579,7 +652,17 @@ function verifyBackupDir(dir, id = path.basename(dir)) {
       issues.push(error instanceof Error ? error.message : "changes.journal is corrupted");
     }
   }
-  return { id, ok: issues.length === 0, integrity: issues.length === 0 ? "ok" : "corrupted", verified: hasManifest && issues.length === 0, appVersion, issues };
+  const salvageable = stateReadable && recordsReadable;
+  return {
+    id,
+    ok: issues.length === 0,
+    integrity: issues.length === 0 ? "ok" : "corrupted",
+    verified: hasManifest && issues.length === 0,
+    manifestVersion,
+    salvageable,
+    appVersion,
+    issues,
+  };
 }
 
 function verifyBackup(file, id, backupId) {
@@ -618,6 +701,7 @@ function backups(file, input) {
         bytes,
         integrity: check.integrity,
         verified: check.verified,
+        salvageable: check.salvageable,
         ...(check.appVersion ? { appVersion: check.appVersion } : {}),
         ...(check.issues.length ? { issues: check.issues } : {}),
         ...(label ? { label } : {}),
@@ -629,7 +713,14 @@ function backup(file, input) {
   const found = find(read(file), input?.id);
   const source = folder(file, found.id);
   const present = BACKUP_FILES.filter((name) => fs.existsSync(path.join(source, name)));
-  if (!present.length) return null;
+  const hasAnyState = present.length > 0 || fs.existsSync(path.join(source, "state.json.bak"));
+  if (!hasAnyState) return null;
+  let canonical = null;
+  try {
+    canonical = canonicalSnapshotFiles(file, found.id);
+  } catch {
+    /* fall back to raw files if live state cannot be canonicalized */
+  }
   const reason = String(input?.reason ?? "manual").toLowerCase().replace(/[^a-z-]/g, "").slice(0, 20) || "manual";
   let at = Date.now();
   while (fs.existsSync(path.join(backupsFolder(file, found.id), `${at}-${reason}`))) at += 1;
@@ -639,11 +730,18 @@ function backup(file, input) {
     const label = clean(input?.label, 80);
     if (label) fs.writeFileSync(path.join(dir, "label.txt"), label);
     const manifestFiles = {};
-    for (const name of present) {
+    const namesToWrite = new Set(present);
+    if (canonical) {
+      for (const key of Object.keys(canonical)) namesToWrite.add(key);
+      namesToWrite.delete(journal.name);
+    }
+    for (const name of namesToWrite) {
       const from = path.join(source, name);
       const to = path.join(dir, name);
-      // The adventure is written whole each time (a new file), so a hard link keeps this one's bytes for free.
-      if (name === "bundle.zip") {
+      if (canonical && canonical[name]) {
+        writeAtomic(to, canonical[name], { backup: false });
+      } else if (name === "bundle.zip") {
+        // bundle.zip is written atomically as a new file on every change, so a hard link keeps its bytes free.
         try {
           fs.linkSync(from, to);
         } catch {
@@ -654,13 +752,8 @@ function backup(file, input) {
       }
       manifestFiles[name] = { bytes: fs.statSync(to).size, sha256: sha256File(to) };
     }
-    writeAtomic(
-      path.join(dir, "manifest.json"),
-      JSON.stringify({ version: 1, at, reason, ...(APP_VERSION ? { appVersion: APP_VERSION } : {}), files: manifestFiles }, null, 1),
-      { backup: false },
-    );
-    // Map Studio's painted pictures go too (pictures/; an empty one means "none"), linked like the adventure:
-    // Map Studio writes each picture as a new file, so a link keeps this backup's bytes.
+    // Map Studio's painted pictures go too (pictures/; an empty one means "none").
+    // Copy mutable image files independently so external in-place edits can never corrupt a snapshot.
     const pictures = picturesFolder(file, found.id);
     fs.mkdirSync(path.join(dir, "pictures"), { recursive: true });
     if (fs.existsSync(pictures)) {
@@ -668,33 +761,36 @@ function backup(file, input) {
         if (!entry.isFile() || scratch(entry.name)) continue;
         const from = path.join(pictures, entry.name);
         const to = path.join(dir, "pictures", entry.name);
-        try {
-          fs.linkSync(from, to);
-        } catch {
-          fs.copyFileSync(from, to);
-        }
+        fs.copyFileSync(from, to);
+        const rel = `pictures/${entry.name}`;
+        manifestFiles[rel] = { bytes: fs.statSync(to).size, sha256: sha256File(to) };
       }
     }
-    // The campaign's own folders beside it (its Maps: the GM's maps and handouts; its Assets: tokens and portraits),
-    // when the caller names them (also: { maps, assets }): linked file by file, as the pictures.
+    // The campaign's own folders beside it (Maps and Assets): copied independently and checksummed in manifest.json.
     for (const [name, src] of Object.entries(input?.also ?? {})) {
       if (!src || !fs.existsSync(src)) continue;
-      const walk = (from, to) => {
+      const walk = (from, to, relPrefix) => {
         fs.mkdirSync(to, { recursive: true });
         for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
           if (scratch(entry.name)) continue;
-          if (entry.isDirectory()) walk(path.join(from, entry.name), path.join(to, entry.name));
+          const nextFrom = path.join(from, entry.name);
+          const nextTo = path.join(to, entry.name);
+          const nextRel = `${relPrefix}/${entry.name}`;
+          if (entry.isDirectory()) walk(nextFrom, nextTo, nextRel);
           else if (entry.isFile()) {
-            try {
-              fs.linkSync(path.join(from, entry.name), path.join(to, entry.name));
-            } catch {
-              fs.copyFileSync(path.join(from, entry.name), path.join(to, entry.name));
-            }
+            fs.copyFileSync(nextFrom, nextTo);
+            manifestFiles[nextRel] = { bytes: fs.statSync(nextTo).size, sha256: sha256File(nextTo) };
           }
         }
       };
-      walk(src, path.join(dir, "own", name));
+      walk(src, path.join(dir, "own", name), `own/${name}`);
     }
+    // Publish manifest.json LAST so an interrupted backup is never treated as verified.
+    writeAtomic(
+      path.join(dir, "manifest.json"),
+      JSON.stringify({ version: 2, at, reason, ...(APP_VERSION ? { appVersion: APP_VERSION } : {}), files: manifestFiles }, null, 1),
+      { backup: false },
+    );
   } catch (error) {
     // Never leave a half-written backup folder behind on ENOSPC or I/O error.
     try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* ignore */ }
@@ -714,44 +810,114 @@ function backup(file, input) {
 }
 
 // Quarantine damaged live files into <campaign>/damaged-<ts>/ so nothing is ever lost during disaster recovery.
-function quarantineDamaged(dir) {
-  const stamp = `damaged-${Date.now()}`;
+// When strict is true (the default), any copy failure aborts and cleans up the partial folder rather than proceeding.
+function quarantineDamaged(dir, { strict = true, also = null, pictures = "" } = {}) {
+  let at = Date.now();
+  while (fs.existsSync(path.join(dir, `damaged-${at}`))) at += 1;
+  const stamp = `damaged-${at}`;
   const out = path.join(dir, stamp);
   fs.mkdirSync(out, { recursive: true });
-  for (const name of fs.readdirSync(dir)) {
-    if (name === "backups" || name.startsWith("damaged-") || name === "hosting.lock") continue;
-    const src = path.join(dir, name);
-    try {
-      if (fs.statSync(src).isFile()) fs.copyFileSync(src, path.join(out, name));
-    } catch {
-      /* best effort copy */
+  try {
+    for (const name of fs.readdirSync(dir)) {
+      if (name === "backups" || name.startsWith("damaged-") || name === "hosting.lock") continue;
+      const src = path.join(dir, name);
+      const stat = fs.statSync(src);
+      if (stat.isFile()) {
+        fs.copyFileSync(src, path.join(out, name));
+      } else if (stat.isDirectory()) {
+        copyFolder(src, path.join(out, name));
+      }
+    }
+    if (pictures && fs.existsSync(pictures)) {
+      copyFolder(pictures, path.join(out, "pictures"));
+    }
+    for (const [name, src] of Object.entries(also ?? {})) {
+      if (src && fs.existsSync(src)) copyFolder(src, path.join(out, "own", name));
+    }
+  } catch (error) {
+    if (strict) {
+      try { fs.rmSync(out, { recursive: true, force: true }); } catch { /* ignore */ }
+      throw Object.assign(
+        new Error(`Could not quarantine existing campaign files before recovery (${error?.message ?? error}). Live files were left untouched.`),
+        { code: error?.code, ioError: true, cause: error },
+      );
     }
   }
   return stamp;
+}
+
+// Replace a live directory transactionally via a verified sibling staging folder.
+// If copying fails, the live folder is never removed or modified.
+function replaceDirTransactionally(srcDir, liveDir) {
+  const parent = path.dirname(liveDir);
+  const base = path.basename(liveDir);
+  fs.mkdirSync(parent, { recursive: true });
+  const nonce = `${Date.now()}-${crypto.randomBytes(4).toString("hex")}`;
+  const stageDir = path.join(parent, `.${base}.restore-stage-${nonce}`);
+  const oldDir = path.join(parent, `.${base}.restore-old-${nonce}`);
+  try {
+    fs.mkdirSync(stageDir, { recursive: true });
+    copyFolder(srcDir, stageDir);
+  } catch (error) {
+    try { fs.rmSync(stageDir, { recursive: true, force: true }); } catch { /* ignore */ }
+    throw error;
+  }
+  const hadLive = fs.existsSync(liveDir);
+  try {
+    if (hadLive) fs.renameSync(liveDir, oldDir);
+    fs.renameSync(stageDir, liveDir);
+  } catch (error) {
+    try {
+      if (!fs.existsSync(liveDir) && fs.existsSync(oldDir)) fs.renameSync(oldDir, liveDir);
+    } catch { /* ignore rollback error */ }
+    try { fs.rmSync(stageDir, { recursive: true, force: true }); } catch { /* ignore */ }
+    throw error;
+  }
+  if (hadLive) {
+    try { fs.rmSync(oldDir, { recursive: true, force: true }); } catch { /* ignore */ }
+  }
 }
 
 // A backup put back: verified FIRST so a corrupted backup can never overwrite a live campaign;
 // what is there now is backed up first ("before-restore"), so a restore can be undone.
 function restore(file, input) {
   const found = find(read(file), input?.id);
-  const chosen = backups(file, { id: found.id }).find((item) => item.id === String(input?.backup ?? ""));
+  const safeId = path.basename(String(input?.backup ?? ""));
+  const chosen = backups(file, { id: found.id }).find((item) => item.id === safeId);
   if (!chosen) throw new Error("No such backup.");
-  if (chosen.integrity !== "ok") {
+  const dir = path.join(backupsFolder(file, found.id), chosen.id);
+  const recheck = verifyBackupDir(dir, chosen.id);
+  if (!recheck.ok) {
     const label = chosen.label || chosen.id;
-    throw new Error(`Cannot restore backup "${label}" because it failed integrity verification (${(chosen.issues || []).join("; ")}). Your current campaign files were left untouched.`);
+    throw new Error(`Cannot restore backup "${label}" because it failed integrity verification (${(recheck.issues || []).join("; ")}). Your current campaign files were left untouched.`);
   }
   const target = folder(file, found.id);
-  // The chosen backup is kept while the before-restore one is made (it may be the oldest of ten).
-  // If live files are currently damaged, quarantine them instead of failing the restore.
-  if (input?.skipBeforeRestore !== true) {
+  // Preserve current live campaign BEFORE touching a single live file.
+  // Never confuse a transient I/O or backup-copy failure with damaged campaign data.
+  if (input?.skipBeforeRestore !== true && fs.existsSync(target)) {
+    let liveHealthy = false;
     try {
       readState(file, found.id);
-      backup(file, { id: found.id, reason: "before-restore", also: input?.also });
-    } catch {
-      if (fs.existsSync(target)) quarantineDamaged(target);
+      liveHealthy = true;
+    } catch (readErr) {
+      if (readErr?.ioError || (!readErr?.damaged && readErr?.code && readErr.code !== "ENOENT")) {
+        throw new Error(`Cannot read current campaign before restore (${readErr.message}). Your current campaign files were left untouched.`);
+      }
+    }
+    if (liveHealthy) {
+      let safety = null;
+      try {
+        safety = backup(file, { id: found.id, reason: "before-restore", also: input?.also });
+      } catch (backupErr) {
+        throw new Error(`Cannot create safety backup before restore (${backupErr instanceof Error ? backupErr.message : backupErr}). Your current campaign files were left untouched.`);
+      }
+      if (!safety || safety.integrity !== "ok") {
+        throw new Error("Safety backup before restore could not be verified. Your current campaign files were left untouched.");
+      }
+    } else {
+      quarantineDamaged(target, { strict: true, also: input?.also, pictures: picturesFolder(file, found.id) });
     }
   }
-  const dir = path.join(backupsFolder(file, found.id), chosen.id);
   cleanStagedRecords(target);
   for (const name of BACKUP_FILES) {
     const from = path.join(dir, name);
@@ -770,17 +936,13 @@ function restore(file, input) {
   // Map Studio's pictures as they were; a backup from before pictures were kept leaves today's alone.
   const pictures = path.join(dir, "pictures");
   if (fs.existsSync(pictures)) {
-    const live = picturesFolder(file, found.id);
-    fs.rmSync(live, { recursive: true, force: true });
-    fs.mkdirSync(live, { recursive: true });
-    for (const name of fs.readdirSync(pictures)) fs.copyFileSync(path.join(pictures, name), path.join(live, name));
+    replaceDirTransactionally(pictures, picturesFolder(file, found.id));
   }
   // The campaign's own folders as they were (a backup from before they were kept leaves today's alone).
   for (const [name, live] of Object.entries(input?.also ?? {})) {
     const kept = path.join(dir, "own", name);
     if (!live || !fs.existsSync(kept)) continue;
-    fs.rmSync(live, { recursive: true, force: true });
-    fs.cpSync(kept, live, { recursive: true });
+    replaceDirTransactionally(kept, live);
   }
   return { restored: chosen, campaign: found.name };
 }
@@ -791,7 +953,8 @@ function recoverFromBackup(file, id, { also, cause = "" } = {}) {
   const found = find(read(file), id);
   const all = backups(file, { id: found.id });
   const skipped = all.filter((item) => item.integrity !== "ok");
-  const best = all.find((item) => item.integrity === "ok") ?? null;
+  // Prefer checksum-verified snapshots over unverified legacy backups.
+  const best = all.find((item) => item.integrity === "ok" && item.verified) ?? all.find((item) => item.integrity === "ok") ?? null;
   if (!best) {
     return {
       ok: false,
@@ -802,12 +965,13 @@ function recoverFromBackup(file, id, { also, cause = "" } = {}) {
     };
   }
   const target = folder(file, found.id);
-  const quarantined = fs.existsSync(target) ? quarantineDamaged(target) : "";
+  const quarantined = fs.existsSync(target) ? quarantineDamaged(target, { strict: true, also, pictures: picturesFolder(file, found.id) }) : "";
   restore(file, { id: found.id, backup: best.id, also, skipBeforeRestore: true });
   const whenStr = new Date(best.at).toLocaleString();
   const labelPart = best.label ? `"${best.label}" (${whenStr})` : `${whenStr}`;
+  const kindPart = best.verified ? "verified backup" : "legacy unverified backup";
   const skippedPart = skipped.length ? ` Skipped ${skipped.length} corrupted backup(s).` : "";
-  const explanation = `Primary campaign save was damaged${cause ? ` (${cause})` : ""}. Maelstrom preserved the damaged files in ${quarantined || "the campaign folder"} and automatically recovered from verified backup ${labelPart}.${skippedPart}`;
+  const explanation = `Primary campaign save was damaged${cause ? ` (${cause})` : ""}. Maelstrom preserved the damaged files in ${quarantined || "the campaign folder"} and automatically recovered from ${kindPart} ${labelPart}.${skippedPart}`;
   return { ok: true, backup: best, quarantined, skippedCorrupted: skipped.length, explanation };
 }
 

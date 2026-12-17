@@ -558,6 +558,10 @@ function openCampaign(id) {
     try {
       state = campaigns.readState(file, id);
     } catch (readErr) {
+      // Only trigger automatic disaster recovery for genuinely damaged data, never for transient I/O or lock errors.
+      if (readErr?.ioError || (!readErr?.damaged && readErr?.code && readErr.code !== "ENOENT")) {
+        throw readErr;
+      }
       // Automatic disaster recovery: if primary + .bak saves are both damaged, preserve the damaged
       // files under damaged-<ts>/ and recover from the newest verified intact backup with a clear explanation.
       const recovered = campaigns.recoverFromBackup(file, id, {

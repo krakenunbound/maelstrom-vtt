@@ -1375,7 +1375,8 @@ function moduleExportInfo(table, args = {}) {
   const bookData = table.campaignBookForExport?.() ?? { chapters: [], pages: {} };
   const chapters = Array.isArray(bookData.chapters) ? bookData.chapters : [];
   const bookPageRefs = chapters.flatMap((ch) => (ch.sections ?? []).flatMap((sec) => sec.pages ?? []));
-  const includeBook = args.includeBook !== false && bookPageRefs.length > 0;
+  const shouldIncludeBook = args.forPlayers ? args.includeBook === true : args.includeBook !== false;
+  const includeBook = shouldIncludeBook && bookPageRefs.length > 0;
 
   const assets = [];
   const seenAssets = new Set();
@@ -1454,6 +1455,12 @@ function moduleExportInfo(table, args = {}) {
 
   return {
     book: { chapters: chapters.length, pages: bookPageRefs.length, images: bookImages },
+    audience: {
+      forPlayers: Boolean(args.forPlayers),
+      records: selected.length,
+      bookPages: includeBook ? bookPageRefs.length : 0,
+      assets: assets.length,
+    },
     preflight: {
       dependencies: [...dependencies.values()],
       unplacedEncounters,
@@ -1480,7 +1487,8 @@ function moduleExport(table, args) {
     }
     if (Object.keys(found).length) art.set(record.id, found);
   }
-  const book = args.includeBook !== false ? table.campaignBookForExport?.() ?? null : null;
+  const shouldIncludeBook = args.forPlayers ? args.includeBook === true : args.includeBook !== false;
+  const book = shouldIncludeBook ? table.campaignBookForExport?.() ?? null : null;
   const bookPictures = new Map();
   if (book?.pages) {
     for (const page of Object.values(book.pages)) {

@@ -49,32 +49,40 @@ function inspectCampaignHealth({ file, id, books = null, art = null, sounds = nu
 
   // 1. Backups integrity scan (always runs even if primary save is damaged)
   const backupList = campaigns.backups(file, { id: campaign.id });
-  const verifiedBackups = backupList.filter((b) => b.integrity === "ok");
+  const verifiedBackups = backupList.filter((b) => b.integrity === "ok" && b.verified);
+  const legacyBackups = backupList.filter((b) => b.integrity === "ok" && !b.verified);
+  const usableBackups = [...verifiedBackups, ...legacyBackups];
   const corruptedBackups = backupList.filter((b) => b.integrity !== "ok");
+  const isManualProtected = (b) => Boolean(b.salvageable && (b.reason === "manual" || b.reason === "pre-upgrade" || b.label));
+  const quarantineableBackups = corruptedBackups.filter((b) => !isManualProtected(b));
+  const salvageableManualBackups = corruptedBackups.filter((b) => isManualProtected(b));
 
-  // 2. Primary save & journal integrity
+  // 2. Primary save & journal integrity — ALWAYS verify on-disk checkpoint & journal even when liveState is provided!
   let state = liveState;
+  let diskState = null;
   let primaryError = "";
   const hasSavedFiles = fs.existsSync(dir) && ["state.json", "records.json", "state.json.bak"].some((n) => fs.existsSync(path.join(dir, n)));
-  if (!state && hasSavedFiles) {
+  if (hasSavedFiles) {
     try {
-      state = campaigns.readState(file, campaign.id);
+      diskState = campaigns.readState(file, campaign.id);
+      if (!state) state = diskState;
     } catch (error) {
       primaryError = error instanceof Error ? error.message : String(error);
     }
   }
 
   if (primaryError) {
-    const canRecover = verifiedBackups.length > 0;
+    const canRecover = usableBackups.length > 0;
+    const liveNote = liveState ? " Live session state is still in memory — save a fresh checkpoint or review backups." : "";
     checks.push(
       check(
         "save-damaged",
         "save",
         "critical",
         "Primary campaign save is damaged",
-        canRecover
-          ? `${primaryError} ${verifiedBackups.length} verified backup(s) are available for automatic recovery.`
-          : `${primaryError} No verified backup is available in this campaign folder.`,
+        (canRecover
+          ? `${primaryError} ${verifiedBackups.length} verified backup(s)${legacyBackups.length ? ` and ${legacyBackups.length} legacy backup(s)` : ""} are available for recovery.`
+          : `${primaryError} No verified backup is available in this campaign folder.`) + liveNote,
         canRecover ? "recover-backup" : "",
       ),
     );
@@ -82,7 +90,7 @@ function inspectCampaignHealth({ file, id, books = null, art = null, sounds = nu
   } else if (!hasSavedFiles && !state) {
     checks.push(check("save-new", "save", "ok", "Fresh campaign (not yet hosted)", "No save files have been written yet. Host the campaign once to create its initial save and backup."));
   } else {
-    checks.push(check("save-ok", "save", "ok", "Primary save & journal intact", `Campaign state and ${(state?.records ?? []).length} record(s) passed JSON and generation integrity checks.`));
+    checks.push(check("save-ok", "save", "ok", "Primary save & journal intact", `On-disk save, journal, and ${(state?.records ?? []).length} record(s) passed JSON and generation integrity checks.`));
   }
 
   // Leftover crash/interrupted-save staging artifacts
@@ -117,6 +125,9 @@ function inspectCampaignHealth({ file, id, books = null, art = null, sounds = nu
 
   // Backup health findings
   if (corruptedBackups.length > 0) {
+    const manualNote = salvageableManualBackups.length
+      ? ` (${salvageableManualBackups.length} labeled/manual snapshot(s) still contain readable JSON and will be preserved by default repair.)`
+      : "";
     checks.push(
       check(
         "backups-corrupted",
@@ -126,20 +137,22 @@ function inspectCampaignHealth({ file, id, books = null, art = null, sounds = nu
         corruptedBackups
           .slice(0, 4)
           .map((b) => `${b.label || b.id}: ${(b.issues || ["failed verification"]).join(", ")}`)
-          .join(" | "),
-        "prune-corrupted-backups",
+          .join(" | ") + manualNote,
+        quarantineableBackups.length > 0 ? "prune-corrupted-backups" : "",
       ),
     );
-    repairable.add("prune-corrupted-backups");
+    if (quarantineableBackups.length > 0) repairable.add("prune-corrupted-backups");
   }
   if (hasSavedFiles && verifiedBackups.length === 0) {
     checks.push(
       check(
         "backups-none",
         "backups",
-        primaryError ? "critical" : "warning",
-        "No verified backups available",
-        "Create a verified backup before game night so you can roll back cleanly if anything goes wrong.",
+        primaryError && legacyBackups.length === 0 ? "critical" : "warning",
+        legacyBackups.length > 0 ? `${legacyBackups.length} legacy backup(s) (not checksum-verified)` : "No verified backups available",
+        legacyBackups.length > 0
+          ? "Older backups without SHA-256 manifests are readable, but creating a fresh verified backup before game night is recommended."
+          : "Create a verified backup before game night so you can roll back cleanly if anything goes wrong.",
         primaryError ? "" : "create-backup",
       ),
     );
@@ -151,7 +164,7 @@ function inspectCampaignHealth({ file, id, books = null, art = null, sounds = nu
         "backups",
         "ok",
         `${verifiedBackups.length} verified backup(s) ready`,
-        `Newest verified backup: ${verifiedBackups[0].label || new Date(verifiedBackups[0].at).toLocaleString()}.`,
+        `Newest verified backup: ${verifiedBackups[0].label || new Date(verifiedBackups[0].at).toLocaleString()}.${legacyBackups.length ? ` (${legacyBackups.length} older unverified legacy backup(s) also present.)` : ""}`,
       ),
     );
   }
@@ -337,6 +350,7 @@ function inspectCampaignHealth({ file, id, books = null, art = null, sounds = nu
     backups: {
       total: backupList.length,
       verified: verifiedBackups.length,
+      legacy: legacyBackups.length,
       corrupted: corruptedBackups.length,
       list: backupList,
     },
@@ -384,13 +398,27 @@ function repairCampaignHealth({ file, id, fixes = null, also = {}, playing = fal
     }
   }
 
-  // 3. Remove corrupted backup folders that failed verification
+  // 3. Quarantine unrecoverable corrupted backup folders reversibly instead of permanent deletion.
+  // Labeled/manual backups whose JSON is still readable are preserved untouched unless explicitly requested.
   if (wanted.has("prune-corrupted-backups")) {
-    const bad = campaigns.backups(file, { id }).filter((b) => b.integrity !== "ok");
-    for (const item of bad) {
-      fs.rmSync(path.join(dir, "backups", item.id), { recursive: true, force: true });
+    const allBad = campaigns.backups(file, { id }).filter((b) => b.integrity !== "ok");
+    const isProtectedManual = (b) => Boolean(b.salvageable && (b.reason === "manual" || b.reason === "pre-upgrade" || b.label));
+    const toQuarantine = allBad.filter((b) => !isProtectedManual(b));
+    const keptManual = allBad.filter((b) => isProtectedManual(b));
+    if (toQuarantine.length) {
+      const qRoot = path.join(dir, "backups", "quarantine");
+      fs.mkdirSync(qRoot, { recursive: true });
+      for (const item of toQuarantine) {
+        const src = path.join(dir, "backups", item.id);
+        let dst = path.join(qRoot, item.id);
+        if (fs.existsSync(dst)) dst = path.join(qRoot, `${item.id}-${Date.now()}`);
+        fs.renameSync(src, dst);
+      }
+      repaired.push(`Moved ${toQuarantine.length} corrupted backup folder(s) to reversible quarantine (backups/quarantine/).`);
     }
-    if (bad.length) repaired.push(`Removed ${bad.length} corrupted backup folder(s).`);
+    if (keptManual.length) {
+      skipped.push(`preserved ${keptManual.length} salvageable manual backup(s)`);
+    }
   }
 
   // 4. Clean orphaned recordId/tokenId links (requires offline campaign + creates before-repair backup first)

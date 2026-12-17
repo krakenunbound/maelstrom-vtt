@@ -177,6 +177,7 @@ try {
   // The newest made before the delete: the second Play's backup has the record.
   const before = listed.find((item) => item.reason === "play");
   await page.click(`dialog[data-dialog="backups"] li[data-backup="${before.id}"] [data-action="restore"]`);
+  await page.click(`dialog[data-dialog="backups"] li[data-backup="${before.id}"] [data-action="restore-confirm"]`);
   await page.waitForSelector('dialog[data-dialog="backups"] [role="status"]');
   assert(readFileSync(path.join(profile, "campaigns", campaign.id, "records.json"), "utf8").includes("Castellan"), "the restored campaign has the record again");
   const after = (await tool("kraken_campaigns", { action: "backups", id: campaign.id })).backups;

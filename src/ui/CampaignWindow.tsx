@@ -203,8 +203,8 @@ export function CampaignWindow({ campaignId, leave }: { campaignId: string; leav
                   <span className="campaign-backup-name">
                     <span>
                       {backup.label ?? KIND[backup.reason] ?? backup.reason}{" "}
-                      <span className={`backup-badge ${bad ? "bad" : "ok"}`} title={bad ? (backup.issues || []).join("; ") : backup.verified ? "SHA-256 checksums verified" : "Structure verified"}>
-                        {bad ? "Corrupted" : backup.verified ? "Verified" : "OK"}
+                      <span className={`backup-badge ${bad ? "bad" : "ok"}`} title={bad ? (backup.issues || []).join("; ") : backup.verified ? "SHA-256 checksums verified" : "Legacy backup (no SHA-256 manifest)"}>
+                        {bad ? "Corrupted" : backup.verified ? "Verified" : "Legacy (unverified)"}
                       </span>
                     </span>
                     <small>

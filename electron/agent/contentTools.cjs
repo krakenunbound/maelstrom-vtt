@@ -252,11 +252,15 @@ const TOOLS = [
     inputSchema: object(
       {
         name: string("The module's name (its file's name too)"),
+        fileName: string("Optional custom .kpack filename (default derived from name)"),
         title: string("Its title in the lists (default the name)"),
         category: string("Its category (default Campaign Exports)"),
         author: string("Its author"),
         types: { type: "array", items: { type: "string" }, description: "Whole kinds of the campaign's records" },
         ids: { type: "array", items: { type: "string" }, description: "Single records by id" },
+        includeBook: { type: "boolean", description: "Include Campaign Book chapters and pages (must be explicitly true for Player Modules)" },
+        readOnly: { type: "boolean", description: "Mark the exported module read-only metadata flag" },
+        recordViews: { type: "array", items: { type: "string" }, description: "Optional record view metadata entries" },
         anyGame: { type: "boolean", description: "For any game's campaigns, not only this game's" },
         forPlayers: { type: "boolean", description: "The players may read it" },
       },
