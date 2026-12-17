@@ -20,11 +20,12 @@ let spells = [];
 try {
   spells = readModule("C&C Player's Handbook").records.filter((record) => record.type === "siegepower");
 } catch {
-  // Public CI has no commercial C&C Player's Handbook installed: use minimal fixture spell records with the same actions.
+  // Public CI has no commercial C&C Player's Handbook installed: use minimal mechanical spell fixtures.
   spells = [
-    { name: "Magic Missile", data: { name: "Magic Missile", level: 1, actions: { a: { type: "damage", damagelist: { a: { dice: "1d4", bonus: 1, type: "force" } } } }, description: "Fires 1 missile (1d4+1), plus 1 extra missile every 2 levels." } },
-    { name: "Hold Person", data: { name: "Hold Person", level: 2, save: "Wisdom negates", duration: "1 round/level", actions: { a: { type: "cast", savetype: "wisdom", saveeffect: "negates" }, b: { type: "effect", label: "Paralyzed", durmod: 1, durmult: 1 } }, description: "Target makes a Wisdom save or is paralyzed for 1 round per level." } },
-    { name: "Cure Light Wounds", data: { name: "Cure Light Wounds", level: 1, actions: { a: { type: "heal", heallist: { a: { dice: "1d8", bonus: 0 } } } }, description: "Heals 1d8 hit points." } },
+    { name: "Magic Missile", data: { name: "Magic Missile", level: 1, save: "", duration: "instant", damage: "1d4+1", actions: { cc_action_001: { name: "Missile", damage: "1d4+1", saveeffect: "none", repeatbase: 1, repeatevery: 2, repeatstart: 1, repeatincrement: 1 } } } },
+    { name: "Hold Person", data: { name: "Hold Person", level: 3, save: "wisdom", duration: "1 round per level", damage: "", actions: { cc_effect_001: { name: "Held", effect: "Hold Person; Paralyzed" } } } },
+    { name: "Cure Light Wounds", data: { name: "Cure Light Wounds", level: 1, save: "", duration: "permanent", damage: "1d8", actions: { cc_action_001: { name: "Cure (living)", heal: "1d8" } } } },
+    { name: "Burning Hands", data: { name: "Burning Hands", level: 1, save: "", duration: "instant", damage: "CLd2+CL" } },
   ];
 }
 const spell = (name) => structuredClone(spells.find((record) => record.name === name).data);
