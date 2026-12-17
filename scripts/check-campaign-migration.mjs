@@ -133,8 +133,8 @@ try {
   const rowan = fgState.records.find((r) => r.name === "Rowan Ashblade");
   assert.equal(rowan.data.token, "@campaign/tokens/rowan.png");
   assert.equal(rowan.data.portrait, "@campaign/portraits/rowan-portrait.png");
-  assert.equal(fgState.options.motd, "Welcome back to Castle Zagyg!");
-  assert.equal(fgState.calendar.date.year, 1042);
+  assert.equal(fgState.options.motd.text, "Welcome back to Castle Zagyg!");
+  assert.equal(fgState.calendar.year, 1042);
 
   const fgHealth = campaignHealth.inspectCampaignHealth({
     file: campaignFile,

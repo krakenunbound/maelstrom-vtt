@@ -506,12 +506,14 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     const fed = bookkeepingApi ? bookkeepingApi.timePassed(minutes).catch(() => undefined) : Promise.resolve();
     // A lantern that burns out in this time is filled from its bearer's oil and lit again (bookkeeping: light).
     const burning = bookkeeping().burningOut(Math.floor((Math.max(0, Number(minutes) || 0) * 60) / combat.roundSeconds()));
-    // Game time moved on: effects with a duration count it down, on the tracker,
-    // on tokens out of the fight, and on live torch clocks so game time and torches stay synced.
-    if (typeof advanceTorches === "function") advanceTorches(minutes);
+    // Game time moved on: effects with a duration count it down on the tracker and on tokens out of the fight first
+    // so timed light effects emit their canonical ruleset burnout messages, then live torch clocks advance in sync.
     const rounds = combat.passTime(minutes);
+    if (rounds > 0) {
+      for (const token of map.tokensWithEffects()) map.setEffectsOn(token, combat.tickList(token.effects ?? [], rounds, token));
+    }
+    if (typeof advanceTorches === "function") advanceTorches(minutes);
     if (rounds <= 0) return;
-    for (const token of map.tokensWithEffects()) map.setEffectsOn(token, combat.tickList(token.effects ?? [], rounds, token));
     // After the day's meals are kept (both change the bearer's pack).
     if (burning.length) void fed.then(() => bookkeeping().relight(burning)).catch(() => undefined);
   }

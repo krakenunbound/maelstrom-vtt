@@ -94,4 +94,4 @@ function savedMap(value, cleanWall) {
 // Explored areas kept per player and scene (geometry.mjs EXPLORED_CAP).
 const EXPLORED_KEPT = 400;
 
-module.exports = { savedMap, MAX_WALLS, MAX_SCENES };
+module.exports = { savedMap, MAX_WALLS };
