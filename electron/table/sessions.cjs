@@ -63,13 +63,17 @@ function createTableSessions(ctx) {
 
   // Partition large visible record lists into bounded <= 1 MiB pages so welcome frames
   // never exceed Cloudflare Relay's 16 MiB reconstructed WebSocket message cap.
+  // Prioritize campaign characters & campaign records on page 0 so players always receive
+  // their own characters immediately in the welcome frame before read-only book compendiums stream.
   const WELCOME_RECORD_PAGE_BYTES = 1024 * 1024;
   function paginateRecords(list) {
     if (!Array.isArray(list) || list.length === 0) return [[]];
+    const priority = (rec) => (!rec?.source ? (rec?.type === "character" ? 0 : 1) : 2);
+    const ordered = [...list].sort((a, b) => priority(a) - priority(b));
     const pages = [];
     let current = [];
     let currentBytes = 2;
-    for (const rec of list) {
+    for (const rec of ordered) {
       const len = Buffer.byteLength(JSON.stringify(rec)) + 1;
       if (current.length > 0 && currentBytes + len > WELCOME_RECORD_PAGE_BYTES) {
         pages.push(current);

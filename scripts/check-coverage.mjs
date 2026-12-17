@@ -139,6 +139,7 @@ const MESSAGES = {
   "ready-back": "kraken_ready_check",
   "ready-end": "kraken_ready_check",
   save: "kraken_save",
+  diagnostics: "kraken_status",
   "content-refresh": "kraken_folders",
   "sound-play": "kraken_sound",
   "sound-stop": "kraken_sound",
