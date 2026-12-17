@@ -274,6 +274,8 @@ const HEAL_EQUAL = /\bregains?\s+(?:a\s+number\s+of\s+)?hit\s+points\s+equal\s+t
 // 3.5E "cures 1d8 points of damage +1 point per caster level (maximum +5)", "cures 10 hit points of damage per level of the caster, to a maximum of 150 points", 2E "restoring 1d8 hit points".
 const HEAL_PER_LEVEL = /\b(?:regains?|restor(?:es|ing|e)|heals?|cures?|recovers?)\s+(\d+)\s+(?:hit\s+points(?:\s+of\s+damage)?|hp|points?\s+of\s+damage)\s+per\s+(?:caster\s+)?level(?:\s+of\s+the\s+caster)?(?:[^.]{0,30}?(?:to\s+a\s+)?max(?:imum)?(?:\s+of)?\s+\+?(\d+))?/i;
 const HEAL_PLAIN = /\b(?:regains?|restor(?:es|ing|e)|heals?|cures?|recovers?)\s+(\d*d\d+|\d+)(?:\s*\+\s*(\d+))?\s+(?:hit\s+points(?:\s+of\s+damage)?|hp|points?\s+of\s+damage)(?:(?:\s*\+\s*|,?\s+plus\s+)(\d+)\s+points?\s+per\s+(?:caster\s+)?level(?:\s*\(max(?:imum)?\s+\+?(\d+)\))?)?(\s+plus\s+your\s+spellcasting\s+ability\s+modifier)?/i;
+// Classic BECMI/B/X: "cure 2-7 (1d6+1) points of damage" or "cure one creature of 4-14 points of damage (2d6 + 2)".
+const HEAL_RANGE = /\b(?:regains?|restor(?:es|ing|e)|heals?|cures?|recovers?)\s+(?:(?:any\s+)?(?:one|a|the)\s+(?:living\s+)?(?:creature|target|character|person)\s+of\s+)?\d+\s*[-–]\s*\d+\s*(?:\(\s*(\d*d\d+)(?:\s*\+\s*(\d+))?\s*\)\s*(?:hit\s+points(?:\s+of\s+damage)?|hp|points?\s+of\s+damage)|(?:hit\s+points(?:\s+of\s+damage)?|hp|points?\s+of\s+damage)\s*\(\s*(\d*d\d+)(?:\s*\+\s*(\d+))?\s*\))/i;
 
 /** @param {string} body @param {any[]} actionRows @returns {{ heal: Heal | null, span: [number, number] | null }} */
 function healOf(body, actionRows) {
@@ -295,6 +297,15 @@ function healOf(body, actionRows) {
     if (perLvl[2]) heal.maxBonus = Number(perLvl[2]);
     const start = perLvl.index ?? 0;
     return { heal, span: [start, start + perLvl[0].length] };
+  }
+  const range = body.match(HEAL_RANGE);
+  if (range) {
+    /** @type {Heal} */
+    const heal = { dice: dice(range[1] || range[3]) };
+    const bonus = Number(range[2] || range[4] || 0);
+    if (bonus) heal.bonus = bonus;
+    const start = range.index ?? 0;
+    return { heal, span: [start, start + range[0].length] };
   }
   const equal = body.match(HEAL_EQUAL);
   const other = body.match(HEAL_PLAIN);
@@ -501,7 +512,10 @@ function guessGame(data, body) {
  */
 export function parseSpell(data, opts = {}) {
   data = data || {};
-  const { body, tail } = textOf(data);
+  const { body: rawBody, tail } = textOf(data);
+  // When cast normally (not reversed), ignore the trailing "The reverse of this spell..." / "When reversed..." paragraph so reversed Cause Wounds prose is never parsed as damage.
+  const revCut = !opts.reverse ? /\b(?:the\s+reverse\s+of\s+this\s+spell|when\s+reversed|reversed\s+form)\b/i.exec(rawBody) : null;
+  const body = revCut ? rawBody.slice(0, revCut.index).trim() : rawBody;
   const game = opts.game || guessGame(data, body);
   const actionRows = rows(data.actions);
   const name = String(data.name || "").trim();
@@ -517,7 +531,7 @@ export function parseSpell(data, opts = {}) {
   const { heal, span } = healOf(body, actionRows);
   // A reversible spell (2E's Cure Light Wounds: its reverse, Cause Light Wounds, hurts) cast as itself heals only:
   // FG keeps the reverse's damage row beside the heal, for the caster to pick (Basic Fantasy marks it "Yes").
-  const reversedAway = (Number(data.reversible) > 0 || /^yes$/i.test(String(data.reversible ?? "").trim())) && heal && !opts.reverse;
+  const reversedAway = (Number(data.reversible) > 0 || /^yes$/i.test(String(data.reversible ?? "").trim()) || Boolean(data.reverse)) && heal && !opts.reverse;
   const damage = reversedAway ? [] : damageOf(body, actionRows, span);
 
   // Effect: an FG effect row's label and duration (preferring the row matching this spell's name on reversible spells), else the name, conditions and numeric components.

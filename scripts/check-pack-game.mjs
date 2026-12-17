@@ -399,6 +399,22 @@ try {
   const parts = becmiWizard.steps.flatMap((step) => step.parts);
   assert(wizardText.includes(`[data-wizard="${becmiWizard.hook}"]`) && parts.some((part) => part.kind === "choose-record" && part.fromType === "pregencharsheet" && wizardText.includes(`aria-label="${part.aria}"`)) && parts.some((part) => part.free && wizardText.includes(`aria-label="${part.free.aria}"`)), `the plan's wizard finds the game's own wizard (${becmiWizard.hook})`);
   done.push(`an e2e plan for ${becmi.name} (its wizard's hook ${becmiWizard.hook}, a sample character, ${plan.books.join(", ")})`);
+
+  // --- Classic range-dice healing spells with inline reversed-spell prose (e.g. BECMI Cure Light / Serious Wounds) ----
+  const { parseSpell } = await import("../shared/actions/parse.mjs");
+  const clw = parseSpell({
+    name: "Cure Light Wounds",
+    level: 1,
+    description: "This spell allows the cleric to cure 2-7 (1d6+1) points of damage to a living creature. When reversed, Cause Light Wounds causes 2-7 points of damage on a successful touch attack."
+  });
+  assert(clw.heal?.dice === "1d6" && clw.heal?.bonus === 1 && !clw.damage.length && clw.beneficial, `BECMI Cure Light Wounds heals 1d6+1 and deals no damage: ${JSON.stringify(clw)}`);
+  const csw = parseSpell({
+    name: "Cure Serious Wounds",
+    level: 4,
+    description: "This spell enables the cleric to cure one creature of 4-14 points of damage (2d6 + 2). The reverse of this spell, Cause Serious Wounds, inflicts 4-14 points of damage if the cleric touches the victim."
+  });
+  assert(csw.heal?.dice === "2d6" && csw.heal?.bonus === 2 && !csw.damage.length && csw.beneficial, `BECMI Cure Serious Wounds heals 2d6+2 and deals no damage: ${JSON.stringify(csw)}`);
+  done.push("range-dice healing spells strip reversed-spell damage prose");
 } finally {
   await server?.stop?.();
   fs.rmSync(folder, { recursive: true, force: true });
