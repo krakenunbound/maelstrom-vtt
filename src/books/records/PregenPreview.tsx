@@ -183,7 +183,7 @@ export function PregenPreview({ session, record, book }: { session: Session; rec
       {/* Identity + Portrait */}
       <div style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
         {portraitId ? (
-          <div style={{ width: 96, height: 120, borderRadius: 8, overflow: "hidden", flexShrink: 0, border: "1px solid var(--panel-edge)", background: "var(--bg)" }}>
+          <div className="pregen-portrait-box">
             <Picture session={session} id={portraitId} alt={record.name} still />
           </div>
         ) : null}

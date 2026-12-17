@@ -1661,6 +1661,7 @@ span.ct-init { display: inline-block; }
 .book-text table { border-collapse: collapse; margin: 10px 0; font-size: 0.86rem; width: 100%; }
 .book-text td, .book-text th { border: 1px solid var(--line); padding: 4px 8px; vertical-align: top; }
 .book-text th { background: color-mix(in srgb, var(--brass) 12%, transparent); color: var(--brass); font-weight: 600; }
+.book-text td .book-link { white-space: nowrap; }
 .book-text ul.links { list-style: none; padding: 6px 8px; margin: 8px 0 12px; display: flex; flex-direction: column; gap: 3px; border-radius: 5px; background: rgba(255, 255, 255, 0.025); border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); }
 .book-text ul.links > li { display: flex; align-items: center; }
 .book-link { color: #9fd3ff; cursor: pointer; text-decoration: none; display: inline; border-radius: 3px; transition: color 0.12s, background-color 0.12s; }
@@ -2060,6 +2061,8 @@ span.ct-init { display: inline-block; }
 .cc-head { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: stretch; padding: 8px; border: 1px solid rgba(214, 170, 92, 0.35); border-radius: 8px; background: rgba(12, 18, 26, 0.6); }
 .cc-portrait { width: 150px; height: 150px; padding: 0; border-radius: 6px; overflow: hidden; border: 1px solid rgba(214, 170, 92, 0.45); background: #1b222c; display: grid; place-items: center; cursor: pointer; }
 .cc-portrait img, .cc-portrait video { width: 100%; height: 100%; object-fit: cover; }
+.pregen-portrait-box { width: 112px; height: 136px; border-radius: 8px; overflow: hidden; flex-shrink: 0; border: 1px solid var(--panel-edge); background: var(--bg); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28); }
+.pregen-portrait-box img, .pregen-portrait-box video { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
 .cc-portrait span { font-size: 3rem; color: var(--brass); }
 .cc-identity { display: flex; flex-direction: column; gap: 10px; justify-content: center; min-width: 0; }
 .cc-name-row { display: flex; gap: 10px; align-items: flex-end; }
