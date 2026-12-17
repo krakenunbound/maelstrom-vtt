@@ -890,7 +890,7 @@ export function Desktop({
       {dice.show ? (
         <Suspense fallback={null}>
           {/* FG's Limit rolls to chat window (DRMO), with optional per-seat override. */}
-          {(typeof alerts.diceInChatLocal === "boolean" ? alerts.diceInChatLocal : Boolean((session.options as { diceInChat?: boolean }).diceInChat)) ? null : <DiceLayer holdSeconds={session.options.diceHold} naturalTests={rulesetFor(session.ruleset ?? "").naturalTests} />}
+          {(typeof alerts.diceInChatLocal === "boolean" ? alerts.diceInChatLocal : Boolean((session.options as { diceInChat?: boolean }).diceInChat)) ? null : <DiceLayer holdSeconds={session.options.diceHold} naturalTests={rulesetFor(session.ruleset ?? "").naturalTests} ruleset={session.ruleset} />}
         </Suspense>
       ) : null}
       {/* Asked for whether or not 3D dice are shown: a roll waiting for its faces never waits unseen. */}

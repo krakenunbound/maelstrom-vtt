@@ -1,11 +1,12 @@
 // A natural 20 and a natural 1, heard.
-// A natural 1 plays the Web Audio sad trombone (wah wah wah-waaah).
+// A natural 1 plays a random custom failure/sad-trombone/boing clip.
 // A natural 20 plays a random custom crowd cheer/applause clip for player rolls
 // ("player") or a random monster cheer clip for monster/enemy rolls ("monster").
 // Plain DM rolls stay silent on natural 20.
 
 export type Note = { at: number; length: number; freq: number; slideTo?: number; wobble?: number; wah?: boolean; loud?: number };
 export type NaturalCheer = "player" | "monster";
+type ClipBucket = "player" | "monster" | "low" | "scifi-low";
 
 const PLAYER_NAT20_CLIPS = [
   "sounds/nat20/nat20-player-1.mp3",
@@ -21,10 +22,24 @@ const MONSTER_NAT20_CLIPS = [
   "sounds/nat20/nat20-monster-4.mp3",
 ];
 
-// The tunes, as notes (seconds, hertz): what the synthesized trombone (and fallback) plays.
+const NAT1_FAIL_CLIPS = [
+  "sounds/nat1/nat1-fail-1.mp3",
+  "sounds/nat1/nat1-fail-2.mp3",
+  "sounds/nat1/nat1-fail-3.mp3",
+  "sounds/nat1/nat1-fail-4.mp3",
+  "sounds/nat1/nat1-fail-5.mp3",
+];
+
+const SCIFI_NAT1_CLIP = "sounds/nat1/nat1-scifi-fail.mp3";
+
+export function isSciFiRuleset(ruleset = ""): boolean {
+  const activeTheme = typeof document !== "undefined" ? document.documentElement.dataset.theme ?? "" : "";
+  return activeTheme === "iron" || /traveller|mgt2|astra|starforged|starfinder|star wars|stars without number|sci-fi|scifi|mothership|alien|cyberpunk/i.test(ruleset);
+}
+
+// The tunes, as notes (seconds, hertz): retained for synthesized fallback and checks.
 export function naturalTune(kind: "high" | "low"): Note[] {
   if (kind === "low") {
-    // G3, F#3, F3, then E3 held, sagging a little, with a sorry vibrato.
     return [
       { at: 0, length: 0.38, freq: 196, slideTo: 192, wah: true },
       { at: 0.42, length: 0.38, freq: 185, slideTo: 181, wah: true },
@@ -48,7 +63,7 @@ export function naturalTune(kind: "high" | "low"): Note[] {
 
 let context: AudioContext | null = null;
 let lastAt = 0;
-const lastClipIndex: Record<NaturalCheer, number> = { player: -1, monster: -1 };
+const lastClipIndex: Record<ClipBucket, number> = { player: -1, monster: -1, low: -1, "scifi-low": -1 };
 const bufferCache = new Map<string, Promise<AudioBuffer | null>>();
 
 function audio() {
@@ -69,12 +84,13 @@ function clipUrl(relPath: string): string {
   }
 }
 
-function pickClip(cheer: NaturalCheer): string {
-  const pool = cheer === "monster" ? MONSTER_NAT20_CLIPS : PLAYER_NAT20_CLIPS;
+function pickClip(bucket: ClipBucket): string {
+  if (bucket === "scifi-low") return SCIFI_NAT1_CLIP;
+  const pool = bucket === "monster" ? MONSTER_NAT20_CLIPS : bucket === "low" ? NAT1_FAIL_CLIPS : PLAYER_NAT20_CLIPS;
   if (pool.length <= 1) return pool[0];
   let idx = Math.floor(Math.random() * pool.length);
-  if (idx === lastClipIndex[cheer]) idx = (idx + 1) % pool.length;
-  lastClipIndex[cheer] = idx;
+  if (idx === lastClipIndex[bucket]) idx = (idx + 1) % pool.length;
+  lastClipIndex[bucket] = idx;
   return pool[idx];
 }
 
@@ -116,10 +132,10 @@ function playViaElement(ctx: AudioContext, master: GainNode, url: string, kind: 
   void el.play().catch(() => {});
 }
 
-function playClip(ctx: AudioContext, volume: number, cheer: NaturalCheer) {
-  const rel = pickClip(cheer);
+function playClip(ctx: AudioContext, volume: number, bucket: ClipBucket) {
+  const rel = pickClip(bucket);
   const url = clipUrl(rel);
-  const tag = cheer === "monster" ? "monster" : "high";
+  const tag: "high" | "low" | "monster" = bucket === "monster" ? "monster" : bucket === "low" || bucket === "scifi-low" ? "low" : "high";
   const master = ctx.createGain();
   master.gain.value = Math.min(1, volume);
   master.connect(ctx.destination);
@@ -143,59 +159,8 @@ function playClip(ctx: AudioContext, volume: number, cheer: NaturalCheer) {
   });
 }
 
-// One brass note: two detuned saws and a square, through a lowpass that opens
-// with the note (the blare), or opens and closes (the plunger's wah).
-function brass(ctx: AudioContext, out: AudioNode, start: number, note: Note, bright: number) {
-  const end = start + note.length;
-  const level = 0.18 * (note.loud ?? 1);
-  const gain = ctx.createGain();
-  gain.gain.setValueAtTime(0, start);
-  gain.gain.linearRampToValueAtTime(level, start + 0.035);
-  gain.gain.setValueAtTime(level * 0.85, Math.max(start + 0.05, end - 0.08));
-  gain.gain.exponentialRampToValueAtTime(0.0008, end + 0.06);
-  const filter = ctx.createBiquadFilter();
-  filter.type = "lowpass";
-  filter.Q.value = note.wah ? 7 : 2;
-  if (note.wah) {
-    filter.frequency.setValueAtTime(300, start);
-    filter.frequency.linearRampToValueAtTime(1500, start + Math.min(0.14, note.length * 0.4));
-    filter.frequency.linearRampToValueAtTime(520, end);
-  } else {
-    filter.frequency.setValueAtTime(bright * 0.5, start);
-    filter.frequency.linearRampToValueAtTime(bright, start + 0.05);
-  }
-  filter.connect(gain).connect(out);
-  const voices: [OscillatorType, number, number][] = [
-    ["sawtooth", -6, 1],
-    ["sawtooth", 6, 1],
-    ["square", 0, 0.35],
-  ];
-  for (const [type, cents, mix] of voices) {
-    const osc = ctx.createOscillator();
-    osc.type = type;
-    osc.detune.value = cents;
-    osc.frequency.setValueAtTime(note.freq, start);
-    if (note.slideTo) osc.frequency.linearRampToValueAtTime(note.slideTo, end);
-    if (note.wobble) {
-      const lfo = ctx.createOscillator();
-      const depth = ctx.createGain();
-      lfo.frequency.value = note.wobble;
-      depth.gain.setValueAtTime(0, start);
-      depth.gain.linearRampToValueAtTime(note.freq * 0.025, end);
-      lfo.connect(depth).connect(osc.frequency);
-      lfo.start(start);
-      lfo.stop(end + 0.1);
-    }
-    const voice = ctx.createGain();
-    voice.gain.value = mix;
-    osc.connect(voice).connect(filter);
-    osc.start(start);
-    osc.stop(end + 0.1);
-  }
-}
-
-// Play a natural 20 ("high" with cheer: "player" | "monster") or natural 1 ("low") at this volume (0 to 1).
-export function playNatural(kind: "high" | "low", volume: number, cheer?: NaturalCheer) {
+// Play a natural 20 ("high" with cheer: "player" | "monster") or natural 1 / complete fail ("low") at this volume (0 to 1).
+export function playNatural(kind: "high" | "low", volume: number, cheer?: NaturalCheer, ruleset = "") {
   if (volume <= 0) return;
   if (kind === "high" && !cheer) return;
   const now = performance.now();
@@ -208,18 +173,7 @@ export function playNatural(kind: "high" | "low", volume: number, cheer?: Natura
     playClip(ctx, volume, cheer);
     return;
   }
-
-  const master = ctx.createGain();
-  master.gain.value = Math.min(1, volume) * 0.9;
-  const echo = ctx.createDelay(0.5);
-  const echoGain = ctx.createGain();
-  echo.delayTime.value = 0.16;
-  echoGain.gain.value = 0.22;
-  master.connect(ctx.destination);
-  master.connect(echo).connect(echoGain).connect(ctx.destination);
-  const start = ctx.currentTime + 0.05;
-  for (const note of naturalTune("low")) brass(ctx, master, start + note.at, note, 1200);
-  heard(ctx, master, "low");
+  playClip(ctx, volume, isSciFiRuleset(ruleset) ? "scifi-low" : "low");
 }
 
 // Play a monster cheer when enemies win (e.g., dropping the last standing hero in combat).

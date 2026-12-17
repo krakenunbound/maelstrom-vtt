@@ -10,7 +10,7 @@ import { disposeStudio, sparkColors, studioScene } from "./gilded";
 import { TRAILS } from "./effects";
 import { dicePerf } from "./perf";
 import { playHit } from "./sound";
-import { playNatural } from "./critSound";
+import { isSciFiRuleset, playNatural } from "./critSound";
 import { reducedMotion } from "../ui/accessibility";
 import { getUiScale } from "../ui/chatCommands";
 import { clientOrigin, openPopOuts } from "../ui/PopOut";
@@ -45,6 +45,7 @@ const FRAME_MS = 1000 / 60;
 let HOLD_MS = 2600;
 // The game's tests a natural 20 or 1 is cheered on (its manifest's naturalTests; none: every d20 thrown alone).
 let NATURAL_TESTS: string[] | undefined;
+let ACTIVE_RULESET = "";
 const MAX_ON_TABLE = 16;
 const SHRINK_MS = 380;
 
@@ -419,12 +420,30 @@ function createEngine(host: HTMLDivElement, light: boolean) {
               // Natural 20 cheer clips play for player rolls ("player") or monster/enemy rolls ("monster") only — never plain DM rolls.
               if (shown === "20") {
                 const cheer = item.line?.naturalCheer;
-                if (cheer) playNatural("high", volume, cheer);
+                if (cheer) playNatural("high", volume, cheer, ACTIVE_RULESET);
               } else {
-                playNatural("low", volume);
+                playNatural("low", volume, undefined, ACTIVE_RULESET);
               }
             }
           });
+        // Sci-Fi 2d6 systems (e.g. Traveller / Apeira Astra): snake eyes (double 1s) triggers the Sci-Fi complete fail sound.
+        if (
+          !hiddenRoll &&
+          item.look.crit !== false &&
+          item.dice.length === 2 &&
+          item.dice.every((d) => d.kind === "d6") &&
+          naturalCheered(item.line?.roll?.label, NATURAL_TESTS) &&
+          isSciFiRuleset(ACTIVE_RULESET)
+        ) {
+          const allOnes = item.groups.every((group, die) => item.labels[die][topFace("d6", group.quaternion)] === "1");
+          if (allOnes) {
+            if (!reducedMotion()) {
+              const g = item.groups[0];
+              effects.flare("low", g.position.x, g.position.y, g.position.z);
+            }
+            playNatural("low", volume, undefined, ACTIVE_RULESET);
+          }
+        }
       }
       if (item.landed && now - item.landed > HOLD_MS) {
         const left = 1 - (now - item.landed - HOLD_MS) / SHRINK_MS;
@@ -622,7 +641,7 @@ function createEngine(host: HTMLDivElement, light: boolean) {
 }
 
 // The layer over the whole window that the dice roll on. Clicks go through it.
-export default function DiceLayer({ holdSeconds, naturalTests }: { holdSeconds?: number; naturalTests?: string[] }) {
+export default function DiceLayer({ holdSeconds, naturalTests, ruleset }: { holdSeconds?: number; naturalTests?: string[]; ruleset?: string }) {
   const host = useRef<HTMLDivElement>(null);
   const quality = useSyncExternalStore(dicePerf.subscribe, dicePerf.effective);
   useEffect(() => {
@@ -632,6 +651,9 @@ export default function DiceLayer({ holdSeconds, naturalTests }: { holdSeconds?:
   useEffect(() => {
     NATURAL_TESTS = naturalTests;
   }, [naturalTests]);
+  useEffect(() => {
+    ACTIVE_RULESET = ruleset ?? "";
+  }, [ruleset]);
   useEffect(() => {
     const element = host.current;
     if (!element) return;
