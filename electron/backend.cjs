@@ -516,6 +516,7 @@ function closeCampaign(onlyOwned = null) {
     /* already gone */
   }
 }
+const { runBackupWorker } = require("./saving/backupWorker.cjs");
 function backupCampaign(id, reason, retention) {
   try {
     return campaigns.backup(campaignFile(), { id, reason, retention, also: campaignOwnFolders(id) });
@@ -523,6 +524,10 @@ function backupCampaign(id, reason, retention) {
     console.error("Could not back up the campaign", error);
     return null;
   }
+}
+function backupCampaignScheduled(id, retention, opts) {
+  if (opts?.sync) return backupCampaign(id, "hourly", retention);
+  return runBackupWorker({ file: campaignFile(), id, reason: "hourly", retention, also: campaignOwnFolders(id) }).catch(() => false);
 }
 function openCampaign(id) {
   closeCampaign();
@@ -586,7 +591,7 @@ function openCampaign(id) {
     const saver = createSaver({
       file, id, state, table: () => table,
       notify: error => emit("campaign-save-health", { id, error }),
-      backup: retention => backupCampaign(id, "hourly", retention),
+      backup: (retention, opts) => backupCampaignScheduled(id, retention, opts),
       recoveryNotice: autoRecoveryNotice,
     });
     // Resolve torn appends and any interrupted record promotion before

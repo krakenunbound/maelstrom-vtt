@@ -126,10 +126,12 @@ function webglRendererName(): string {
   }
 }
 
-function PerformancePanel() {
+function PerformancePanel({ session }: { session: Session }) {
   const api = window.kraken;
+  const gm = session.role === "dm";
   const [paused, setPaused] = useState(false);
   const [sample, setSample] = useState<MetricSample | null>(null);
+  const [saveDiag, setSaveDiag] = useState<{ gen?: number; unsaved?: boolean; journalBytes?: number; savedAt?: number | null; error?: string } | null>(null);
   const [hist, setHist] = useState<{ cpu: number[]; ram: number[]; appRam: number[]; gpu: number[]; vram: number[]; fps: number[] }>({
     cpu: [],
     ram: [],
@@ -177,6 +179,16 @@ function PerformancePanel() {
 
   const poll = useCallback(async () => {
     if (!glNameRef.current) glNameRef.current = webglRendererName();
+    if (gm) {
+      session.requestDiagnostics();
+      const cid = session.hostInfo?.campaignId;
+      if (api?.manageCampaign && cid) {
+        void api
+          .manageCampaign({ action: "status", id: cid })
+          .then((st) => setSaveDiag(st as { gen?: number; unsaved?: boolean; journalBytes?: number; savedAt?: number | null; error?: string }))
+          .catch(() => undefined);
+      }
+    }
     if (api?.systemMetrics) {
       try {
         const res = await api.systemMetrics();
@@ -330,6 +342,24 @@ function PerformancePanel() {
         )}
       </div>
 
+      {gm && (session.diagnostics || saveDiag) ? (
+        <div className="sys-meta" data-gm-diagnostics="" style={{ flexDirection: "column", alignItems: "stretch", gap: 6, marginTop: 10 }}>
+          <strong>Table &amp; Host Diagnostics (GM only)</strong>
+          {saveDiag ? (
+            <span>
+              <b>Save state:</b> {saveDiag.error ? saveDiag.error : saveDiag.unsaved ? "Pending changes" : "Saved"} · <b>Gen:</b> {saveDiag.gen ?? 0} · <b>Journal:</b> {((saveDiag.journalBytes ?? 0) / 1024).toFixed(1)} KiB
+              {saveDiag.savedAt ? ` · Last save ${new Date(saveDiag.savedAt).toLocaleTimeString()}` : ""}
+            </span>
+          ) : null}
+          {session.diagnostics ? (
+            <span>
+              <b>Connected seats ({session.diagnostics.seats.length}):</b>{" "}
+              {session.diagnostics.seats.map((s) => `${s.name} (${s.role === "dm" ? "GM" : "Player"}, queue ${(s.queuedBytes / 1024).toFixed(1)} KiB${s.ready ? "" : ", syncing"})`).join(" · ")}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+
       {sample ? (
         <div className="sys-meta">
           <span>
@@ -463,7 +493,7 @@ export function SystemWindow({ session, tabRequest, onOpenBook }: { session: Ses
         ))}
       </div>
       <div className="settings-body">
-        {active === "performance" ? <PerformancePanel /> : null}
+        {active === "performance" ? <PerformancePanel session={session} /> : null}
         {active === "guides" ? <GuidesPanel session={session} onOpenBook={onOpenBook} /> : null}
         {active === "folders" && gm ? (
           <>

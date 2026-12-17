@@ -19,7 +19,7 @@ function createSaver({ file, id, state, table, backup, notify = () => {}, warn =
   let policy = savePolicy(state.saving);
   let timer, armed, queued = false, closed = false;
   let changedRecords = false, retryAt = 0, failed = "", backupError = "", recoveryNotice = String(initialRecoveryNotice || "");
-  let lastCheckpoint = Date.now(), lastBackup = lastCheckpoint, needsBackup = false;
+  let lastCheckpoint = Date.now(), lastBackup = lastCheckpoint, needsBackup = false, backupInFlight = false;
   const lastText = new Map();
   const backupMs = () => Math.max(1000, Number(process.env.KRAKEN_BACKUP_EVERY_MS) || policy.backup * MINUTE);
   const dirty = () => pending.size > 0 || since.size > 0 || Boolean(failed);
@@ -140,18 +140,29 @@ function createSaver({ file, id, state, table, backup, notify = () => {}, warn =
       fail(error);
       return;
     }
-    if (needsBackup && backup && now >= lastBackup + backupMs()) {
+    if (needsBackup && backup && !backupInFlight && now >= lastBackup + backupMs()) {
       lastBackup = now;
       // On an idle table forgo the scheduled copy. Include even the newest
       // pending changes before taking a backup, regardless of their priority.
       if (dirty() && !checkpoint()) return;
-      if (backup(policy.retention)) {
-        needsBackup = false;
-        if (backupError) notify("");
-        backupError = "";
+      const onDone = (ok) => {
+        backupInFlight = false;
+        if (ok) {
+          needsBackup = false;
+          if (backupError) notify("");
+          backupError = "";
+        } else {
+          backupError = "Automatic backup failed. Check the campaign folder and free space.";
+          notify(backupError);
+        }
+        if (!closed) schedule();
+      };
+      const result = backup(policy.retention, { sync: false });
+      if (result && typeof result.then === "function") {
+        backupInFlight = true;
+        void result.then((ok) => onDone(Boolean(ok)), () => onDone(false));
       } else {
-        backupError = "Automatic backup failed. Check the campaign folder and free space.";
-        notify(backupError);
+        onDone(Boolean(result));
       }
     }
     schedule();
@@ -220,8 +231,8 @@ function createSaver({ file, id, state, table, backup, notify = () => {}, warn =
         warn("Could not write a recovery copy", error);
         notify("Could not save the campaign or write a recovery copy. Check disk space and permissions.");
       }
-    } else if (needsBackup && backup && Date.now() - lastBackup >= 5 * MINUTE) {
-      try { backup(policy.retention); } catch { /* non-fatal on close */ }
+    } else if (needsBackup && backup && !backupInFlight && Date.now() - lastBackup >= 5 * MINUTE) {
+      try { backup(policy.retention, { sync: true }); } catch { /* non-fatal on close */ }
     }
     if (saved || recoveryPath || force) dispose();
     return { ok: saved, gen: state._gen ?? 0, recoveryPath, error: failed };

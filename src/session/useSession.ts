@@ -95,6 +95,8 @@ export function useSession(requireTable: () => Promise<void>) {
   };
   // The GM's: the open scene's own sound, if it has one.
   const [sceneSound, setSceneSound] = useState<{ sceneId: string | null; kept: Soundscape | null }>({ sceneId: null, kept: null });
+  const [syncProgress, setSyncProgress] = useState<{ phase: "" | "receiving-records" | "preparing-map"; received: number; total: number }>({ phase: "", received: 0, total: 0 });
+  const [diagnostics, setDiagnostics] = useState<{ at: number; records: number; seats: { id: string; name: string; role: string; queuedBytes: number; ready: boolean }[] } | null>(null);
   const [bookSounds, setBookSounds] = useState<Record<string, PageSounds>>({});
   // "book|page" -> when it was last changed (a page the GM edited: open copies read it again).
   const [bookPageStamps, setBookPageStamps] = useState<Record<string, number>>({});
@@ -209,6 +211,8 @@ export function useSession(requireTable: () => Promise<void>) {
     setGmTyping(false);
     if (typeof window !== "undefined") window.dispatchEvent(new Event("kraken:table-left"));
     setSceneSound({ sceneId: null, kept: null });
+    setSyncProgress({ phase: "", received: 0, total: 0 });
+    setDiagnostics(null);
     setBookSounds({});
     setBookPageStamps({});
     setBookContentsStamps({});
@@ -420,6 +424,14 @@ export function useSession(requireTable: () => Promise<void>) {
             } else {
               applyMap(msg.map as TableMap);
             }
+            const pagesTotal = Number((msg as { recordsPages?: number }).recordsPages) || 1;
+            if (pagesTotal > 1) {
+              setSyncProgress({ phase: "receiving-records", received: 1, total: pagesTotal });
+            } else if (!msg.map && msg.scene) {
+              setSyncProgress({ phase: "preparing-map", received: 1, total: 1 });
+            } else {
+              setSyncProgress({ phase: "", received: 0, total: 0 });
+            }
             if (msg.combat) setCombat(withClock(msg.combat as CombatView));
             if (msg.calendar) setCalendar(msg.calendar as CalendarView);
             if (msg.clocks) setClocks(msg.clocks as ClocksView);
@@ -469,7 +481,12 @@ export function useSession(requireTable: () => Promise<void>) {
           // table) keeps the last "Done" note, so the GM still sees it; an error or another action replaces it.
           if (msg.type === "accounts")
             setAccounts((was) => ({ list: Array.isArray(msg.accounts) ? (msg.accounts as PlayerAccount[]) : [], note: typeof msg.done === "string" ? msg.done : typeof msg.error === "string" ? "" : was.note, error: typeof msg.error === "string" ? msg.error : "" }));
-          if (msg.type === "map" || msg.type === "map-change") return updates.map(msg);
+          if (msg.type === "map" || msg.type === "map-change") {
+            if (msg.type === "map") {
+              setSyncProgress((cur) => (cur.phase === "preparing-map" ? { phase: "", received: 0, total: 0 } : cur));
+            }
+            return updates.map(msg);
+          }
           // The GM's Preload for players: the next map's picture fetched now, into this browser's cache, at the
           // address the map will give when it is shown.
           if (msg.type === "preload" && typeof msg.url === "string" && msg.url.startsWith("/table/image?")) {
@@ -591,11 +608,17 @@ export function useSession(requireTable: () => Promise<void>) {
           if (msg.type === "records" && Array.isArray(msg.records)) setRecords(Object.fromEntries((msg.records as TableRecord[]).map((record) => [record.id, record])));
           if (msg.type === "records-page" && Array.isArray(msg.records)) {
             const page = msg.records as TableRecord[];
+            const pageNum = Number((msg as { page?: number }).page ?? 0);
+            const pagesTotal = Number((msg as { pages?: number }).pages ?? 0);
             setRecords((current) => {
               const next = { ...current };
               for (const record of page) next[record.id] = record;
               return next;
             });
+            if (pagesTotal > 1) {
+              const received = pageNum + 1;
+              setSyncProgress(received >= pagesTotal ? { phase: "", received: pagesTotal, total: pagesTotal } : { phase: "receiving-records", received, total: pagesTotal });
+            }
           }
           if (msg.type === "record" && msg.record) {
             const record = msg.record as TableRecord;
@@ -608,6 +631,14 @@ export function useSession(requireTable: () => Promise<void>) {
               delete next[gone];
               return next;
             });
+          }
+          if (msg.type === "diagnostics" && Array.isArray(msg.seats)) {
+            setDiagnostics({
+              at: Number(msg.at) || Date.now(),
+              records: Number(msg.records) || 0,
+              seats: msg.seats as { id: string; name: string; role: string; queuedBytes: number; ready: boolean }[],
+            });
+            return;
           }
           if (msg.type === "op-result") requests.receive(msg);
           // Seated, a refusal is shown (Desktop's toast) and kept in the chat log as the seat's own line.
@@ -951,6 +982,9 @@ export function useSession(requireTable: () => Promise<void>) {
     soundPackTriggers,
     bookShelf,
     imageShown,
+    syncProgress,
+    diagnostics,
+    requestDiagnostics: () => send({ type: "diagnostics" }),
     bookSounds,
     bookPageStamps,
     bookContentsStamps,

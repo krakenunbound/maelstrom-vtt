@@ -63,6 +63,8 @@ function acceptsGzip(header) {
   return false;
 }
 
+const HASHED_ASSET = /^\/assets\/.+-[A-Za-z0-9_-]{8,}\.[a-z0-9]+$/i;
+
 function serveWeb(req, url, res, root) {
   let wanted;
   try {
@@ -74,28 +76,48 @@ function serveWeb(req, url, res, root) {
   if (!file.startsWith(root + path.sep) && file !== path.join(root, "index.html")) return false;
   const ext = path.extname(file).toLowerCase();
   const compressible = ext === ".js" || ext === ".css";
-  let bytes = null;
+  const hashed = HASHED_ASSET.test(wanted);
+  let targetFile = file;
   let encoded = "";
+  let stat = null;
   if (compressible && acceptsGzip(req?.headers?.["accept-encoding"])) {
     try {
-      bytes = fs.readFileSync(`${file}.gz`);
+      stat = fs.statSync(`${file}.gz`);
+      targetFile = `${file}.gz`;
       encoded = "gzip";
     } catch {
-      bytes = null;
+      stat = null;
     }
   }
-  if (!bytes) {
+  if (!stat) {
     try {
-      bytes = fs.readFileSync(file);
+      stat = fs.statSync(file);
     } catch {
       return false;
     }
   }
+  if (!stat.isFile()) return false;
+  const etag = `W/"${stat.size}-${Math.floor(stat.mtimeMs)}-${encoded || "raw"}"`;
+  const cacheControl = ext === ".html" ? "no-cache" : hashed ? "public, max-age=31536000, immutable" : "public, max-age=0, must-revalidate";
+  if (!hashed && req?.headers?.["if-none-match"] === etag) {
+    const h304 = { ETag: etag, "Cache-Control": cacheControl, "X-Content-Type-Options": "nosniff" };
+    if (compressible) h304.Vary = "Accept-Encoding";
+    res.writeHead(304, h304);
+    res.end();
+    return true;
+  }
+  let bytes;
+  try {
+    bytes = fs.readFileSync(targetFile);
+  } catch {
+    return false;
+  }
   const headers = {
     "Content-Type": WEB_TYPES[ext] ?? "application/octet-stream",
     "Content-Length": bytes.length,
-    // Built assets carry a content hash in their names; the page itself does not.
-    "Cache-Control": ext === ".html" ? "no-cache" : "public, max-age=31536000, immutable",
+    ETag: etag,
+    // Only Vite content-hashed /assets/* files get long immutable caching; stable paths use ETag validators.
+    "Cache-Control": cacheControl,
     "X-Content-Type-Options": "nosniff",
   };
   if (compressible) headers.Vary = "Accept-Encoding";

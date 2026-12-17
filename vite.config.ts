@@ -57,15 +57,20 @@ export default defineConfig({
   plugins: [react(), precompressAssets()],
   server: { port: 5173, strictPort: true },
   build: {
+    chunkSizeWarningLimit: 600,
     rollupOptions: {
       output: {
         manualChunks(id) {
-          if (id.includes("node_modules/react/") || id.includes("node_modules/react-dom/") || id.includes("node_modules/scheduler/")) {
+          const norm = id.replace(/\\/g, "/");
+          if (norm.includes("node_modules/react/") || norm.includes("node_modules/react-dom/") || norm.includes("node_modules/scheduler/")) {
             return "vendor-react";
           }
-          if (id.includes("node_modules/three/")) return "vendor-three";
-          if (id.includes("node_modules/cannon-es/")) return "vendor-physics";
-          if (id.includes("node_modules/fflate/")) return "vendor-zip";
+          if (norm.includes("node_modules/three/")) return "vendor-three";
+          if (norm.includes("node_modules/cannon-es/")) return "vendor-physics";
+          if (norm.includes("node_modules/fflate/")) return "vendor-zip";
+          if (norm.includes("/src/table/")) return "table-map";
+          if (norm.includes("/shared/dnd5e/") || norm.includes("/shared/dnd35/") || norm.includes("/shared/adnd2e/") || norm.includes("/shared/cnc/")) return "rulesets-d20";
+          if (norm.includes("/shared/")) return "rulesets-shared";
         },
       },
     },

@@ -512,6 +512,7 @@ export function Desktop({
   };
   const [combatBarMode, setCombatBarMode] = useState(false);
   const [cinematicFocus, setCinematicFocus] = useState(false);
+  const [mobileView, setMobileView] = useState<"map" | "chat" | "sheet">("map");
   const stageLiveNow = Boolean(session.theater.activeActId || theaterPreviewId || (session.theater.landingEnabled && session.theater.landingActId && !scene));
   useEffect(() => {
     if (!stageLiveNow && cinematicFocus) setCinematicFocus(false);
@@ -644,6 +645,13 @@ export function Desktop({
           >
             <Icon name="book" size={14} /> Guides
           </button>
+          {session.syncProgress.phase ? (
+            <span className="session-sync-pill" role="status" data-sync-phase={session.syncProgress.phase}>
+              {session.syncProgress.phase === "receiving-records"
+                ? `Receiving records (${session.syncProgress.received}/${session.syncProgress.total})…`
+                : "Preparing map…"}
+            </span>
+          ) : null}
           {myTurn ? <span className="turn-flag">Your turn</span> : null}
           {/* The turn timer beside the flag: the time this turn has left (the GM's table option). */}
           {myTurn ? <TurnTimer timer={session.combat.timer} className="turn-timer-own" /> : null}
@@ -685,7 +693,7 @@ export function Desktop({
         </div>
       ) : null}
 
-      <div className={cinematicFocus ? "desktop cinematic-focus" : "desktop"} data-cinematic-focus={cinematicFocus ? "1" : undefined}>
+      <div className={cinematicFocus ? "desktop cinematic-focus" : "desktop"} data-cinematic-focus={cinematicFocus ? "1" : undefined} data-mobile-view={mobileView}>
         {gm && session.hostInfo?.campaignId ? <SaveWarning id={session.hostInfo.campaignId} /> : null}
         {leaveError ? (
           <div role="alert" className="campaign-save-warning" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
@@ -822,6 +830,42 @@ export function Desktop({
         <PauseVeil session={session} />
         <SceneTitleCard session={session} />
         <BellAndHands session={session} />
+        <nav className="mobile-bottom-tabs" aria-label="Mobile view switcher" data-mobile-tabs="">
+          <button
+            type="button"
+            className={mobileView === "map" ? "active" : ""}
+            aria-pressed={mobileView === "map"}
+            onClick={() => {
+              setMobileView("map");
+              for (const w of windows.windows) {
+                if (w.kind !== "map" && !w.minimized && !w.popped) windows.minimize(w.key);
+              }
+            }}
+          >
+            <Icon name="map" size={16} /> <span>Map</span>
+          </button>
+          <button
+            type="button"
+            className={mobileView === "chat" ? "active" : ""}
+            aria-pressed={mobileView === "chat"}
+            onClick={() => setMobileView("chat")}
+          >
+            <Icon name="chat" size={16} /> <span>Chat</span>
+          </button>
+          <button
+            type="button"
+            className={mobileView === "sheet" ? "active" : ""}
+            aria-pressed={mobileView === "sheet"}
+            onClick={() => {
+              setMobileView("sheet");
+              const mine = !gm && me ? Object.values(session.records).find((r) => r.type === "character" && r.owner?.toLowerCase() === me.toLowerCase()) : null;
+              if (mine) windows.open("sheet", mine.name, mine.id);
+              else windows.open("charselect", "Character Selection");
+            }}
+          >
+            <Icon name="character" size={16} /> <span>Sheet</span>
+          </button>
+        </nav>
       </div>
       <PlayerMenu session={session} menu={playerMenu.state} onClose={playerMenu.close} />
       <ReconnectBanner session={session} />

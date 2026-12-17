@@ -4544,7 +4544,60 @@ label.set-row { cursor: pointer; }
   .quick-slots[data-dock="bottom"] { width: auto; max-width: calc(100% - var(--bar-left) - var(--bar-right)); }
 }
 
+.session-sync-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--brass);
+  background: rgba(199, 154, 74, 0.16);
+  color: var(--brass);
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+.mobile-bottom-tabs { display: none; }
+
 @media (max-width: 620px) {
+  .mobile-bottom-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 410;
+    background: var(--panel);
+    border-top: 1px solid var(--line);
+    padding: 4px 6px;
+    gap: 6px;
+  }
+  .mobile-bottom-tabs button {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink);
+    font-size: 0.85rem;
+  }
+  .mobile-bottom-tabs button.active {
+    border-color: var(--brass);
+    background: rgba(199, 154, 74, 0.18);
+    color: var(--brass);
+  }
+  .desktop[data-mobile-view="map"] .chat-dock[data-anchored] {
+    max-height: 36vh;
+  }
+  .desktop[data-mobile-view="chat"] .chat-dock[data-anchored] {
+    top: calc(8px + var(--portrait-space, 0px));
+    height: auto;
+    max-height: none;
+    bottom: 58px;
+    z-index: 320;
+  }
   .top-token-dock { max-width: none; flex: none; }
   .menubar .portrait-strip { display: none; }
   .menubar:has(.portrait-chip, .top-token-dock[data-mode="combat"]) + .desktop { --portrait-space: 0px; }

@@ -936,6 +936,24 @@ function createWsDispatch(ctx) {
       agentHandle.contentChanged?.();
       return;
     }
+    // GM-only live table diagnostics (queue depth, seat readiness, record count — polled only while System > Performance is open).
+    if (msg.type === "diagnostics") {
+      if (client.role !== "dm") return;
+      const seats = [];
+      for (const [sock, c] of clients) {
+        if (!c.joined) continue;
+        seats.push({
+          id: c.id,
+          name: c.name,
+          role: c.role,
+          queuedBytes: Number(sock?.bufferedAmount) || 0,
+          ready: sock?.readyState === 1,
+        });
+      }
+      send(ws, { type: "diagnostics", at: Date.now(), seats, records: records.list({}).length });
+      return;
+    }
+
     // FG's /save: the GM saves the campaign now.
     if (msg.type === "save") {
       if (client.role !== "dm") return;
