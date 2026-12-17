@@ -54,7 +54,7 @@ export function WizardPfrpg({ session, onDone }: { session: Session; onDone: (id
       races: dedupeByName(all.filter((r) => r.type === "race")),
       classes: dedupeByName(all.filter((r) => r.type === "class")),
       feats: dedupeByName(all.filter((r) => r.type === "feat")),
-      spells: dedupeByName(all.filter((r) => r.type === "spell")),
+      spells: dedupeByName(all.filter((r) => r.type === "spell" || r.type === "spelldesc")),
       items: dedupeByName(all.filter((r) => r.type === "item" && parseCostGp(r.data?.cost) !== null)),
     };
   }, [session.records]);

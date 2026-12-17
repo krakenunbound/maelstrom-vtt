@@ -271,8 +271,9 @@ const TYPES = "acid|bludgeoning|cold|fire|force|lightning|necrotic|piercing|pois
 const DAMAGE = new RegExp(String.raw`\b(\d*d\d+|\d+)(?:\s*\+\s*(\d+))?\s+((?:hp|hit points?|points?)\s+of\s+)?(?:(${TYPES})\s+)?damage\b(\s+per\s+(?:caster\s+)?level(?:\s+of\s+the\s+caster)?)?(?:[^.]{0,12}?\(?(?:to\s+a\s+)?max(?:imum)?(?:\s+of)?\s+(\d+d\d+)\)?)?`, "gi");
 // 5E: "regains a number of Hit Points equal to 2d8 plus your spellcasting ability modifier".
 const HEAL_EQUAL = /\bregains?\s+(?:a\s+number\s+of\s+)?hit\s+points\s+equal\s+to\s+(\d*d\d+|\d+)(?:\s*\+\s*(\d+))?(\s+plus\s+your\s+spellcasting\s+ability\s+modifier)?/i;
-// 3.5E "cures 1d8 points of damage +1 point per caster level (maximum +5)", 2E "restoring 1d8 hit points".
-const HEAL_PLAIN = /\b(?:regains?|restor(?:es|ing|e)|heals?|cures?|recovers?)\s+(\d*d\d+|\d+)(?:\s*\+\s*(\d+))?\s+(?:hit\s+points|hp|points?\s+of\s+damage)(?:(?:\s*\+\s*|,?\s+plus\s+)(\d+)\s+points?\s+per\s+(?:caster\s+)?level(?:\s*\(max(?:imum)?\s+\+?(\d+)\))?)?(\s+plus\s+your\s+spellcasting\s+ability\s+modifier)?/i;
+// 3.5E "cures 1d8 points of damage +1 point per caster level (maximum +5)", "cures 10 hit points of damage per level of the caster, to a maximum of 150 points", 2E "restoring 1d8 hit points".
+const HEAL_PER_LEVEL = /\b(?:regains?|restor(?:es|ing|e)|heals?|cures?|recovers?)\s+(\d+)\s+(?:hit\s+points(?:\s+of\s+damage)?|hp|points?\s+of\s+damage)\s+per\s+(?:caster\s+)?level(?:\s+of\s+the\s+caster)?(?:[^.]{0,30}?(?:to\s+a\s+)?max(?:imum)?(?:\s+of)?\s+\+?(\d+))?/i;
+const HEAL_PLAIN = /\b(?:regains?|restor(?:es|ing|e)|heals?|cures?|recovers?)\s+(\d*d\d+|\d+)(?:\s*\+\s*(\d+))?\s+(?:hit\s+points(?:\s+of\s+damage)?|hp|points?\s+of\s+damage)(?:(?:\s*\+\s*|,?\s+plus\s+)(\d+)\s+points?\s+per\s+(?:caster\s+)?level(?:\s*\(max(?:imum)?\s+\+?(\d+)\))?)?(\s+plus\s+your\s+spellcasting\s+ability\s+modifier)?/i;
 
 /** @param {string} body @param {any[]} actionRows @returns {{ heal: Heal | null, span: [number, number] | null }} */
 function healOf(body, actionRows) {
@@ -284,6 +285,14 @@ function healOf(body, actionRows) {
     if (Number(first.bonus)) heal.bonus = Number(first.bonus);
     if (first.stat === "base") heal.addMod = true;
     return { heal, span: null };
+  }
+  const perLvl = body.match(HEAL_PER_LEVEL);
+  if (perLvl) {
+    /** @type {Heal} */
+    const heal = { dice: "", bonus: Number(perLvl[1]), perLevel: true };
+    if (perLvl[2]) heal.maxBonus = Number(perLvl[2]);
+    const start = perLvl.index ?? 0;
+    return { heal, span: [start, start + perLvl[0].length] };
   }
   const equal = body.match(HEAL_EQUAL);
   const other = body.match(HEAL_PLAIN);
@@ -381,7 +390,12 @@ function conditionsOf(body, game) {
     }
     return [];
   }
-  const found = CONDITION_WORDS.filter(([, re]) => re.test(body)).map(([id]) => id);
+  // Sentences that cure, end, remove, or ward against conditions do not inflict them (Heal, Restoration, Remove Paralysis).
+  const activeBody = body
+    .split(/(?<=[.!?])\s+/)
+    .filter((sentence) => !/\b(?:ends?|removes?|cures?|neutralizes?|dispels?|suppresses?|heals?|immunity|immune|no\s+longer)\b/i.test(sentence))
+    .join(" ");
+  const found = CONDITION_WORDS.filter(([, re]) => re.test(activeBody)).map(([id]) => id);
   // A magical slumber is sleep and unconsciousness both.
   if (found.includes("asleep") && !found.includes("unconscious")) found.splice(found.indexOf("asleep") + 1, 0, "unconscious");
   return found;

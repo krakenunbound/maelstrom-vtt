@@ -438,20 +438,56 @@ assert(drow.la === 2 && drow.exp === 3000 && drow.expnext === 6000 && drow.abili
 {
   make("spell", "Searing Bolt", { name: "Searing Bolt", level: "Sor/Wiz 1", school: "Evocation [Fire]", sr: "Yes", save: "None", description: "A searing bolt deals 1d6 points of fire damage to one creature." });
   const golem = make("npc", "Iron Golem", { hp: 120, ac: 30, spellresistance: 99 });
+  const balor = make("npc", "Balor SR Test", { hp: 290, ac: 35, specialqualities: "Damage reduction 15/cold iron and good, spell resistance 28, telepathy 100 ft." });
   const goblin = make("npc", "Spell Goblin", { hp: 50, ac: 15 });
+  assert(r35.npcStats(balor.data).sr === 28, `npcStats parses spell resistance from specialqualities: ${r35.npcStats(balor.data).sr}`);
   await tool("kraken_combat", { action: "add", recordId: mialee.id });
   await tool("kraken_combat", { action: "add", recordId: golem.id });
+  await tool("kraken_combat", { action: "add", recordId: balor.id });
   await tool("kraken_combat", { action: "add", recordId: goblin.id });
   const rows = (await tool("kraken_combat", { action: "view" })).entries;
   const caster = rows.find((row) => row.recordId === mialee.id);
-  for (const target of [golem, goblin]) await tool("kraken_combat", { action: "target", id: caster.id, targetId: rows.find((row) => row.recordId === target.id).id });
+  for (const target of [golem, balor, goblin]) await tool("kraken_combat", { action: "target", id: caster.id, targetId: rows.find((row) => row.recordId === target.id).id });
   await tool("kraken_combat", { action: "cast", recordId: mialee.id, power: "Searing Bolt" });
   const resisted = said(/Searing Bolt is resisted by Iron Golem's spell resistance/);
   const lines = agent.chatLog(60).map((line) => line.roll?.label ?? line.text ?? "");
-  assert(resisted && lines.some((line) => /\[SPELL RESISTANCE\] Searing Bolt vs SR 99/.test(line)) && !lines.some((line) => /SPELL RESISTANCE.*Spell Goblin/.test(line)), `SR 99 resists the bolt, the goblin has none to roll: ${lines.slice(-8).join(" | ")}`);
+  assert(resisted && lines.some((line) => /\[SPELL RESISTANCE\] Searing Bolt vs SR 99/.test(line)) && lines.some((line) => /\[SPELL RESISTANCE\] Searing Bolt vs SR 28/.test(line)) && !lines.some((line) => /SPELL RESISTANCE.*Spell Goblin/.test(line)), `SR 99 and SR 28 (from specialqualities) roll SR, the goblin has none to roll: ${lines.slice(-10).join(" | ")}`);
+  // Regression: 3.5E Heal cures 10 HP per caster level (max 150) and does NOT inflict the adverse conditions it ends.
+  const { parseSpell } = await import("../shared/actions/parse.mjs");
+  const parsedHeal = parseSpell({
+    name: "Heal",
+    level: "Clr 6, Drd 7, Healing 6",
+    save: "Will negates (harmless)",
+    duration: "Instantaneous",
+    description: "<p>Heal immediately ends any and all of the following adverse conditions affecting the target: ability damage, blinded, confused, dazed, dazzled, deafened, diseased, exhausted, fatigued, feebleminded, insanity, nauseated, sickened, stunned, and poisoned. It also cures 10 hit points of damage per level of the caster, to a maximum of 150 points at 15th level.</p>",
+  }, { game: "35e" });
+  assert(parsedHeal.heal && parsedHeal.heal.perLevel && parsedHeal.heal.bonus === 10 && parsedHeal.heal.maxBonus === 150 && !parsedHeal.effect, `3.5E Heal parses 10/level (max 150) with zero debuff effect: ${JSON.stringify(parsedHeal)}`);
 }
 // The shelf: 3.5E books for a 3.5E campaign, not C&C's.
 assert(fitsRuleset({ ruleset: "3.5E" }, "D&D 3.5E") && !fitsRuleset({ ruleset: "3.5E" }, "Castles & Crusades") && fitsRuleset({ kraken: "D&D 3.5E" }, "D&D 3.5E") && !fitsRuleset({ ruleset: "SiegeCore" }, "D&D 3.5E"), "3.5E books on a 3.5E shelf, and packs by their Kraken ruleset");
+// Regression: activating a 3.5E spells pack loads both `spelldesc` (spell descriptions) and `spelllists` (class/domain lists).
+{
+  const path = require("node:path");
+  const fs = require("node:fs");
+  const { createBookShelf } = require("../electron/books.cjs");
+  const packDir = path.join(process.cwd(), "games", "packs", "D&D 3.5E");
+  if (fs.existsSync(path.join(packDir, "SRD 3.5 Spells.kpack"))) {
+    const shelf = createBookShelf({ folder: packDir });
+    const spellsBook = shelf.list().find((b) => /SRD 3\.5 Spells/i.test(b.name));
+    assert(spellsBook, "SRD 3.5 Spells book discovered on shelf");
+    const bookServer = createTableServer({ books: shelf, ruleset: "D&D 3.5E" });
+    try {
+      const bookAgent = bookServer.agent;
+      await bookAgent.activateBook(spellsBook.id, true);
+      const list = bookAgent.records.list();
+      const spells = list.filter((rec) => rec.type === "spelldesc");
+      const lists = list.filter((rec) => rec.type === "spelllists");
+      assert(spells.length >= 500 && lists.length >= 6, `SRD 3.5 Spells pack loads spelldesc (${spells.length}) and spelllists (${lists.length})`);
+    } finally {
+      await bookServer.close?.();
+    }
+  }
+}
 await server.close?.();
 console.log("ok dnd35: base attack, saves, iteratives, spells per day, AC; a creature's block; a dwarf fighter and a wizard built from the books; initiative, a confirmed critical x2, an unconfirmed threat, a natural 1, a full attack, saves, disabled / dying / stable / dead; a skill check, a level up, the sheet's edits; the character wizard (methods, the low reroll, a drow's level adjustment, a multiclass plan, skill points and multiclass costs, languages, alignment by class, feats with prerequisites, targets and a fighter's bonus feat, starting gold, wealth by level and the class storefront, a wizard's spellbook, school and familiar, a cleric's deity and domains) and the characters the host builds from its spec; spell resistance on a spell cast from its text; the shelf");
 process.exit(0);

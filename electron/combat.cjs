@@ -434,7 +434,9 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
   // character's worn items can give it, the highest counting.
   function spellResistance(entry) {
     const data = record(entry)?.data ?? {};
-    let sr = Math.max(num(data.spellresistance, 0), num(entry.sr, 0));
+    const sqText = `${data.specialqualities ?? ""} ${data.sq ?? ""}`;
+    const sqSr = num(/\b(?:spell\s+resistance|sr)\s+(\d+)/i.exec(sqText)?.[1], 0);
+    let sr = Math.max(num(data.spellresistance, 0), num(data.sr, 0), sqSr, num(entry.sr, 0));
     if (String(data.srnotes ?? "").trim() && num(data.srenabled, 0) !== 1) return 0;
     if (record(entry)?.type === "character") for (const item of Object.values(data.inventorylist ?? {})) if (num(item?.carried, 0) === 2) sr = Math.max(sr, num(item.spellresistance, 0));
     return Math.max(0, sr);
@@ -1433,9 +1435,11 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
       }
     }
     if (parsed.heal) {
-      const bonus = parsed.heal.perLevel ? Math.min(casterLevel, parsed.heal.maxBonus || casterLevel) : num(parsed.heal.bonus, 0);
+      const perLvlUnit = num(parsed.heal.bonus, 1);
+      const bonus = parsed.heal.perLevel ? Math.min(casterLevel * perLvlUnit, parsed.heal.maxBonus || casterLevel * perLvlUnit) : num(parsed.heal.bonus, 0);
+      const formula = parsed.heal.dice ? `${parsed.heal.dice}${bonus ? `+${bonus}` : ""}` : String(Math.max(1, bonus));
       const card = newCard("heal", "", spell.name);
-      const roll = table().roll(`${parsed.heal.dice}${bonus ? `+${bonus}` : ""}`, `[HEAL] ${spell.name}`, say, false, { by: caster.name, card: card.id });
+      const roll = table().roll(formula, `[HEAL] ${spell.name}`, say, false, { by: caster.name, card: card.id });
       card.total = Math.max(0, roll.total);
       for (const target of targets) out.push({ target: target.name, heal: await landOn(card, target, roll.total, "[HEAL]") });
     }

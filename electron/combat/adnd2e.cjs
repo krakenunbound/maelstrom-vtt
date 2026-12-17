@@ -325,6 +325,7 @@ function create(services) {
   }
 
   function mustAct(entry) {
+    if (!entry) return;
     const status = health(entry).status;
     if (["Dying", "Unconscious", "Dead"].includes(status)) throw new Error(`${entry.name} is ${status.toLowerCase()} and cannot act.`);
     const why = ["paralyzed", "petrified", "stunned", "unconscious", "helpless", "held"].find((name) => hasCondition(entry, name));

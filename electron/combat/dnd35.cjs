@@ -1,7 +1,7 @@
 // Combat rules for D&D 3.5E.
 function create(services) {
   const {
-    SHORT_TYPE, applyWounds, changed, dropMissed, effectBonus, effectDice, find, gmSecret, hasCondition,
+    SHORT_TYPE, applyWounds, changed, dropMissed, effectBonus, effectiveAc, effectDice, find, gmSecret, hasCondition,
     health, landOn, mustGM, natural, newCard, num, postResult, publish, record, rollD20, spellResistance,
     spending, state, table, targetsOf, vitals,
   } = services;
@@ -61,7 +61,7 @@ function create(services) {
     // A full attack goes at the first target; a single attack at each target.
     const swings = full ? bonuses.map((bonus) => ({ bonus, target: targets[0] })) : targets.map((target) => ({ bonus: plan.bonus, target }));
     for (const [index, { bonus, target }] of swings.entries()) {
-      const ac = vitals(target).ac + effectBonus(target, "AC");
+      const ac = effectiveAc(target, source);
       const rolled = table().act(formulaFor(bonus, target), "attack");
       const die = natural(rolled);
       const hit = die === 20 || (die !== 1 && rolled.total >= ac);
@@ -173,6 +173,7 @@ function create(services) {
   }
 
   function mustAct(entry) {
+    if (!entry) return;
     const status = health(entry).status;
     if (["Dying", "Stable", "Dead"].includes(status)) throw new Error(`${entry.name} is ${status.toLowerCase()} and cannot act.`);
     const why = ["paralyzed", "petrified", "stunned", "unconscious", "helpless"].find((name) => hasCondition(entry, name));

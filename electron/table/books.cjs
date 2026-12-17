@@ -173,7 +173,7 @@ function createTableBooks(ctx) {
   // Quests and locations too (small; FG lists an active module's in its Quests and Locations): in the Records
   // window's lists under the book, a quest dropped on the party's XP tab.
   // Also union any custom record types declared by the active pack ruleset's game.json so external packs never lose custom types!
-  const BASE_RULES_TYPES = new Set(["siegepackage", "siegepower", "siegegame", "item", "itemtemplate", "npc", "vehicle", "spell", "pregencharsheet", "cairntable", "fateskill", "fatestunt", "ironmove", "ironasset", "ironoracle", "irondelve", "playbook", "crewtype", "forgedtable", "quest", "location", ...require("../dnd5e.cjs").TYPES_5E]);
+  const BASE_RULES_TYPES = new Set(["siegepackage", "siegepower", "siegegame", "item", "itemtemplate", "npc", "vehicle", "spell", "spelldesc", "spelllists", "pregencharsheet", "cairntable", "fateskill", "fatestunt", "ironmove", "ironasset", "ironoracle", "irondelve", "playbook", "crewtype", "forgedtable", "quest", "location", ...require("../dnd5e.cjs").TYPES_5E]);
   const rulesTypesNow = () => {
     const all = new Set(BASE_RULES_TYPES);
     try {
@@ -190,7 +190,7 @@ function createTableBooks(ctx) {
   // Kinds the campaign came to load after a book's records were first loaded (the Item Forge's templates, a book's
   // quests and locations): read once more for a book loaded before, if it has none of them yet (once a run; added to
   // its records, the rest kept).
-  const LATER_TYPES = new Set(["itemtemplate", "quest", "location"]);
+  const LATER_TYPES = new Set(["itemtemplate", "quest", "location", "spelldesc", "spelllists"]);
   const laterRead = new Set();
   function loadRecords(info) {
     const file = books?.file?.(info.id);

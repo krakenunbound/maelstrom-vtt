@@ -623,6 +623,12 @@ export function npcStats(data) {
   })();
   const attacks = parseAttacks(data?.fullatk || data?.atk);
   const single = parseAttacks(data?.atk);
+  const sqText = `${data?.specialqualities ?? ""} ${data?.sq ?? ""}`;
+  const sr = Math.max(
+    num(data?.spellresistance, 0),
+    num(data?.sr, 0),
+    num(/\b(?:spell\s+resistance|sr)\s+(\d+)/i.exec(sqText)?.[1], 0),
+  );
   return {
     ac,
     touch,
@@ -634,6 +640,7 @@ export function npcStats(data) {
     saves: { fortitude: num(data?.fortitudesave, 0), reflex: num(data?.reflexsave, 0), will: num(data?.willsave, 0) },
     attacks: attacks.length ? attacks : single,
     attack: single[0] ?? attacks[0] ?? null,
+    sr,
     cr: String(data?.cr ?? ""),
   };
 }
