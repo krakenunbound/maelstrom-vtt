@@ -250,7 +250,7 @@ export function BooksWindow({ session, onOpenAdventure, start = "books" }: { ses
           onClick={() => (!activation || item.active) && openBook(item.id, item.title)}
           {...(!activation || item.active ? slotDrag({ kind: "book", book: item.id, label: item.title }) : {})}
         >
-          {item.cover ? <img src={session.bookUrl("cover", item.id)} alt="" loading="lazy" /> : <span className="books-cover-none"><Icon name="book" size={32} /></span>}
+          {item.cover ? <img src={`${session.bookUrl("cover", item.id)}${session.contentAt ? `&v=${session.contentAt}` : ""}`} alt="" loading="lazy" /> : <span className="books-cover-none"><Icon name="book" size={32} /></span>}
           <span className="books-tile-name">{item.title}</span>
         </button>
         {activation ? (

@@ -1034,7 +1034,7 @@ function createBookShelf({ folder, cache = "", also = [], packsFolder = "", modu
       const picture = this.cover(id);
       if (!picture || picture.bytes.length <= 300 * 1024) return picture;
       try {
-        const bytes = await require("sharp")(picture.bytes, { limitInputPixels: 200_000_000 }).resize(192, 192, { fit: "cover" }).webp({ quality: 80 }).toBuffer();
+        const bytes = await require("sharp")(picture.bytes, { limitInputPixels: 200_000_000 }).resize(300, 400, { fit: "inside", withoutEnlargement: true }).webp({ quality: 84 }).toBuffer();
         if (kept) {
           fs.mkdirSync(path.dirname(kept), { recursive: true });
           fs.writeFileSync(kept, bytes);
