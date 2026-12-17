@@ -3,7 +3,7 @@ import { saveChoices, saveDefaults } from "../../../shared/save-policy.mjs";
 import { SettingRow, SettingsSection } from "../SettingsParts";
 
 type Policy = typeof saveDefaults;
-type Status = { playing: boolean; saving: Policy; error: string; savedAt: number | null; unsaved: boolean };
+type Status = { playing: boolean; saving: Policy; error: string; recoveryNotice?: string; gen?: number; savedAt: number | null; unsaved: boolean };
 const rows: [keyof Policy, string, string][] = [
   ["combat", "Combat", "Tracker changes, combat damage and spell use."],
   ["editor", "Map editor", "Walls, lights, labels and map artwork."],
@@ -63,10 +63,12 @@ export function SavingSettings({ id }: { id: string }) {
 // The host emits only changes in save health. No polling the disk or table.
 export function SaveWarning({ id }: { id: string }) {
   const [error, setError] = useState("");
+  const [recoveryNotice, setRecoveryNotice] = useState("");
   useEffect(() => {
     const api = window.kraken;
     let current = true;
     setError("");
+    setRecoveryNotice("");
     const off = api?.onSaveHealth?.(message => {
       if (message.id === id) {
         current = false;
@@ -74,9 +76,29 @@ export function SaveWarning({ id }: { id: string }) {
       }
     });
     void api?.manageCampaign?.({ action: "status", id }).then(value => {
-      if (current) setError((value as Status).error ?? "");
+      if (!current) return;
+      const st = value as Status;
+      setError(st.error ?? "");
+      setRecoveryNotice(st.recoveryNotice ?? "");
     }).catch(() => {});
     return () => { current = false; off?.(); };
   }, [id]);
-  return error ? <div role="alert" className="campaign-save-warning">{error}</div> : null;
+  const dismissRecovery = () => {
+    setRecoveryNotice("");
+    void window.kraken?.manageCampaign?.({ action: "ack-recovery", id }).catch(() => {});
+  };
+  if (!error && !recoveryNotice) return null;
+  return (
+    <div role="alert" className="campaign-save-warning">
+      {error ? <span>{error}</span> : null}
+      {recoveryNotice ? (
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 8, marginLeft: error ? 12 : 0 }}>
+          <span>{recoveryNotice}</span>
+          <button type="button" className="ghost" style={{ padding: "2px 8px", fontSize: 12 }} onClick={dismissRecovery}>
+            Dismiss
+          </button>
+        </span>
+      ) : null}
+    </div>
+  );
 }

@@ -4510,19 +4510,21 @@ label.set-row { cursor: pointer; }
 /* A touch screen (docs/feature-parity.md S10): taps get 44 px targets (WCAG 2.5.5) on what a tablet player taps most;
    a mouse keeps the compact sizes. */
 @media (pointer: coarse) {
-  .map-toolbar .tool, .window-tools .map-toolbar .tool, .window-tools .map-corner .tool { width: 42px; height: 42px; }
-  .map-toolbar .tool:has(.tool-label) { height: 42px; }
+  .map-toolbar .tool, .window-tools .map-toolbar .tool, .window-tools .map-corner .tool { width: 44px; height: 44px; }
+  .map-toolbar .tool:has(.tool-label) { height: 44px; }
   /* Bigger tools in a window's title bar wrap onto a second row rather than run off a tablet's screen. */
   .window-tools .map-controls.map-toolbar { flex-wrap: wrap; row-gap: 4px; }
-  .window-close { min-width: 34px; min-height: 34px; }
+  .window-close { min-width: 44px; min-height: 44px; }
+  .gs-icon { min-width: 44px; min-height: 44px; }
+  .sidebar-tip { display: none !important; }
   .token-menu :is(button, [role="menuitem"]) { min-height: 44px; }
   .token-hud .control-icon { width: 44px; height: 44px; }
   .sidebar :is(.launcher, .sidebar-category, .sidebar-visibility) { min-height: 44px; }
   .sidebar-state-0 .sidebar-tools { grid-template-columns: repeat(3, 1fr); }
-  .quick-slot { min-height: 40px; }
-  .menubar button { min-height: 34px; }
-  .chat-entry input, .chat-entry button, .chat-dock select { min-height: 34px; }
-  .chat-dock .tray-die { min-width: 30px; min-height: 30px; }
+  .quick-slot { min-height: 44px; }
+  .menubar button { min-height: 40px; }
+  .chat-entry input, .chat-entry button, .chat-dock select { min-height: 40px; }
+  .chat-dock .tray-die { min-width: 36px; min-height: 36px; }
   .backdrop-dot { padding: 8px; background-clip: content-box; width: 26px; height: 26px; }
 }
 
@@ -4583,8 +4585,30 @@ label.set-row { cursor: pointer; }
     width: auto;
     max-height: min(36vh, 260px);
   }
+  .getting-started-pill {
+    position: absolute;
+    left: 8px;
+    top: calc(8px + var(--portrait-space, 0px));
+    z-index: 25;
+    min-height: 44px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--brass);
+    background: var(--panel);
+    color: var(--ink);
+    font-size: 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  }
+  .window[data-kind="charselect"] {
+    left: 6px !important;
+    right: calc(var(--sidebar-width) + 6px) !important;
+    width: auto !important;
+    max-width: calc(100% - var(--sidebar-width) - 12px) !important;
+  }
   .window-title > [data-action="window-popout"] { display: none; }
-  .window-close { min-width: 32px; min-height: 32px; }
   .action-toasts { right: calc(var(--sidebar-width) + 8px); left: 8px; max-width: none; }
 }
 

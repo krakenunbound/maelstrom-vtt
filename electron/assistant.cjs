@@ -139,7 +139,9 @@ function keyStore(file, safeStorage) {
       }
       if (!safeStorage?.isEncryptionAvailable()) throw new Error("This computer cannot keep the key encrypted; put it in .env.local instead.");
       fs.mkdirSync(path.dirname(file), { recursive: true });
-      fs.writeFileSync(file, safeStorage.encryptString(String(key).trim()));
+      const tmp = `${file}.tmp.${process.pid}`;
+      fs.writeFileSync(tmp, safeStorage.encryptString(String(key).trim()), { mode: 0o600, flush: true });
+      fs.renameSync(tmp, file);
     },
   };
 }

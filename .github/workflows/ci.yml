@@ -1,0 +1,41 @@
+# Portable CI verification for Maelstrom VTT (audit Q01).
+# Runs headless typecheck, docs verification, coverage parity, and core host/rules checks on PRs & pushes.
+# Windows release qualification can be triggered manually via workflow_dispatch.
+name: CI
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  headless-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run docs:check
+      - run: npm run coverage
+      - run: node scripts/check-project.mjs --out /tmp/mvtt-ci-checks
+  windows-qualification:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: node scripts/qualify-release.mjs --fast
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qualification-fast-report
+          path: docs/release-qualification/latest-fast/

@@ -108,10 +108,19 @@ function connect(port, join) {
     const ws = new WebSocket(`ws://127.0.0.1:${port}`);
     let mapMessages = 0;
     let deltaMessages = 0;
+    let totalBytes = 0;
+    let exploredBytes = 0;
     let lastMap = null;
+    const tokenCoords = new Map();
     let resolved = false;
     ws.on("message", (raw) => {
-      const msg = JSON.parse(raw.toString());
+      const text = raw.toString();
+      const byteLen = Buffer.byteLength(text);
+      const msg = JSON.parse(text);
+      if (resolved) {
+        totalBytes += byteLen;
+        if (msg.type === "explored") exploredBytes += byteLen;
+      }
       if (msg.type === "ok" && !resolved) {
         resolved = true;
         resolve({
@@ -119,15 +128,26 @@ function connect(port, join) {
           ok: msg,
           send: (m) => ws.send(JSON.stringify(m)),
           counts: () => ({ map: mapMessages, delta: deltaMessages }),
-          resetCounts: () => { mapMessages = 0; deltaMessages = 0; },
+          bytes: () => ({ total: totalBytes, explored: exploredBytes }),
+          tokenPos: (id) => tokenCoords.get(id) ?? null,
+          resetCounts: () => { mapMessages = 0; deltaMessages = 0; totalBytes = 0; exploredBytes = 0; },
           lastMap: () => lastMap,
         });
       } else if (msg.type === "map") {
         mapMessages += 1;
         lastMap = msg;
+        if (Array.isArray(msg.tokens)) {
+          tokenCoords.clear();
+          for (const t of msg.tokens) tokenCoords.set(t.id, { x: t.x, y: t.y });
+        }
       } else if (msg.type === "map-change") {
         deltaMessages += 1;
         lastMap = msg;
+        if (Array.isArray(msg.replace)) {
+          for (const [, t] of msg.replace) {
+            if (t && t.id) tokenCoords.set(t.id, { x: t.x, y: t.y });
+          }
+        }
       }
     });
     ws.on("error", reject);
@@ -216,7 +236,49 @@ try {
   assert.ok(median < 35, `13-seat fan-out median ${median.toFixed(1)}ms exceeded 35ms budget`);
   assert.ok(p95 < 120, `13-seat fan-out p95 ${p95.toFixed(1)}ms exceeded 120ms budget`);
 
-  console.log(`ok 12+GM (13 seats, 80 walls, 12 doors, 40 tokens, 20 combat entries): join isolation 0 spurious broadcasts; 60 fan-out ticks median ${median.toFixed(1)}ms, p95 ${p95.toFixed(1)}ms`);
+  // Audit Q05: Verify Party Vision + fog memory byte budgets, final token convergence across all seats, and mid-sync reconnect.
+  dm.send({ type: "options", patch: { partyVision: true, tokenFog: true } });
+  await wait(80);
+  for (const p of players) p.resetCounts();
+  dm.resetCounts();
+  const pvSteps = 24;
+  for (let step = 0; step < pvSteps; step++) {
+    const mover = playerTokens[step % playerTokens.length];
+    mover.x += step % 2 === 0 ? 50 : -50;
+    mover.y += step % 4 < 2 ? 50 : -50;
+    mover.seat.send({ type: "token-move", id: mover.id, x: mover.x, y: mover.y });
+    await wait(8);
+  }
+  await wait(120);
+  const pvTotalBytes = players.reduce((sum, p) => sum + p.bytes().total, 0);
+  const pvExploredBytes = players.reduce((sum, p) => sum + p.bytes().explored, 0);
+  const bytesPerMove = pvTotalBytes / pvSteps;
+  const exploredPerMove = pvExploredBytes / pvSteps;
+  // Guards N01 regression: before incremental explored deltas, Party Vision sent >7 MB/move across 12 players.
+  assert.ok(exploredPerMove < 200 * 1024, `Party Vision explored bytes/move ${(exploredPerMove / 1024).toFixed(1)} KiB exceeded 200 KiB budget`);
+  assert.ok(bytesPerMove < 900 * 1024, `Party Vision total bytes/move ${(bytesPerMove / 1024).toFixed(1)} KiB exceeded 900 KiB budget`);
+  // Verify every connected seat and the GM converged on the server's authoritative final coordinates.
+  const serverById = new Map(server.agent.map.tokens().map((t) => [t.id, { x: t.x, y: t.y }]));
+  for (const pt of playerTokens) {
+    const auth = serverById.get(pt.id);
+    assert.ok(auth, `Missing authoritative server token for ${pt.id}`);
+    const gmPos = dm.tokenPos(pt.id);
+    const seatPos = pt.seat.tokenPos(pt.id);
+    assert.deepEqual(gmPos, auth, `GM position mismatch for ${pt.id}`);
+    assert.deepEqual(seatPos, auth, `Seat position mismatch for ${pt.id}`);
+  }
+  // Mid-sync reconnect: disconnect Player12 and rejoin; verify it immediately receives its exact final token position.
+  p12.ws.close();
+  await wait(40);
+  const p12Re = await connect(info.port, { name: "Player12", password: "" });
+  sockets.push(p12Re.ws);
+  await wait(100);
+  const pt12 = playerTokens[playerTokens.length - 1];
+  assert.deepEqual(p12Re.tokenPos(pt12.id), serverById.get(pt12.id), "Reconnected seat must receive exact final token position");
+
+  console.log(
+    `ok 12+GM (13 seats, 80 walls, 12 doors, 40 tokens, 20 combat entries): join isolation 0 spurious broadcasts; 60 fan-out ticks median ${median.toFixed(1)}ms, p95 ${p95.toFixed(1)}ms; Party Vision ${(exploredPerMove / 1024).toFixed(1)} KiB explored/move, ${(bytesPerMove / 1024).toFixed(1)} KiB total/move, all seats converged + reconnect verified`,
+  );
 } finally {
   for (const ws of sockets) {
     try { ws.close(); } catch { /* ignore */ }

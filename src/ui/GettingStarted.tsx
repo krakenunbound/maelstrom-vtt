@@ -144,12 +144,22 @@ const PLAYER_ICON: Record<PlayerStep, string> = { character: "character", token:
 
 // A player's own Getting started: a card of player steps (never the GM's: those are the GM's to do) and a tour of
 // what a player has. Ticks itself from what this player has done, kept in their own settings (PLAYER_KEY).
-export function PlayerGettingStarted({ session }: { session: Session }) {
+export function PlayerGettingStarted({ session, foregroundBusy = false }: { session: Session; foregroundBusy?: boolean }) {
   const settings = useSyncExternalStore(diceStore.subscribe, diceStore.settings);
   const me = session.players.find((seat) => seat.id === session.selfId)?.name ?? "";
   const facts = playerFactsOf({ me, records: Object.values(session.records), tokens: session.map.tokens, chat: session.chat, themeOverride: settings.themeOverride });
   const state = playerChecklist(facts, settings.firstRun?.[PLAYER_KEY]);
   const [tour, setTour] = useState<number | null>(null);
+  const [narrow, setNarrow] = useState(() => (typeof window !== "undefined" ? window.innerWidth <= 620 : false));
+  const [pillExpanded, setPillExpanded] = useState(false);
+  useEffect(() => {
+    const onResize = () => setNarrow(window.innerWidth <= 620);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+  useEffect(() => {
+    if (!foregroundBusy) setPillExpanded(false);
+  }, [foregroundBusy]);
   const titleId = useId();
   const save = (change: Parameters<typeof keepPlayer>[1]) => {
     const all = diceStore.settings().firstRun ?? {};
@@ -186,9 +196,24 @@ export function PlayerGettingStarted({ session }: { session: Session }) {
   );
   const openWindow = (window: string) => void agentCommands.run({ kind: "windows", action: "open", window }).catch(() => undefined);
   const doneCount = state.done.length;
+  const collapseToPill = narrow && foregroundBusy && !pillExpanded;
   return (
     <>
-      {state.visible ? (
+      {state.visible && collapseToPill ? (
+        <button
+          type="button"
+          className="getting-started-pill"
+          data-getting-started="pill"
+          data-player-start=""
+          aria-label={`Show Getting started checklist (${doneCount} of ${PLAYER_STEP_IDS.length} done)`}
+          onClick={() => setPillExpanded(true)}
+        >
+          <span>Getting started</span>
+          <span className="gs-count">
+            {doneCount}/{PLAYER_STEP_IDS.length}
+          </span>
+        </button>
+      ) : state.visible ? (
         <aside className="getting-started" aria-labelledby={titleId} data-getting-started={state.allDone ? "done" : "open"} data-player-start="">
           <header className="gs-head">
             <h2 id={titleId}>Getting started</h2>

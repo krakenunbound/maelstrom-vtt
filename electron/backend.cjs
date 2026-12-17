@@ -587,6 +587,7 @@ function openCampaign(id) {
       file, id, state, table: () => table,
       notify: error => emit("campaign-save-health", { id, error }),
       backup: retention => backupCampaign(id, "hourly", retention),
+      recoveryNotice: autoRecoveryNotice,
     });
     // Resolve torn appends and any interrupted record promotion before
     // letting a new session append or make its starting backup.
@@ -1247,13 +1248,14 @@ async function manageCampaign(input) {
     return campaigns.importZip(file, { bytes: input.bytes, mapsFolder: (name) => campaignNamedFolder(name) });
   }
   // Saved when (the table's Save & Backups window): the campaign being played's last save, and whether a change waits.
-  if (action === "status") return playing ? hosted.saver.status() : { playing: false, savedAt: null, unsaved: false };
+  if (action === "status") return playing ? hosted.saver.status() : { playing: false, savedAt: null, gen: 0, unsaved: false, recoveryNotice: "" };
+  if (action === "ack-recovery") return playing ? hosted.saver.ackRecoveryNotice() : { ok: true };
   if (action === "saving") return requireHosted(id).saver.configure(input.saving);
-  // FG's /save, from the window's Save button: now, and said when.
+  // FG's /save, from the window's Save button: now, and said when (with durable generation id).
   if (action === "save") {
     if (!playing) throw new Error("That campaign is not being played: it was saved when it was left.");
     if (!flushCampaign()) throw new Error("Not saved: the campaign could not be written to the disk. Check the drive, then try again.");
-    return { savedAt: hosted.state.savedAt };
+    return { savedAt: hosted.state.savedAt, gen: hosted.state._gen ?? 0 };
   }
   if (playing && (action === "delete" || action === "restore")) throw new Error("Leave the table first: that campaign is being played.");
   if (playing && (action === "duplicate" || action === "export")) {

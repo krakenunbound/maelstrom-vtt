@@ -31,17 +31,28 @@ export type SidebarState = 0 | 1;
 export const entryId = (entry: SidebarEntry) => entry.launch ?? (entry.payload ? `${entry.kind}:${entry.payload}` : entry.kind);
 
 const STORE = "kraken-sidebar";
-type Saved = { state: SidebarState; closed: string[] };
+type Saved = { state: SidebarState; closed: string[]; userChosen?: boolean };
 function read(): Saved {
   const narrow = typeof window !== "undefined" && window.innerWidth <= 820;
   try {
     const raw = localStorage.getItem(STORE);
-    if (!raw) return { state: narrow ? 1 : 0, closed: [] };
+    if (!raw) return { state: narrow ? 1 : 0, closed: [], userChosen: false };
     const saved = JSON.parse(raw) as Partial<Saved>;
-    const state: SidebarState = saved.state === 1 || (saved.state as number) === 2 ? 1 : saved.state === 0 ? 0 : narrow ? 1 : 0;
-    return { state, closed: Array.isArray(saved.closed) ? saved.closed.filter((item) => typeof item === "string") : [] };
+    const userChosen = Boolean(saved.userChosen);
+    const state: SidebarState = !userChosen
+      ? narrow
+        ? 1
+        : 0
+      : saved.state === 1 || (saved.state as number) === 2
+        ? 1
+        : saved.state === 0
+          ? 0
+          : narrow
+            ? 1
+            : 0;
+    return { state, closed: Array.isArray(saved.closed) ? saved.closed.filter((item) => typeof item === "string") : [], userChosen };
   } catch {
-    return { state: narrow ? 1 : 0, closed: [] };
+    return { state: narrow ? 1 : 0, closed: [], userChosen: false };
   }
 }
 
@@ -67,6 +78,18 @@ export function Sidebar({
     }
   };
   const { state, closed } = saved;
+  // Recompute compact default on viewport resize unless the user explicitly chose a layout (audit U04).
+  useEffect(() => {
+    const onResize = () => {
+      setSaved((cur) => {
+        if (cur.userChosen) return cur;
+        const wanted: SidebarState = window.innerWidth <= 820 ? 1 : 0;
+        return cur.state === wanted ? cur : { ...cur, state: wanted };
+      });
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
   const name = (label: string) => (state === 1 ? label.slice(0, 4) : label);
   // The agent's handle on it (kraken_sidebar): the state, a category folded, a button pressed.
   const live = useRef({ saved, groups, tools, onLaunch, isOpen });
@@ -86,7 +109,7 @@ export function Sidebar({
         if (command.action === "state") {
           const next = Number(command.state);
           if (next !== 0 && next !== 1) throw new Error("state: 0 (icons and names) or 1 (icons only).");
-          save({ ...now, state: next as SidebarState });
+          save({ ...now, state: next as SidebarState, userChosen: true });
           return { state: next };
         }
         if (command.action === "fold") {
@@ -172,7 +195,7 @@ export function Sidebar({
         data-action="sidebar-visibility"
         title={state === 0 ? "Icons only" : "Icons and names again"}
         aria-label={state === 1 ? "Expand the sidebar" : "Collapse the sidebar"}
-        onClick={() => save({ ...saved, state: state === 0 ? 1 : 0 })}
+        onClick={() => save({ ...saved, state: state === 0 ? 1 : 0, userChosen: true })}
       >
         <Icon name={state === 1 ? "sidebar-expand" : "sidebar-collapse"} size={18} />
         {state === 0 ? "Collapse sidebar" : null}

@@ -3,6 +3,7 @@
 // categories, audits production bundle budgets, compares against the saved baseline, and renders
 // consolidated JSON, Markdown, and standalone HTML release qualification reports.
 import { execSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -199,12 +200,20 @@ export function collectEnvironment(root) {
     /* ignore */
   }
   let gitCommit = "unknown";
+  let gitCommitFull = "unknown";
   let gitBranch = "unknown";
   let gitDirty = false;
+  let workingTreeFingerprint = "clean";
   try {
     gitCommit = execSync("git rev-parse --short HEAD", { cwd: root, encoding: "utf8" }).trim();
+    gitCommitFull = execSync("git rev-parse HEAD", { cwd: root, encoding: "utf8" }).trim();
     gitBranch = execSync("git rev-parse --abbrev-ref HEAD", { cwd: root, encoding: "utf8" }).trim();
-    gitDirty = execSync("git status --porcelain", { cwd: root, encoding: "utf8" }).trim().length > 0;
+    const porcelain = execSync("git status --porcelain", { cwd: root, encoding: "utf8" }).trim();
+    gitDirty = porcelain.length > 0;
+    if (gitDirty) {
+      const diff = execSync("git diff --stat", { cwd: root, encoding: "utf8" }).trim();
+      workingTreeFingerprint = createHash("sha256").update(porcelain + "\n" + diff).digest("hex").slice(0, 16);
+    }
   } catch {
     /* ignore */
   }
@@ -214,13 +223,33 @@ export function collectEnvironment(root) {
     electronVersion,
     nodeVersion: process.version,
     gitCommit,
+    gitCommitFull,
     gitBranch,
     gitDirty,
+    workingTreeFingerprint,
     platform: `${os.platform()} ${os.release()} (${os.arch()})`,
     cpu: cpus[0]?.model?.trim() || "unknown",
     cores: cpus.length,
     ramGb: Math.round((os.totalmem() / (1024 ** 3)) * 10) / 10,
   };
+}
+
+export function verifyQualificationArtifact(report, currentEnv, { requiredMode = "desktop", allowDirty = false } = {}) {
+  const errors = [];
+  if (!report || typeof report !== "object") return { ok: false, errors: ["Missing qualification report."] };
+  if (report.verdict !== "QUALIFIED") errors.push(`Report verdict is "${report.verdict || "unknown"}", not QUALIFIED.`);
+  if (requiredMode && report.mode !== requiredMode) errors.push(`Report mode is "${report.mode || "unknown"}", expected "${requiredMode}".`);
+  if (!allowDirty && report.env?.gitDirty) errors.push("Qualification report was generated from a dirty working tree.");
+  if (!allowDirty && currentEnv?.gitDirty) errors.push("Current working tree has uncommitted changes.");
+  const repRev = report.env?.gitCommitFull || report.env?.gitCommit;
+  const curRev = currentEnv?.gitCommitFull || currentEnv?.gitCommit;
+  if (repRev && curRev && repRev !== curRev && report.env?.gitCommit !== currentEnv?.gitCommit) {
+    errors.push(`Report revision (${report.env?.gitCommit}) does not match current HEAD (${currentEnv?.gitCommit}).`);
+  }
+  if (report.env?.version && currentEnv?.version && report.env.version !== currentEnv.version) {
+    errors.push(`Report version (${report.env.version}) does not match package.json (${currentEnv.version}).`);
+  }
+  return { ok: errors.length === 0, errors };
 }
 
 export function compareWithBaseline(report, baseline) {

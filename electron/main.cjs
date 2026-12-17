@@ -912,13 +912,13 @@ app.on("window-all-closed", () => {
   app.quit();
 });
 
-// Quitting: the backend saves and stops the table first (at most 10 seconds), then goes.
+// Quitting: the backend saves and stops the table first (at most 20 seconds for slow storage), then goes.
 app.on("before-quit", (event) => {
   if (quitting || !backend) return;
   event.preventDefault();
   quitting = true;
   const stop = backend;
-  Promise.race([call("quit"), new Promise((resolve) => setTimeout(resolve, 10000))])
+  Promise.race([call("quit"), new Promise((resolve) => setTimeout(resolve, 20000))])
     .catch(() => undefined)
     .finally(() => {
       stop.kill();

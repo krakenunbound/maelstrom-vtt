@@ -11,14 +11,14 @@ const MAX_JOURNAL = 32 * 1024 * 1024;
 // One saver per host. Synchronous record mutations in one action (e.g. a
 // purchase) enter one fsynced transaction at the end of the current call stack.
 // Deadlines for slower categories are anchored to the FIRST unsaved change.
-function createSaver({ file, id, state, table, backup, notify = () => {}, warn = console.error }) {
+function createSaver({ file, id, state, table, backup, notify = () => {}, warn = console.error, recoveryNotice: initialRecoveryNotice = "" }) {
   const dir = campaigns.folder(file, id);
   const log = journal.writer(dir);
   const pending = new Map();
   const since = new Map();
   let policy = savePolicy(state.saving);
   let timer, armed, queued = false, closed = false;
-  let changedRecords = false, retryAt = 0, failed = "", backupError = "";
+  let changedRecords = false, retryAt = 0, failed = "", backupError = "", recoveryNotice = String(initialRecoveryNotice || "");
   let lastCheckpoint = Date.now(), lastBackup = lastCheckpoint, needsBackup = false;
   const lastText = new Map();
   const backupMs = () => Math.max(1000, Number(process.env.KRAKEN_BACKUP_EVERY_MS) || policy.backup * MINUTE);
@@ -196,12 +196,18 @@ function createSaver({ file, id, state, table, backup, notify = () => {}, warn =
     return status();
   }
   function status() {
-    return { playing: true, savedAt: state.savedAt ?? null, unsaved: dirty(), saving: policy,
-      error: failed || backupError, journalBytes: log.size(), pending: [...since.keys()] };
+    return { playing: true, savedAt: state.savedAt ?? null, gen: state._gen ?? 0, unsaved: dirty(), saving: policy,
+      error: failed || backupError, recoveryNotice, journalBytes: log.size(), pending: [...since.keys()] };
   }
-  function close() {
-    if (closed) return;
+  function ackRecoveryNotice() {
+    recoveryNotice = "";
+    notify(failed || backupError);
+    return status();
+  }
+  function close({ force = true } = {}) {
+    if (closed) return { ok: true, gen: state._gen ?? 0, recoveryPath: "", error: "" };
     const saved = checkpoint(hasWork());
+    let recoveryPath = "";
     if (!saved) {
       try {
         const recovery = path.join(path.dirname(file), "recovery");
@@ -209,11 +215,16 @@ function createSaver({ file, id, state, table, backup, notify = () => {}, warn =
         const target = path.join(recovery, id + ".json");
         fs.writeFileSync(target + ".tmp", JSON.stringify(snapshot(true)), { flush: true });
         fs.renameSync(target + ".tmp", target);
-      } catch (error) { warn("Could not write a recovery copy", error); }
+        recoveryPath = target;
+      } catch (error) {
+        warn("Could not write a recovery copy", error);
+        notify("Could not save the campaign or write a recovery copy. Check disk space and permissions.");
+      }
     } else if (needsBackup && backup && Date.now() - lastBackup >= 5 * MINUTE) {
       try { backup(policy.retention); } catch { /* non-fatal on close */ }
     }
-    dispose();
+    if (saved || recoveryPath || force) dispose();
+    return { ok: saved, gen: state._gen ?? 0, recoveryPath, error: failed };
   }
   function dispose() {
     closed = true;
@@ -225,7 +236,7 @@ function createSaver({ file, id, state, table, backup, notify = () => {}, warn =
     needsBackup = true;
     schedule();
   }
-  return { change, checkpoint, configure, status, close, dispose, backupFailed, get state() { return state; } };
+  return { change, checkpoint, configure, status, ackRecoveryNotice, close, dispose, backupFailed, get state() { return state; } };
 }
 
 module.exports = { createSaver };

@@ -578,7 +578,7 @@ export function SetupScreen({
                 </label>
                 <label className="field">
                   <span>Your password <small className="hint">(optional)</small></span>
-                  <input name="account-password" type="password" placeholder="Optional — set one (6+ chars) to lock your seat" autoComplete="current-password" minLength={6} maxLength={200} />
+                  <input name="account-password" type="password" placeholder="Optional (6+ characters)" autoComplete="current-password" minLength={6} maxLength={200} />
                 </label>
                 <p className="hint">Leave blank to join immediately as a guest, or choose a password to protect your characters.</p>
               </>

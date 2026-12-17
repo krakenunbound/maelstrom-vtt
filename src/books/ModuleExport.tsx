@@ -147,20 +147,55 @@ export function ModuleExport({ session }: { session: Session }) {
   const bookIncluded = includeBook && bookPages > 0;
   const canExport = Boolean((name.trim() || fileName.trim()) && (totalRecords > 0 || bookIncluded));
 
+  const [allowIncomplete, setAllowIncomplete] = useState(false);
+  const [preflightState, setPreflightState] = useState<"checking" | "verified" | "review" | "failed">("checking");
+  const [preflightError, setPreflightError] = useState("");
+  const [preflightRetry, setPreflightRetry] = useState(0);
   const bookStamp = session.bookContentsStamps["__campaign__"] ?? 0;
+  const bookPageStamp = useMemo(() => {
+    let max = 0;
+    for (const [k, ts] of Object.entries(session.bookPageStamps ?? {})) {
+      if (k.startsWith("__campaign__|") && ts > max) max = ts;
+    }
+    return max;
+  }, [session.bookPageStamps]);
+  const recordsStamp = useMemo(() => {
+    let ownCount = 0;
+    let hash = 0;
+    for (const rec of Object.values(session.records)) {
+      if (rec.source) continue;
+      ownCount += 1;
+      const d = rec.data as { file?: string; picture?: string; token?: string; portrait?: string } | undefined;
+      const sig = `${rec.id}|${rec.name}|${d?.file ?? ""}|${d?.picture ?? ""}|${d?.token ?? ""}|${d?.portrait ?? ""}`;
+      for (let i = 0; i < sig.length; i += 1) hash = ((hash << 5) - hash + sig.charCodeAt(i)) | 0;
+    }
+    return `${ownCount}:${hash}`;
+  }, [session.records]);
   const coverKey = cover ? `${cover.sourceBook}|${cover.file}` : "";
-  const selectionKey = `${kinds.join(",")}|${chosen.join(",")}|${includeBook ? 1 : 0}|${forPlayers ? 1 : 0}|${coverKey}|${bookStamp}|${Object.keys(session.records).length}`;
+  const selectionKey = `${kinds.join(",")}|${chosen.join(",")}|${includeBook ? 1 : 0}|${forPlayers ? 1 : 0}|${coverKey}|${bookStamp}|${bookPageStamp}|${recordsStamp}|${preflightRetry}`;
 
   useEffect(() => {
     let active = true;
+    setPreflightState("checking");
+    setPreflightError("");
+    setAllowIncomplete(false);
     const timer = window.setTimeout(() => {
       void session
         .content<ExportInfo>("module-export-info", { types: kinds, ids: chosen, includeBook, forPlayers, cover })
         .then((res) => {
-          if (active) setInfo(res);
+          if (!active) return;
+          setInfo(res);
+          const hasIssues =
+            (res.preflight.dependencies?.length ?? 0) > 0 ||
+            (res.preflight.unplacedEncounters?.length ?? 0) > 0 ||
+            (res.preflight.missingAssets?.length ?? 0) > 0;
+          setPreflightState(hasIssues ? "review" : "verified");
         })
-        .catch(() => {
-          /* ignore transient errors */
+        .catch((err: unknown) => {
+          if (!active) return;
+          setInfo(null);
+          setPreflightState("failed");
+          setPreflightError(err instanceof Error ? err.message : "Pre-flight check failed.");
         });
     }, 120);
     return () => {
@@ -243,11 +278,11 @@ export function ModuleExport({ session }: { session: Session }) {
       data-module-export=""
       onSubmit={(event) => {
         event.preventDefault();
-        if (!canExport || exporting) return;
+        if (!canExport || exporting || preflightState === "checking" || preflightState === "failed" || (missingAssets.length > 0 && !allowIncomplete)) return;
         setExporting(true);
         setStatus("Writing .kpack module…");
         void session
-          .content<{ file: string; records: number; pages?: number; maps?: number; pictures?: number; ruleset: string }>("module-export", {
+          .content<{ file: string; records: number; pages?: number; maps?: number; pictures?: number; ruleset: string; omissions?: string[] }>("module-export", {
             fileName: effectiveFile,
             name: effectiveName,
             title: title.trim() || effectiveName,
@@ -261,6 +296,7 @@ export function ModuleExport({ session }: { session: Session }) {
             recordViews,
             anyGame,
             forPlayers,
+            allowIncomplete,
           })
           .then((made) => {
             void session.bookFetch("list", { refresh: "1" }).catch(() => undefined);
@@ -270,7 +306,8 @@ export function ModuleExport({ session }: { session: Session }) {
               made.maps ? `${made.maps} map${made.maps === 1 ? "" : "s"}` : "",
               made.pictures ? `${made.pictures} asset${made.pictures === 1 ? "" : "s"}` : "",
             ].filter(Boolean);
-            setStatus(`Exported ${parts.join(", ")} to ${made.file}. Ready to activate in Modules (${made.ruleset || "Any"}).`);
+            const omittedNote = made.omissions?.length ? ` Omitted ${made.omissions.length} missing asset${made.omissions.length === 1 ? "" : "s"}: ${made.omissions.slice(0, 3).join("; ")}.` : "";
+            setStatus(`Exported ${parts.join(", ")} to ${made.file}. Ready to activate in Modules (${made.ruleset || "Any"}).${omittedNote}`);
           })
           .catch((error: unknown) => setStatus(error instanceof Error ? error.message : "Could not export."))
           .finally(() => setExporting(false));
@@ -352,8 +389,8 @@ export function ModuleExport({ session }: { session: Session }) {
       </div>
 
       <div className="module-export-flags">
-        <label title="Marks the exported module read-only by default when loaded in another campaign">
-          <input type="checkbox" checked={readOnly} onChange={(event) => setReadOnly(event.target.checked)} data-export-readonly="" /> Read-Only
+        <label title="Manifest metadata flag marking this module as read-only for consumers that honor it">
+          <input type="checkbox" checked={readOnly} onChange={(event) => setReadOnly(event.target.checked)} data-export-readonly="" /> Read-Only <small className="hint">(metadata)</small>
         </label>
         <label title="Players can read this module directly when activated">
           <input
@@ -443,7 +480,7 @@ export function ModuleExport({ session }: { session: Session }) {
 
         <section className="module-export-pane">
           <header className="module-export-pane-head">
-            <strong>Record Views</strong>
+            <strong>Record Views <small className="hint">(manifest metadata)</small></strong>
           </header>
           <div className="module-export-checklist">
             {RECORD_VIEWS.map((view) => (
@@ -459,9 +496,23 @@ export function ModuleExport({ session }: { session: Session }) {
             ))}
           </div>
 
-          <div className="module-export-preflight" data-export-preflight="">
-            <strong>Pre-Flight Check</strong>
-            {deps.length > 0 ? (
+          <div className="module-export-preflight" data-export-preflight={preflightState}>
+            <strong>
+              Pre-Flight Check{" "}
+              <small className="hint">
+                ({preflightState === "checking" ? "Checking…" : preflightState === "failed" ? "Failed" : preflightState === "review" ? "Review" : "Verified"})
+              </small>
+            </strong>
+            {preflightState === "checking" ? <p className="hint">Checking linked records, tokens, and bundled assets…</p> : null}
+            {preflightState === "failed" ? (
+              <div className="module-export-warn danger">
+                <span>{preflightError || "Pre-flight check failed."}</span>
+                <button type="button" className="ghost" onClick={() => setPreflightRetry((n) => n + 1)}>
+                  Retry check
+                </button>
+              </div>
+            ) : null}
+            {preflightState !== "checking" && preflightState !== "failed" && deps.length > 0 ? (
               <div className="module-export-warn">
                 <span>
                   {deps.length} linked campaign record{deps.length === 1 ? "" : "s"} referenced but not selected ({deps.slice(0, 3).map((d) => d.name).join(", ")}
@@ -472,20 +523,24 @@ export function ModuleExport({ session }: { session: Session }) {
                 </button>
               </div>
             ) : null}
-            {unplaced.length > 0 ? (
+            {preflightState !== "checking" && preflightState !== "failed" && unplaced.length > 0 ? (
               <div className="module-export-warn">
                 <span>
                   {unplaced.length} encounter{unplaced.length === 1 ? "" : "s"} have unplaced map tokens ({unplaced.slice(0, 2).map((u) => `${u.name} ${u.placed}/${u.wanted}`).join(", ")}).
                 </span>
               </div>
             ) : null}
-            {missingAssets.length > 0 ? (
-              <div className="module-export-warn danger">
+            {preflightState !== "checking" && preflightState !== "failed" && missingAssets.length > 0 ? (
+              <div className="module-export-warn danger" style={{ flexDirection: "column", alignItems: "flex-start", gap: 6 }}>
                 <span>{missingAssets[0]}{missingAssets.length > 1 ? ` (+${missingAssets.length - 1} more)` : ""}</span>
+                <label style={{ fontSize: 12 }}>
+                  <input type="checkbox" checked={allowIncomplete} onChange={(e) => setAllowIncomplete(e.target.checked)} data-export-allow-incomplete="" />{" "}
+                  Export anyway with {missingAssets.length} missing asset{missingAssets.length === 1 ? "" : "s"} (omissions will be reported)
+                </label>
               </div>
             ) : null}
-            {deps.length === 0 && unplaced.length === 0 && missingAssets.length === 0 ? (
-              <p className="hint module-export-ok">✓ No missing links or broken assets detected.</p>
+            {preflightState === "verified" ? (
+              <p className="hint module-export-ok">✓ Verified: no missing links or broken assets detected.</p>
             ) : null}
           </div>
         </section>
@@ -520,7 +575,7 @@ export function ModuleExport({ session }: { session: Session }) {
         <button type="button" className="ghost" data-action="module-export-clear" onClick={clearForm}>
           Clear
         </button>
-        <button type="submit" data-action="module-export" disabled={!canExport || exporting}>
+        <button type="submit" data-action="module-export" disabled={!canExport || exporting || preflightState === "checking" || preflightState === "failed" || (missingAssets.length > 0 && !allowIncomplete)}>
           <Icon name="export" size={15} />{" "}
           {exporting
             ? "Exporting…"

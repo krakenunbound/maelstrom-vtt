@@ -939,9 +939,10 @@ function createWsDispatch(ctx) {
     // FG's /save: the GM saves the campaign now.
     if (msg.type === "save") {
       if (client.role !== "dm") return;
+      const reqId = typeof msg.reqId === "string" ? msg.reqId.slice(0, 64) : undefined;
       // Only "saved" when it is on the disk (onChange returns false when the write failed).
-      if (onChange("save") === false) send(ws, { type: "error", reason: "The campaign could not be saved to the disk. Check the drive has space and nothing has the campaign's files open, then save again. Changes are still pending." });
-      else send(ws, { type: "notice", text: "Campaign saved." });
+      if (onChange("save") === false) send(ws, { type: "error", ...(reqId ? { saveAck: reqId } : {}), reason: "The campaign could not be saved to the disk. Check the drive has space and nothing has the campaign's files open, then save again. Changes are still pending." });
+      else send(ws, { type: "notice", ...(reqId ? { saveAck: reqId } : {}), text: "Campaign saved." });
       return;
     }
 

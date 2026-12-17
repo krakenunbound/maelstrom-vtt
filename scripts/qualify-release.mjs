@@ -13,23 +13,43 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { collectBundleMetrics, collectEnvironment, generateQualificationReport } from "./lib/release-qualification.mjs";
+import { collectBundleMetrics, collectEnvironment, generateQualificationReport, verifyQualificationArtifact } from "./lib/release-qualification.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const args = process.argv.slice(2);
 const fast = args.includes("--fast");
 const updateBaseline = args.includes("--update-baseline");
+const verifyCurrent = args.includes("--verify-current");
 const fromIdx = args.indexOf("--from-results");
 const fromResults = fromIdx >= 0 ? args[fromIdx + 1] : "";
 
 const outRoot = path.join(root, "docs", "release-qualification");
-const latestDir = path.join(outRoot, "latest");
+const mode = fast ? "fast" : "desktop";
+// Keep fast headless reports separate from full desktop qualification reports (audit Q01).
+const latestDir = path.join(outRoot, fast ? "latest-fast" : "latest");
 const baselineFile = path.join(outRoot, "baseline.json");
+
+if (verifyCurrent) {
+  const jsonPath = path.join(latestDir, "report.json");
+  if (!existsSync(jsonPath)) {
+    console.error(`Qualification verification FAILED: missing ${jsonPath}`);
+    process.exit(1);
+  }
+  const savedReport = JSON.parse(readFileSync(jsonPath, "utf8"));
+  const check = verifyQualificationArtifact(savedReport, collectEnvironment(root), { requiredMode: mode });
+  if (!check.ok) {
+    console.error("Qualification verification FAILED:");
+    for (const err of check.errors) console.error("  -", err);
+    process.exit(1);
+  }
+  console.log(`Qualification verification OK: ${savedReport.env.version} (${savedReport.env.gitCommit}, mode=${savedReport.mode})`);
+  process.exit(0);
+}
+
 mkdirSync(latestDir, { recursive: true });
 
 let results = [];
 let logsFolder = "";
-const mode = fast ? "fast" : "desktop";
 
 if (fromResults) {
   results = JSON.parse(readFileSync(fromResults, "utf8"));

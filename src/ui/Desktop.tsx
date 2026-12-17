@@ -441,10 +441,23 @@ export function Desktop({
     return () => window.clearTimeout(chime);
   }, [turnEndsAt, gm, myTurn, session.combat.round, session.combat.active]);
 
-  // Ensure every open editor flushes and triggers an immediate host save on window close or Leave.
+  // Ensure every open editor flushes and triggers an immediate durable host save on window close or Leave.
+  const [leaving, setLeaving] = useState(false);
+  const [leaveError, setLeaveError] = useState("");
+  const [leaveCopyStatus, setLeaveCopyStatus] = useState("");
+  const flushEditors = async () => {
+    const promises: Promise<unknown>[] = [];
+    window.dispatchEvent(new CustomEvent("maelstrom:flush-editors", { detail: { promises } }));
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    if (promises.length > 0) {
+      await Promise.race([Promise.allSettled(promises), new Promise((resolve) => window.setTimeout(resolve, 1500))]);
+    }
+    // Give React state/WebSocket writes one macrotask to reach the host before requesting a durable checkpoint.
+    await new Promise((resolve) => window.setTimeout(resolve, 40));
+  };
   const flushAndSave = () => {
     if (!gm) return;
-    window.dispatchEvent(new Event("maelstrom:flush-editors"));
+    window.dispatchEvent(new CustomEvent("maelstrom:flush-editors", { detail: { promises: [] } }));
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     session.tableCommand({ type: "save" });
   };
@@ -459,13 +472,43 @@ export function Desktop({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gm]);
-  const leaveSafely = () => {
+  const leaveSafely = async () => {
     if (!gm) {
       session.leave();
       return;
     }
-    flushAndSave();
-    window.setTimeout(() => session.leave(), 160);
+    if (leaving) return;
+    setLeaving(true);
+    setLeaveError("");
+    setLeaveCopyStatus("");
+    try {
+      await flushEditors();
+      const campaignId = session.hostInfo?.campaignId;
+      if (window.kraken?.manageCampaign && campaignId) {
+        const res = (await window.kraken.manageCampaign({ action: "save", id: campaignId })) as { savedAt?: number; gen?: number } | undefined;
+        if (!res || typeof res.savedAt !== "number") {
+          throw new Error("The host did not confirm a durable save generation.");
+        }
+        session.leave();
+        return;
+      }
+      session.tableCommand({ type: "save", reqId: `leave-${Date.now()}` });
+      window.setTimeout(() => session.leave(), 180);
+    } catch (err) {
+      setLeaveError(err instanceof Error ? err.message : "Could not save the campaign before leaving.");
+      setLeaving(false);
+    }
+  };
+  const saveCopyOnLeaveError = async () => {
+    const campaignId = session.hostInfo?.campaignId;
+    if (!window.kraken?.manageCampaign || !campaignId) return;
+    setLeaveCopyStatus("Exporting backup copy…");
+    try {
+      const out = (await window.kraken.manageCampaign({ action: "export", id: campaignId })) as { path?: string } | undefined;
+      setLeaveCopyStatus(out?.path ? `Saved copy to ${out.path}` : "Backup copy exported.");
+    } catch (err) {
+      setLeaveCopyStatus(err instanceof Error ? err.message : "Could not export a copy.");
+    }
   };
   const [combatBarMode, setCombatBarMode] = useState(false);
   const [cinematicFocus, setCinematicFocus] = useState(false);
@@ -621,8 +664,8 @@ export function Desktop({
               Sign out
             </button>
           ) : null}
-          <button type="button" className="ghost" onClick={leaveSafely} title="Save and leave the table">
-            <Icon name="leave" size={16} /> Leave
+          <button type="button" className="ghost" disabled={leaving} onClick={() => void leaveSafely()} title="Save and leave the table">
+            <Icon name="leave" size={16} /> {leaving ? "Saving…" : "Leave"}
           </button>
         </div>
       </header>
@@ -644,6 +687,18 @@ export function Desktop({
 
       <div className={cinematicFocus ? "desktop cinematic-focus" : "desktop"} data-cinematic-focus={cinematicFocus ? "1" : undefined}>
         {gm && session.hostInfo?.campaignId ? <SaveWarning id={session.hostInfo.campaignId} /> : null}
+        {leaveError ? (
+          <div role="alert" className="campaign-save-warning" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+            <span><strong>Could not save before leaving:</strong> {leaveError}</span>
+            <button type="button" className="primary" style={{ padding: "3px 10px", fontSize: 12 }} onClick={() => void leaveSafely()}>Retry save</button>
+            {session.hostInfo?.campaignId && window.kraken?.manageCampaign ? (
+              <button type="button" className="ghost" style={{ padding: "3px 10px", fontSize: 12 }} onClick={() => void saveCopyOnLeaveError()}>Save copy (.zip)</button>
+            ) : null}
+            <button type="button" className="ghost" style={{ padding: "3px 10px", fontSize: 12 }} onClick={() => { setLeaveError(""); session.leave(); }}>Leave anyway</button>
+            <button type="button" className="ghost" style={{ padding: "3px 8px", fontSize: 12 }} onClick={() => setLeaveError("")}>Cancel</button>
+            {leaveCopyStatus ? <span style={{ opacity: 0.9 }}>{leaveCopyStatus}</span> : null}
+          </div>
+        ) : null}
         <div className="desktop-surface" style={wallpaperStyle}>
           <div className="desktop-empty">
             <TableDecal session={session} />
@@ -666,7 +721,7 @@ export function Desktop({
         <ChatDock session={session} />
         {/* Getting started and its tour: the GM's (setting up the table) or a player's own (player steps only), under
             every window. */}
-        {gm ? <GettingStarted session={session} mapOpen={Boolean(scene)} /> : <PlayerGettingStarted session={session} />}
+        {gm ? <GettingStarted session={session} mapOpen={Boolean(scene)} /> : <PlayerGettingStarted session={session} foregroundBusy={windows.windows.some((w) => !w.minimized && !w.popped)} />}
         <ClocksStrip session={session} />
         {gm ? <UndoToast session={session} /> : null}
         <TableToast session={session} mapOpen={Boolean(scene)} />

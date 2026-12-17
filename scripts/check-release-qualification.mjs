@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { CHECK_CATEGORY_MAP, QUALIFICATION_CATEGORIES, generateQualificationReport } from "./lib/release-qualification.mjs";
+import { CHECK_CATEGORY_MAP, QUALIFICATION_CATEGORIES, generateQualificationReport, verifyQualificationArtifact } from "./lib/release-qualification.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const runnerSrc = readFileSync(path.join(root, "scripts", "check-project.mjs"), "utf8");
@@ -69,5 +69,11 @@ const bloatedBundle = { ...bundle, totalJsGzipBytes: 625_000 };
 const warned = generateQualificationReport({ results: greenResults, env, bundle: bloatedBundle, baseline, mode: "desktop" });
 assert.equal(warned.json.verdict, "QUALIFIED");
 assert.ok(warned.json.comparison.warnings.some((w) => w.includes("grew by +25%")), "bundle bloat over 15% must trigger warning");
+
+// Qualification evidence integrity verification (audit Q01)
+assert.equal(verifyQualificationArtifact(green.json, env, { requiredMode: "desktop" }).ok, true);
+assert.equal(verifyQualificationArtifact(green.json, { ...env, gitCommit: "other999" }, { requiredMode: "desktop" }).ok, false, "revision mismatch must fail");
+assert.equal(verifyQualificationArtifact(green.json, env, { requiredMode: "fast" }).ok, false, "mode mismatch must fail");
+assert.equal(verifyQualificationArtifact({ ...green.json, env: { ...env, gitDirty: true } }, env, { requiredMode: "desktop" }).ok, false, "dirty report must fail");
 
 console.log(`release-qualification: PASS (${discovered.size} checks mapped across all 10 pillars, JSON/MD/HTML + regression detection verified)`);

@@ -1504,6 +1504,12 @@ function moduleExport(table, args) {
       }
     }
   }
+  // Recheck dependencies & missing assets at write time (audit M10) so stale preflight cannot silently omit files.
+  const writeCheck = moduleExportInfo(table, args);
+  const omissions = writeCheck.preflight?.missingAssets ?? [];
+  if (omissions.length > 0 && args.allowIncomplete === false) {
+    throw new Error(`Export blocked: ${omissions.length} missing asset${omissions.length === 1 ? "" : "s"} (${omissions.slice(0, 3).join("; ")}${omissions.length > 3 ? ` +${omissions.length - 3} more` : ""}). Fix the assets or explicitly allow an incomplete export.`);
+  }
   const cover = args.cover?.file ? table.pictureForExport?.(args.cover.file, args.cover.sourceBook || "@own") : null;
   const made = exportPack({
     records,
@@ -1524,7 +1530,7 @@ function moduleExport(table, args) {
     recordViews: Array.isArray(args.recordViews) ? args.recordViews : [],
   });
   table.booksChanged?.();
-  return made;
+  return { ...made, omissions };
 }
 
 const MESSAGES = {
