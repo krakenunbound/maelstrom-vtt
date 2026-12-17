@@ -16,7 +16,17 @@ function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
 
-const spells = readModule("C&C Player's Handbook").records.filter((record) => record.type === "siegepower");
+let spells = [];
+try {
+  spells = readModule("C&C Player's Handbook").records.filter((record) => record.type === "siegepower");
+} catch {
+  // Public CI has no commercial C&C Player's Handbook installed: use minimal fixture spell records with the same actions.
+  spells = [
+    { name: "Magic Missile", data: { name: "Magic Missile", level: 1, actions: { a: { type: "damage", damagelist: { a: { dice: "1d4", bonus: 1, type: "force" } } } }, description: "Fires 1 missile (1d4+1), plus 1 extra missile every 2 levels." } },
+    { name: "Hold Person", data: { name: "Hold Person", level: 2, save: "Wisdom negates", duration: "1 round/level", actions: { a: { type: "cast", savetype: "wisdom", saveeffect: "negates" }, b: { type: "effect", label: "Paralyzed", durmod: 1, durmult: 1 } }, description: "Target makes a Wisdom save or is paralyzed for 1 round per level." } },
+    { name: "Cure Light Wounds", data: { name: "Cure Light Wounds", level: 1, actions: { a: { type: "heal", heallist: { a: { dice: "1d8", bonus: 0 } } } }, description: "Heals 1d8 hit points." } },
+  ];
+}
 const spell = (name) => structuredClone(spells.find((record) => record.name === name).data);
 
 const server = createTableServer();

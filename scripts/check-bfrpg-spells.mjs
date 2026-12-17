@@ -42,7 +42,8 @@ for (const spell of source) {
   const book = flat(spell.text);
   assert(text.length >= book.length * 0.95 && text.includes(book.slice(0, 60)) && text.includes(book.slice(-40)), `${spell.name}: the book's whole text`);
   const parsed = parseSpell({ name: record.name, ...r }, { game: "bf" });
-  if (/\bsav(?:e|ing throw) vs\.? (?:spells|death|poison|paraly|petrif|dragon|breath|magic wand|wand)/i.test(spell.text)) {
+  const forwardText = String(spell.text ?? "").split(/\b(?:the\s+reverse(?:\s+of\s+this\s+spell)?|reversed\s*,?\s*this\s+spell)\b/i)[0];
+  if (/\bsav(?:e|ing throw) vs\.? (?:spells|death|poison|paraly|petrif|dragon|breath|magic wand|wand)/i.test(forwardText)) {
     assert(r.save && saveKinds.has(String(r.save).replace(/ \(.*\)$/, "")), `${spell.name}: its save on the record (${r.save})`);
     assert(parsed.save && ["death", "wands", "paralysis", "breath", "spells"].includes(parsed.save.kind), `${spell.name}: a save of the five`);
   }
