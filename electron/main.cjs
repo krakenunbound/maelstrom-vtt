@@ -630,6 +630,7 @@ ipcMain.handle("campaign-manage", async (_event, input) => {
   }
   return call("campaign-manage", input);
 });
+ipcMain.handle("character-export", (_event, input) => call("character-export", input ?? {}));
 
 // The DM assistant's keys the GM typed, one for each provider: kept encrypted on this computer, known to the backend for the run.
 const assistantKeys = (provider) => assistantModule.keyStore(assistantModule.keyFileOf(app.getPath("userData"), provider), safeStorage);

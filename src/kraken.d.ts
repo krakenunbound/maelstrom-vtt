@@ -162,6 +162,7 @@ export type KrakenApi = {
   tableProbe?: (tables: { address: string; port: number }[]) => Promise<boolean[]>;
   onSaveHealth?: (receive: (message: { id: string; error: string }) => void) => () => void;
   manageCampaign?: (input: { saving?: Record<string, number>; action: "status" | "ack-recovery" | "saving" | "save" | "rename" | "duplicate" | "export" | "import" | "delete" | "backups" | "backup" | "restore" | "health" | "repair" | "folder"; id?: string; name?: string; backup?: string; label?: string; bytes?: Uint8Array; open?: boolean; fixes?: string[] }) => Promise<unknown>;
+  saveCharacterExport?: (input: { folder: string; name: string; text: string }) => Promise<{ path: string; folder: string; file: string; relative: string }>;
   openLogs?: () => Promise<unknown>;
   systemMetrics?: () => Promise<{
     ts: number;

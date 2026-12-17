@@ -84,6 +84,7 @@ contextBridge.exposeInMainWorld("kraken", {
     return () => ipcRenderer.removeListener("campaign-save-health", listener);
   },
   manageCampaign: (input) => ipcRenderer.invoke("campaign-manage", input),
+  saveCharacterExport: (input) => ipcRenderer.invoke("character-export", input),
   openLogs: () => ipcRenderer.invoke("open-logs"),
   systemMetrics: () => ipcRenderer.invoke("system-metrics"),
   setSceneImage: (bytes, mime, stage) => ipcRenderer.invoke("set-scene-image", bytes, mime, stage),

@@ -1727,6 +1727,23 @@ const calls = {
   hosting: () => Boolean(table || hosted),
   // The start screen's campaign menu (and kraken_campaigns): rename, duplicate, export, delete, backups, open its folder.
   "campaign-manage": (input) => manageCampaign(input ?? {}),
+  // Character export: routes directly into Documents/Maelstrom VTT/Exports/Characters/<Ruleset & Version>/<file>.
+  "character-export": (input) => {
+    const safeSegment = (value, fallback) =>
+      String(value ?? "")
+        .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "_")
+        .replace(/^\.+|\.+$/g, "")
+        .trim()
+        .slice(0, 120) || fallback;
+    const folder = safeSegment(input?.folder, "Characters");
+    const file = safeSegment(input?.name, "character.kraken.json");
+    const text = String(input?.text ?? "");
+    const dir = path.join(kraken.root(), "Exports", "Characters", folder);
+    fs.mkdirSync(dir, { recursive: true });
+    const target = path.join(dir, file);
+    fs.writeFileSync(target, text, "utf8");
+    return { path: target, folder: dir, file, relative: `Exports/Characters/${folder}/${file}` };
+  },
   // The logs folder (Settings > Open logs): the window's process opens it.
   "logs-folder": () => {
     fs.mkdirSync(backendLog.folder, { recursive: true });
