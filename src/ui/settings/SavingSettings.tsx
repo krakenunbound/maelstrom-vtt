@@ -44,7 +44,7 @@ export function SavingSettings({ id }: { id: string }) {
 
   if (!manage || !id) return <p className="hint">Host a campaign in the desktop app to change its saving schedule.</p>;
   return (
-    <SettingsSection title="Saving & Recovery" setting="saving" note="Permanent character edits save immediately. Story and note edits save after five seconds of typing inactivity. Leaving normally saves pending changes.">
+    <SettingsSection title="Saving & Recovery" setting="saving" note="Permanent character edits save immediately. Story, note, and book edits save after 2.5 seconds of typing inactivity (or every 12 seconds while continuously typing). Leaving normally saves all pending changes.">
       {policy && rows.map(([key, label, hint]) => (
         <SettingRow label={label} hint={hint} key={key}>
           <select aria-label={label} data-setting={"save-" + key} value={policy[key]} disabled={busy}

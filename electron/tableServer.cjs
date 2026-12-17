@@ -662,7 +662,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       testRun.configure({ at: { x: Math.round((sc?.width ?? 1000) / 2), y: Math.round((sc?.height ?? 1000) / 2) } });
     }
   }
-  const { torchClocks, torchListFor, sendTorches, syncTorches, advanceTorches, torchAction, lightPresetOf } = createTorchTimers({
+  const { torchClocks, torchListFor, sendTorches, syncTorches, advanceTorches, torchAction, lightPresetOf, persistedTorches } = createTorchTimers({
     saved, hiddenFor, clients, map, prep, combat, effects, records, bookkeeping, sendCombat, sendMaps, addChat, send, getOptions,
   });
   const torchInterval = setInterval(() => {
@@ -1546,7 +1546,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         ...audio.save(),
         books: { ...shelfView(), readWith: shelf.readWith, dismissed: [...shelf.dismissed] },
         soundTriggers: getSoundTriggers(),
-        torches: [...torchClocks.values()].map(({ key, lightName, totalMs, leftMs, warned }) => ({ key, lightName, totalMs, leftMs: Math.max(0, Math.round(leftMs)), warned: Boolean(warned) })),
+        torches: persistedTorches(),
         soundTriggersVersion: TRIGGERS_VERSION,
         // The doors' trigger was added to this campaign's triggers once; one the GM deletes stays deleted.
         soundTriggersDoors: true,

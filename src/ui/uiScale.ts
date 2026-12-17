@@ -6,9 +6,16 @@ const DEFAULT_UI_SCALE = 0.9;
 function applyUiScale(value: number) {
   if (window.kraken?.setUiScale) {
     document.documentElement.style.removeProperty("zoom");
+    document.documentElement.style.setProperty("--ui-scale", "1");
     window.kraken.setUiScale(value);
-  } else if (value === 1) document.documentElement.style.removeProperty("zoom");
-  else document.documentElement.style.setProperty("zoom", String(value));
+  } else if (value === 1) {
+    document.documentElement.style.removeProperty("zoom");
+    document.documentElement.style.setProperty("--ui-scale", "1");
+  } else {
+    document.documentElement.style.setProperty("zoom", String(value));
+    document.documentElement.style.setProperty("--ui-scale", String(value));
+  }
+  window.dispatchEvent(new Event("kraken:ui-scale"));
 }
 
 export function getUiScale() {

@@ -675,19 +675,53 @@ function createBookkeeping(table) {
     let data = structuredClone(record.data);
     const words = [];
     const healBy = (amount) => healRecordData(record, data, amount);
-    // Hit Point Dice spent (a 5E short rest).
+    // Hit Point Dice spent (a 5E short rest, supporting multiclass hit-die pools).
     if (spec.hitDice && kind === "short") {
+      const pools = Array.isArray(data.hitdice?.pools) ? data.hitdice.pools : null;
       const die = num(at(data, spec.hitDice.die), 8);
-      const left = Math.max(0, num(at(data, spec.hitDice.total), num(data.level, 1)) - num(at(data, spec.hitDice.used), 0));
+      const poolLeft = pools ? pools.reduce((sum, p) => sum + Math.max(0, num(p?.left, 0)), 0) : null;
+      const left = poolLeft !== null ? poolLeft : Math.max(0, num(at(data, spec.hitDice.total), num(data.level, 1)) - num(at(data, spec.hitDice.used), 0));
       const mod = num(at(data, spec.hitDice.mod ?? ""), 0);
       const wounds = num(at(data, "hp.wounds"), 0);
       const want = hitDice === undefined ? Math.min(left, Math.ceil(wounds / Math.max(1, die / 2 + 0.5 + mod))) : Math.min(left, Math.max(0, Math.round(num(hitDice, 0))));
       if (hitDice !== undefined && num(hitDice, 0) > left) throw new Error(`${record.name} has ${plural(left, "Hit Point Die")} left.`);
       if (want > 0) {
-        const rolled = table.roll(`${want}d${die}${mod ? (mod > 0 ? `+${want * mod}` : `${want * mod}`) : ""}`, `[SHORT REST] ${record.name} spends ${plural(want, "Hit Point Die")}`, from);
-        const healed = healBy(Math.max(want, rolled.total));
-        setAt(data, spec.hitDice.used, num(at(data, spec.hitDice.used), 0) + want);
-        words.push(`${plural(want, "Hit Point Die")} spent, ${healed} HP back`);
+        if (pools && pools.length > 0) {
+          // Allocate exact dice across available pools (largest die first) so multiclass rests roll each class's real die.
+          let remaining = want;
+          const plan = [];
+          const sortedPools = pools
+            .map((p, idx) => ({ idx, die: Math.max(4, num(p?.die, die)), left: Math.max(0, num(p?.left, 0)) }))
+            .sort((a, b) => b.die - a.die);
+          for (const slot of sortedPools) {
+            if (remaining <= 0) break;
+            const take = Math.min(remaining, slot.left);
+            if (take <= 0) continue;
+            plan.push({ idx: slot.idx, die: slot.die, take });
+            remaining -= take;
+          }
+          // Merge identical die sizes in the roll plan (e.g. two d8 classes -> 2d8).
+          const byDie = new Map();
+          for (const step of plan) byDie.set(step.die, (byDie.get(step.die) ?? 0) + step.take);
+          let totalHeal = 0;
+          for (const [dieSize, count] of byDie.entries()) {
+            const rolled = table.roll(`${count}d${dieSize}${mod ? (mod > 0 ? `+${count * mod}` : `${count * mod}`) : ""}`, `[SHORT REST] ${record.name} spends ${plural(count, `d${dieSize} Hit Point Die`)}`, from);
+            totalHeal += Math.max(count, rolled.total);
+          }
+          const healed = healBy(totalHeal);
+          for (const step of plan) {
+            const p = pools[step.idx];
+            p.left = Math.max(0, num(p.left, 0) - step.take);
+            p.used = num(p.used, 0) + step.take;
+          }
+          setAt(data, spec.hitDice.used, num(at(data, spec.hitDice.used), 0) + want);
+          words.push(`${plural(want, "Hit Point Die")} spent, ${healed} HP back`);
+        } else {
+          const rolled = table.roll(`${want}d${die}${mod ? (mod > 0 ? `+${want * mod}` : `${want * mod}`) : ""}`, `[SHORT REST] ${record.name} spends ${plural(want, "Hit Point Die")}`, from);
+          const healed = healBy(Math.max(want, rolled.total));
+          setAt(data, spec.hitDice.used, num(at(data, spec.hitDice.used), 0) + want);
+          words.push(`${plural(want, "Hit Point Die")} spent, ${healed} HP back`);
+        }
       } else words.push(left ? "no Hit Point Dice needed" : "no Hit Point Dice left");
     }
     // Hit Point Dice back on a short rest (FG's fast healing: a quarter of them).

@@ -363,7 +363,8 @@ export function BookPageView({ shared, pageRef, onLoaded, onName }: { shared: Sh
   if (!page) return <section className="book-page-sheet loading" data-book-page={pageRef.id}><h2>{pageRef.name}</h2></section>;
   const editing = gm && unlocked;
   // Keep the page as it is now (the first change copies the book's page; its sounds come along as links).
-  const keep = async (blocks: BookBlock[], name = page.name) => {
+  const keep = async (blocks: BookBlock[], name = page.name): Promise<boolean> => {
+    const prev = page;
     let next = blocks;
     const sounds = session.bookSounds[`${book}|${page.id}`];
     if (!page.edited && sounds?.blocks.length) {
@@ -372,8 +373,16 @@ export function BookPageView({ shared, pageRef, onLoaded, onName }: { shared: Sh
       for (const item of around) next.splice(item.block + 1, 0, { id: newId(), kind: "links", links: [{ kind: "sound", sound: item.sound, soundKind: item.kind, label: item.label }] });
       for (const item of sounds.blocks) session.setBookSound({ book, page: page.id, action: "remove", id: item.id });
     }
+    setError("");
     setPage({ ...page, name, blocks: next, edited: true });
-    await session.editBookPage({ book, page: page.id, action: "set", name, blocks: next.map(toKeep) }).catch((reason: Error) => setError(reason.message));
+    try {
+      await session.editBookPage({ book, page: page.id, action: "set", name, blocks: next.map(toKeep) });
+      return true;
+    } catch (reason) {
+      setPage(prev);
+      setError(reason instanceof Error ? reason.message : String(reason));
+      return false;
+    }
   };
   const change = (index: number, patch: Partial<BookBlock>) => void keep(page.blocks.map((block, at) => (at === index ? ({ ...block, ...patch } as BookBlock) : block)));
   const insert = (at: number, block: BookBlock) => {
@@ -485,11 +494,14 @@ export function BookPageView({ shared, pageRef, onLoaded, onName }: { shared: Sh
             <button
               type="button"
               disabled={!mdDraft.trim()}
-              onClick={() => {
+              onClick={async () => {
                 const parsed = markdownToBlocks(mdDraft);
-                if (parsed.length) void keep([...page.blocks, ...parsed]);
-                setMdDraft("");
-                setMdOpen(false);
+                if (!parsed.length) return;
+                const ok = await keep([...page.blocks, ...parsed]);
+                if (ok) {
+                  setMdDraft("");
+                  setMdOpen(false);
+                }
               }}
             >
               Insert Blocks

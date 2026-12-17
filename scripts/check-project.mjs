@@ -3,7 +3,7 @@
 import { spawnSync } from "node:child_process";
 import { closeSync, mkdirSync, mkdtempSync, openSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -15,7 +15,8 @@ for (let i = 0; i < args.length; i += 1) {
   else if (args[i] === "--out" && args[i + 1]) outDir = args[++i];
   else throw new Error("Usage: npm run check:project [-- --desktop] [--out <dir>]");
 }
-const folder = outDir ? (mkdirSync(outDir, { recursive: true }), outDir) : mkdtempSync(join(tmpdir(), "mvtt-checks-"));
+const resolvedOut = outDir ? resolve(outDir) : "";
+const folder = resolvedOut ? (mkdirSync(resolvedOut, { recursive: true }), resolvedOut) : mkdtempSync(join(tmpdir(), "mvtt-checks-"));
 const results = [];
 const checks = `
   adnd2e astra attack bfrpg-spells bfrpg bookkeeping cairn campaign-files upgrade cards cast-text

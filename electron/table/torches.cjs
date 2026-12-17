@@ -16,7 +16,7 @@ function createTorchTimers({ saved, hiddenFor, clients, map, prep, combat, effec
       if (!item || typeof item.key !== "string" || !item.key) continue;
       const leftMs = Number(item.leftMs);
       if (!Number.isFinite(leftMs) || leftMs <= 0) continue;
-      savedTorches.set(item.key, { lightName: String(item.lightName ?? ""), totalMs: Number(item.totalMs) || 0, leftMs, warned: Boolean(item.warned) });
+      savedTorches.set(item.key, { lightName: String(item.lightName ?? ""), totalMs: Number(item.totalMs) || 0, leftMs, warned: Boolean(item.warned), paused: Boolean(item.paused) });
     }
   }
   let torchLastTick = Date.now();
@@ -254,7 +254,7 @@ function createTorchTimers({ saved, hiddenFor, clients, map, prep, combat, effec
         // If the light effect was paused/snuffed (rather than removed), preserve its exact remaining fuel time
         // so relighting later resumes without losing the remaining oil or torch duration.
         if (pausedEffects.has(id) && old && old.leftMs > 0) {
-          savedTorches.set(id, { lightName: old.lightName, totalMs: old.totalMs, leftMs: old.leftMs, warned: Boolean(old.warned) });
+          savedTorches.set(id, { lightName: old.lightName, totalMs: old.totalMs, leftMs: old.leftMs, warned: Boolean(old.warned), paused: true });
         }
         torchClocks.delete(id);
         changed = true;
@@ -307,7 +307,7 @@ function createTorchTimers({ saved, hiddenFor, clients, map, prep, combat, effec
         const rec = clock.recordId ? records?.get?.(clock.recordId) ?? null : null;
         if (eff && bookkeeping?.()?.extinguishLight) {
           if (!bookkeeping().withinLightGrace?.(eff) && clock.leftMs > 0) {
-            savedTorches.set(key, { lightName: clock.lightName, totalMs: clock.totalMs, leftMs: clock.leftMs, warned: Boolean(clock.warned) });
+            savedTorches.set(key, { lightName: clock.lightName, totalMs: clock.totalMs, leftMs: clock.leftMs, warned: Boolean(clock.warned), paused: true });
           }
           void bookkeeping()
             .extinguishLight(to, eff, rec, { role: "dm", name: "GM" })
@@ -372,6 +372,7 @@ function createTorchTimers({ saved, hiddenFor, clients, map, prep, combat, effec
       changed = true;
     }
     for (const [key, savedItem] of [...savedTorches.entries()]) {
+      if (savedItem.paused) continue;
       savedItem.leftMs -= stepMs;
       if (savedItem.leftMs <= 0) savedTorches.delete(key);
     }
@@ -380,7 +381,21 @@ function createTorchTimers({ saved, hiddenFor, clients, map, prep, combat, effec
     if (changed) sendTorches();
   }
 
-  return { torchClocks, torchListFor, sendTorches, syncTorches, advanceTorches, torchAction, lightPresetOf };
+  function persistedTorches() {
+    const out = [];
+    const seen = new Set();
+    for (const { key, lightName, totalMs, leftMs, warned } of torchClocks.values()) {
+      seen.add(key);
+      out.push({ key, lightName, totalMs, leftMs: Math.max(0, Math.round(leftMs)), warned: Boolean(warned), paused: false });
+    }
+    for (const [key, item] of savedTorches.entries()) {
+      if (seen.has(key) || !(item.leftMs > 0)) continue;
+      out.push({ key, lightName: item.lightName, totalMs: item.totalMs, leftMs: Math.max(0, Math.round(item.leftMs)), warned: Boolean(item.warned), paused: Boolean(item.paused) });
+    }
+    return out;
+  }
+
+  return { torchClocks, torchListFor, sendTorches, syncTorches, advanceTorches, torchAction, lightPresetOf, persistedTorches };
 }
 
 module.exports = { createTorchTimers };

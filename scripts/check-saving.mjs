@@ -110,13 +110,14 @@ try {
   assert(!fs.existsSync(log));
   assert.equal(backups, 0);
   // Restart deadlines at the beginning of this sitting.
+  // Defaults (shared/save-policy.mjs): combat=1 min, editor=1 min, table=2 min, text idle=2.5 s.
   saver.checkpoint(true);
   move = 1;
   saver.change("table");
   edit(0, { hp: 8 }, true);
   round = 2;
   saver.change("combat");
-  tick(119999);
+  tick(59999);
   assert(!fs.existsSync(log));
   tick(1);
   assert.equal(read().combat.round, 2);
@@ -124,19 +125,19 @@ try {
   assert.equal(read().map.move, 0);
   move = 2;
   saver.change("table");
-  tick(479999);
+  tick(59999);
   assert.equal(read().map.move, 0);
   tick(1);
   assert.equal(read().map.move, 2);
   move = 3;
   saver.change("editor");
-  tick(120000);
+  tick(60000);
   assert.equal(read().map.move, 3);
   live.push({ id: "story", type: "story", name: "Tale", data: {} });
   edit(2, { text: "first" });
-  tick(4000);
+  tick(2000);
   edit(2, { text: "last" });
-  tick(4999);
+  tick(2499);
   assert.equal(read().records.length, 2);
   tick(1);
   assert.equal(read().records[2].data.text, "last");

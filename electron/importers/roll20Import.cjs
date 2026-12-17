@@ -51,16 +51,19 @@ function convertRoll20Character(char) {
       },
     };
   }
+  const hpWounds = Math.max(0, hpMax - hpCur);
+  const hpTemp = Math.max(0, num(val("hp_temp", 0), 0));
   return {
     type: "character",
     name: String(char.name || "Character"),
     data: {
+      ruleset: "dnd5e",
       name: String(char.name || "Character"),
       racename: String(val("race", "")),
       background: String(val("background", "")),
       alignment: String(val("alignment", "")),
       abilities,
-      hp: { total: hpMax, current: hpCur },
+      hp: { total: hpMax, wounds: hpWounds, ...(hpTemp ? { temporary: hpTemp } : {}) },
       ac: { total: ac },
       speed: { base: num(val("speed", 30), 30) },
       notes: String(char.bio || ""),

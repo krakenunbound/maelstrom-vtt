@@ -289,17 +289,26 @@ function importFoundryWorld(worldFolder, { campaignFile, name = "", foundryDataD
       } else if (dnd5e) {
         const s = actor.system ?? {};
         const AB = { str: "strength", dex: "dexterity", con: "constitution", int: "intelligence", wis: "wisdom", cha: "charisma" };
+        const hpTotal = Math.max(1, Number(s.attributes?.hp?.max ?? s.attributes?.hp?.value) || 1);
+        const rawHpVal = Number(s.attributes?.hp?.value);
+        const hpWounds = Number.isFinite(rawHpVal) ? Math.max(0, hpTotal - rawHpVal) : 0;
+        const hpTemp = Math.max(0, Number(s.attributes?.hp?.temp ?? 0) || 0);
         data = {
+          ruleset: "dnd5e",
           name: actor.name,
           race: (actor.items ?? []).find((i) => i.type === "race")?.name ?? String(s.details?.race ?? ""),
           background: (actor.items ?? []).find((i) => i.type === "background")?.name ?? String(s.details?.background ?? ""),
           alignment: String(s.details?.alignment ?? ""),
           abilities: Object.fromEntries(Object.entries(AB).map(([k, full]) => [full, { score: Number(s.abilities?.[k]?.value ?? 10) }])),
-          hp: { total: Math.max(1, Number(s.attributes?.hp?.max ?? s.attributes?.hp?.value) || 1) },
+          hp: { total: hpTotal, wounds: hpWounds, ...(hpTemp ? { temporary: hpTemp } : {}) },
           notes: stripTags(s.details?.biography?.value ?? ""),
         };
       } else {
         data = convertSystemDoc(meta.system, "pregencharsheet", actor, sysHelpers) ?? { name: actor.name, notes: stripTags(actor.system?.details?.biography?.value ?? actor.system?.biography ?? "") };
+      }
+      if (!data.ruleset) {
+        const { rulesetFor } = require("../../shared/rulesets/registry.mjs");
+        data.ruleset = rulesetFor(created.ruleset).id;
       }
       const por = portraitMedia(actor.img);
       const tok = media(actor.prototypeToken?.texture?.src);
@@ -482,6 +491,8 @@ function importFoundryWorld(worldFolder, { campaignFile, name = "", foundryDataD
     /* non-fatal */
   }
 
+  const allWarnings = [...warnings, ...missingAssets.map((a) => `Missing asset: ${a}`)];
+
   return {
     ok: true,
     kind: "foundry-world",
@@ -491,10 +502,11 @@ function importFoundryWorld(worldFolder, { campaignFile, name = "", foundryDataD
     counts,
     totalRecords: records.length,
     characters: characterIds.length,
+    maps: copiedMaps.size,
     copiedMaps: copiedMaps.size,
     copiedAssets: copiedAssets.size,
     missingAssets,
-    warnings,
+    warnings: allWarnings,
   };
 }
 

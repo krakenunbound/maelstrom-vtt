@@ -49,16 +49,16 @@ function createBookPages({ saved, onChange, books, clients, shelf, canRead, clea
           .filter((page) => PAGE_ID.test(page.id)),
       })),
     }));
+  const MAX_PAGE_BLOCKS = 300;
   const bookContents = new Map(
     Object.entries(saved.bookContents && typeof saved.bookContents === "object" ? saved.bookContents : {})
-      .slice(0, 500)
       .map(([book, chapters]) => [book, cleanChapters(chapters)]),
   );
   const pagesIn = (chapters) => chapters.flatMap((chapter) => chapter.sections.flatMap((section) => section.pages));
+  // Never silently discard persisted edited pages on reload.
   const bookEdits = new Map(
     Object.entries(saved.bookEdits && typeof saved.bookEdits === "object" ? saved.bookEdits : {})
-      .slice(0, 2000)
-      .map(([key, page]) => [key, { name: text(page?.name, "").slice(0, 200), blocks: (Array.isArray(page?.blocks) ? page.blocks : []).map(cleanPageBlock).filter(Boolean).slice(0, 300) }]),
+      .map(([key, page]) => [key, { name: text(page?.name, "").slice(0, 200), blocks: (Array.isArray(page?.blocks) ? page.blocks : []).map(cleanPageBlock).filter(Boolean) }]),
   );
   // set: the page as the GM made it (its name and blocks); revert: back to the book's own page.
   function setBookPage(change) {
@@ -71,7 +71,11 @@ function createBookPages({ saved, onChange, books, clients, shelf, canRead, clea
     if (change?.action === "revert" && NEW_PAGE.test(page)) bookEdits.set(key, { name: listed?.name ?? bookEdits.get(key)?.name ?? "", blocks: [] });
     else if (change?.action === "revert") bookEdits.delete(key);
     else if (change?.action === "set") {
-      const blocks = (Array.isArray(change.blocks) ? change.blocks : []).slice(0, 300).map(cleanPageBlock).filter(Boolean);
+      const rawBlocks = Array.isArray(change.blocks) ? change.blocks : [];
+      if (rawBlocks.length > MAX_PAGE_BLOCKS) {
+        throw new Error(`That page has ${rawBlocks.length} blocks (maximum is ${MAX_PAGE_BLOCKS}). Split long content across another page.`);
+      }
+      const blocks = rawBlocks.map(cleanPageBlock).filter(Boolean);
       const size = JSON.stringify(blocks).length;
       if (size > 900000) throw new Error("That page is too long to keep.");
       const name = text(change.name, "").slice(0, 200);

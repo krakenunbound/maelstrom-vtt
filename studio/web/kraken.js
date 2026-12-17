@@ -46,21 +46,27 @@
   // Into the image's master: walls, doors, lights, weather, and the painted map as its picture.
   let saving = null;
   let again = false;
+  const projectVersions = new WeakMap();
+  const versionOf = (p) => (p ? projectVersions.get(p) ?? 0 : 0);
   async function save(quiet) {
     if (!inFront()) {
       if (!quiet) S().toast('This tab is not the campaign map Maelstrom opened here.', true);
       return;
     }
     if (saving) { again = true; return saving; }
+    const targetProject = S().project;
+    const savedVersion = versionOf(targetProject);
     button.disabled = true;
     const label = button.textContent;
     if (!quiet) button.textContent = 'Saving…';
     saving = (async () => {
       try {
         // The same save as the agent's kraken action (kraken-save.js): every floor and encounter state.
-        const data = await window.KrakenSave.save({ project: S().project, M: window.KrakenAtlasModel, token, homeScene, homeKey, floorTokens,
+        const data = await window.KrakenSave.save({ project: targetProject, M: window.KrakenAtlasModel, token, homeScene, homeKey, floorTokens,
           flat: (options) => S().flat(options), forExport: (q) => window.KrakenLayers?.forExport?.(q) || q });
-        S().markSaved?.();
+        if (versionOf(targetProject) === savedVersion) {
+          S().markSaved?.(targetProject);
+        }
         button.dataset.saved = String(Date.now());
         if (quiet) return;
         if (data.floors > 1) S().toast(`Saved to Maelstrom: ${data.floors} floors and encounter states, each its own map in Campaign > Images, joined by their stairs.`);
@@ -86,9 +92,16 @@
     if (!sh || sh.changed.krakenWatched) return;
     const changed = sh.changed;
     sh.changed = (...args) => {
+      const activeProject = S().project;
+      if (activeProject) projectVersions.set(activeProject, versionOf(activeProject) + 1);
       changed(...args);
       clearTimeout(soon);
-      soon = setTimeout(() => save(true), 2000);
+      if (inFront()) {
+        const queuedProject = activeProject;
+        soon = setTimeout(() => {
+          if (inFront() && S().project === queuedProject) save(true);
+        }, 2000);
+      }
     };
     sh.changed.krakenWatched = true;
   };

@@ -404,7 +404,12 @@ function characterSheet(actor, media, link) {
   const subclassOf = (cls) => items.find((item) => item.type === "subclass" && (item.system?.classIdentifier ?? "") === (cls.system?.identifier ?? slug(cls.name)))?.name ?? "";
   const named = (type) => items.find((item) => item.type === type)?.name ?? "";
   const kindOf = (item) => item.system?.type?.value ?? "";
+  const hpTotal = Math.max(1, Number(s.attributes?.hp?.max ?? s.attributes?.hp?.value) || 1);
+  const rawHpVal = Number(s.attributes?.hp?.value);
+  const hpWounds = Number.isFinite(rawHpVal) ? Math.max(0, hpTotal - rawHpVal) : 0;
+  const hpTemp = Math.max(0, Number(s.attributes?.hp?.temp ?? 0) || 0);
   const sheet = {
+    ruleset: "dnd5e",
     name: actor.name,
     racename: named("race") || String(s.details?.race ?? ""),
     background: named("background") || String(s.details?.background ?? ""),
@@ -412,7 +417,7 @@ function characterSheet(actor, media, link) {
     exp: Number(s.details?.xp?.value) || 0,
     abilities: Object.fromEntries(Object.entries(ABILITY).map(([key, name]) => [name, { score: Number(s.abilities?.[key]?.value ?? 10), saveprof: Number(s.abilities?.[key]?.proficient) > 0 ? 1 : 0 }])),
     classes: rows(classes.map((cls) => ({ name: cls.name, level: Number(cls.system?.levels) || 1, hddie: String(cls.system?.hd?.denomination ?? cls.system?.hitDice ?? "d8"), ...(subclassOf(cls) ? { specialization: subclassOf(cls) } : {}) }))),
-    hp: { total: Number(s.attributes?.hp?.max ?? s.attributes?.hp?.value) || 1 },
+    hp: { total: hpTotal, wounds: hpWounds, ...(hpTemp ? { temporary: hpTemp } : {}) },
     speed: { base: Number(s.attributes?.movement?.walk) || 30 },
     skilllist: rows(Object.entries(s.skills ?? {}).filter(([, v]) => Number(v?.value) > 0).map(([key, v]) => ({ name: SKILL[key] ?? key, prof: Number(v.value) }))),
     languagelist: rows(list(s.traits?.languages?.value).map((name) => ({ name: TITLE(name) }))),

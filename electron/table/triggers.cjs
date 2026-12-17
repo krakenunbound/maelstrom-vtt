@@ -169,7 +169,7 @@ function createTableTriggers(ctx) {
     if (options.paused !== wasPaused) addChat({ id: "table", from: "Table", text: options.paused ? "The GM has paused the game." : "The game goes on.", at: Date.now(), kind: "story" });
     onChange("options");
     // What tokens show (names, health) and how distance counts are in each seat's map.
-    if (["diagonal", "healthNpc", "healthPc", "healthGm", "names", "effectsGm", "effectsNpc", "effectsPc", "partyVision", "woundCategories", "healthColors"].some((key) => key in next)) sendMaps();
+    if (["diagonal", "healthNpc", "healthPc", "healthGm", "names", "effectsGm", "effectsNpc", "effectsPc", "partyVision", "tokenFog", "woundCategories", "healthColors"].some((key) => key in next)) sendMaps();
     // What players see on the party sheet (FG's PSMN, PSIN): every seat's view again.
     if (["partyDetails", "partyCarried"].some((key) => key in next)) sendParty();
     // A bookkeeping switch changed: the load's effects (and the games whose rules count the load) follow.

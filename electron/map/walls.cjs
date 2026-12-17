@@ -12,8 +12,8 @@ const { cleanRegion, MAX_REGIONS, cleanMapSound, MAX_MAP_SOUNDS } = require("./r
 // normal, 30 proximity, 40 distance), with FG's kinds.
 const SENSES = [0, 10, 20, 30, 40];
 
-// Walls an image may hold from Map Studio (FG maps run to many thousands of segments).
-const MAX_WALLS_STUDIO = 20000;
+// Walls an image may hold from Map Studio (unified with savedMap MAX_WALLS).
+const MAX_WALLS_STUDIO = MAX_WALLS;
 
 // Weather Map Studio can hold (krakenBridge.cjs TO_STUDIO_FX); any other kind stays as the table had it.
 const STUDIO_WEATHER = new Set(["rain", "snow", "blizzard", "fog", "clouds", "water"]);

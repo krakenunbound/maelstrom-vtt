@@ -13,11 +13,13 @@ export function RestButtons({ session, recordId, rests, customRests = [], hitDic
   const visibleCustom = (customRests ?? []).filter((item) => item?.id && (!item.gmOnly || session.role === "dm"));
   const hasShort = Boolean(rests?.short);
   const hasLong = Boolean(rests?.long && session.role === "dm");
+  const maxDice = hitDice !== null ? Math.max(0, hitDice) : 0;
+  const effectiveDice = hitDice !== null ? Math.min(Math.max(0, Math.round(dice)), maxDice) : 0;
   if (!hasShort && !hasLong && visibleCustom.length === 0) return null;
   const go = (kind: string, label?: string) => {
     setBusy(true);
     void session
-      .rest(party ? null : (recordId ?? null), kind, kind === "short" && hitDice !== null && !party ? { hitDice: dice } : {})
+      .rest(party ? null : (recordId ?? null), kind, kind === "short" && hitDice !== null && !party ? { hitDice: effectiveDice } : {})
       .then((result) => {
         onError("");
         onDone?.(party ? `The party takes ${label ? label : `a ${kind} rest`}${Number(result.hours) ? `: ${result.hours} hour${Number(result.hours) === 1 ? "" : "s"} pass` : ""}.` : "");
@@ -32,7 +34,7 @@ export function RestButtons({ session, recordId, rests, customRests = [], hitDic
         <>
           {hitDice !== null && !party ? (
             <label className="rest-dice" title="Hit Point Dice to spend on the short rest">
-              <input type="number" min={0} max={Math.max(0, hitDice)} value={Math.min(dice, Math.max(0, hitDice))} onChange={(event) => setDice(Math.max(0, Number(event.target.value) || 0))} aria-label="Hit Point Dice to spend" />
+              <input type="number" min={0} max={maxDice} value={effectiveDice} onChange={(event) => setDice(Math.min(maxDice, Math.max(0, Math.round(Number(event.target.value) || 0))))} aria-label="Hit Point Dice to spend" />
               <small className="hint">of {hitDice} HD</small>
             </label>
           ) : null}

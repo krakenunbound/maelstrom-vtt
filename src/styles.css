@@ -24,9 +24,16 @@ select option:checked { background-color: var(--brass-dim, #6b4f24); color: #fff
 
 * { box-sizing: border-box; }
 
-html, body, #root {
+html {
+  width: 100%;
   height: 100%;
-  height: 100dvh;
+  margin: 0;
+  overflow: hidden;
+}
+
+body, #root {
+  width: calc(100vw / var(--ui-scale, 1));
+  height: calc(100dvh / var(--ui-scale, 1));
   margin: 0;
 }
 

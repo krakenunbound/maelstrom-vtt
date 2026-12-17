@@ -446,14 +446,17 @@ export function SmartImportPanel({
     try {
       if (isCampaignKind(item.kind)) {
         const res = await api.importCampaign({ path: item.path });
-        const warns = Array.isArray(res.warnings) ? res.warnings : [];
+        const extraMissing = Array.isArray((res as { missingAssets?: string[] }).missingAssets) ? (res as { missingAssets: string[] }).missingAssets.map((m) => `Missing asset: ${m}`) : [];
+        const rawWarns = Array.isArray(res.warnings) ? res.warnings : [];
+        const warns = [...new Set([...rawWarns, ...extraMissing])];
+        const mapCount = res.maps ?? (res as { copiedMaps?: number }).copiedMaps ?? (res as { copiedAssets?: { images?: number } }).copiedAssets?.images ?? 0;
         const tone: "ok" | "warn" = warns.length > 0 ? "warn" : "ok";
         setRowStatus((prev) => ({
           ...prev,
           [item.path]: {
             tone,
             text: tone === "warn" ? `⚠ Imported (${warns.length} warning${warns.length === 1 ? "" : "s"})` : `✓ Imported`,
-            campaignSummary: { characters: res.characters ?? 0, totalRecords: res.totalRecords ?? 0, maps: res.maps ?? 0, warnings: warns },
+            campaignSummary: { characters: res.characters ?? 0, totalRecords: res.totalRecords ?? 0, maps: mapCount, warnings: warns },
           },
         }));
         if (warns.length > 0) setExpandedRows((prev) => ({ ...prev, [item.path]: true }));

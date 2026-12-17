@@ -42,17 +42,41 @@ export function QuickSearch({ session }: { session: Session }) {
   return <QuickSearchDialog session={session} onClose={() => setOpen(false)} />;
 }
 
+type BookFindHit = {
+  book: string;
+  bookTitle: string;
+  kind: "page" | "record" | "picture";
+  page?: string;
+  path?: string;
+  file?: string;
+  type: string;
+  name: string;
+  snippet?: string;
+};
+
 function QuickSearchDialog({ session, onClose }: { session: Session; onClose: () => void }) {
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState(0);
-  const [bookHits, setBookHits] = useState<SearchHit[]>([]);
+  const [bookSearch, setBookSearch] = useState<{ query: string; status: "loading" | "done" | "error"; hits: BookFindHit[] }>({ query: "", status: "done", hits: [] });
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
   const windows = useWindows();
   const bookWindows = useBookWindows();
+  const navRef = useRef({ windows, bookWindows, theaterCommand: session.theaterCommand });
+  navRef.current = { windows, bookWindows, theaterCommand: session.theaterCommand };
   const gm = session.role === "dm";
+  const activeBooks = gm ? session.bookShelf.active : session.bookShelf.shared;
+  const shelfKey = activeBooks.join("|");
 
   useEffect(() => {
-    requestAnimationFrame(() => inputRef.current?.focus());
+    previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const frame = requestAnimationFrame(() => inputRef.current?.focus());
+    return () => {
+      cancelAnimationFrame(frame);
+      const prev = previousFocusRef.current;
+      if (prev && prev.isConnected) prev.focus();
+    };
   }, []);
 
   const items = useMemo<SearchHit[]>(() => {
@@ -95,22 +119,21 @@ function QuickSearchDialog({ session, onClose }: { session: Session; onClose: ()
           label: act.name,
           category: "Stage Act",
           detail: act.subtitle || "Launch Theater Stage Act",
-          open: () => session.theaterCommand({ action: "live", id: act.id }),
+          open: () => navRef.current.theaterCommand({ action: "live", id: act.id }),
         });
       }
     }
     for (const win of quickWindows) {
       if (win.gmOnly && !gm) continue;
       if (win.id === "win-effects" && !gm && session.options.playerEffects === "none") continue;
-      list.push({ id: win.id, label: win.label, category: "Window", open: () => windows.open(win.kind, win.title) });
+      list.push({ id: win.id, label: win.label, category: "Window", open: () => navRef.current.windows.open(win.kind, win.title) });
     }
-    const books = gm ? session.bookShelf.active : session.bookShelf.shared;
-    for (const book of books) {
+    for (const book of activeBooks) {
       list.push({
         id: `book-${book}`,
         label: book,
         category: "Book",
-        open: () => bookWindows.openBook(book, book),
+        open: () => navRef.current.bookWindows.openBook(book, book),
       });
     }
     for (const record of Object.values(session.records)) {
@@ -121,50 +144,55 @@ function QuickSearchDialog({ session, onClose }: { session: Session; onClose: ()
         label: record.name || "(Unnamed)",
         category: cat,
         detail: record.owner ? `Owner: ${record.owner}` : undefined,
-        open: () => windows.open(kind, record.name || cat, record.id),
+        open: () => navRef.current.windows.open(kind, record.name || cat, record.id),
       });
     }
     return list;
-  }, [session.records, session.bookShelf.active, session.bookShelf.shared, session.options.playerEffects, session.theater?.acts, gm, windows, bookWindows, session]);
+  }, [session.records, activeBooks, session.options.playerEffects, session.theater?.acts, gm]);
 
   const deferredQuery = useDeferredValue(query);
-  // Also search active books on demand when the user types 2+ characters.
+  const trimmedQuery = deferredQuery.trim();
+  const bookFetch = session.bookFetch;
+
+  // Search active/shared books on demand using the global "find" protocol when the user types 2+ characters.
   useEffect(() => {
-    const q = deferredQuery.trim();
-    const books = gm ? session.bookShelf.active : session.bookShelf.shared;
-    if (q.length < 2 || !books.length) {
-      setBookHits([]);
-      return;
-    }
+    if (trimmedQuery.length < 2 || !shelfKey) return;
     let cancelled = false;
     const timer = window.setTimeout(() => {
-      void session
-        .bookFetch<{ hits?: { book: string; path: string; title?: string; name?: string; kind?: string }[] }>("search", { q, limit: "15" })
+      if (cancelled) return;
+      setBookSearch((prev) => (prev.query === trimmedQuery && prev.status === "loading" ? prev : { query: trimmedQuery, status: "loading", hits: [] }));
+      void bookFetch<{ query: string; total: number; results: BookFindHit[] }>("find", { q: trimmedQuery })
         .then((res) => {
           if (cancelled) return;
-          const rows = Array.isArray(res?.hits) ? res.hits : [];
-          setBookHits(
-            rows.slice(0, 12).map((hit, idx) => ({
-              id: `bookhit-${hit.book}-${hit.path}-${idx}`,
-              label: hit.name || hit.title || hit.path,
-              category: hit.kind ? `Book ${hit.kind}` : "Book Entry",
-              detail: hit.book,
-              open: () => {
-                if (hit.kind && hit.kind !== "page") windows.open("bookrecord", hit.name || hit.title || hit.book, `${hit.book}|${hit.path}`);
-                else bookWindows.openPage(hit.book, hit.path, hit.title || hit.book);
-              },
-            })),
-          );
+          const rows = Array.isArray(res?.results) ? res.results.slice(0, 15) : [];
+          setBookSearch({ query: trimmedQuery, status: "done", hits: rows });
         })
         .catch(() => {
-          if (!cancelled) setBookHits([]);
+          if (!cancelled) setBookSearch({ query: trimmedQuery, status: "error", hits: [] });
         });
-    }, 140);
+    }, 160);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [deferredQuery, gm, session, windows, bookWindows]);
+  }, [trimmedQuery, shelfKey, bookFetch]);
+
+  const bookHits = useMemo<SearchHit[]>(() => {
+    if (trimmedQuery.length < 2 || bookSearch.query !== trimmedQuery || !bookSearch.hits.length) return [];
+    return bookSearch.hits.map((hit, idx) => ({
+      id: `bookhit-${hit.book}-${hit.kind}-${hit.page ?? hit.path ?? hit.file ?? idx}`,
+      label: hit.name || hit.page || hit.path || hit.file || hit.bookTitle,
+      category: hit.kind === "page" ? "Book Page" : hit.kind === "picture" ? "Book Picture" : hit.type ? `Book ${hit.type}` : "Book Record",
+      detail: hit.bookTitle || hit.book,
+      open: () => {
+        const { windows: w, bookWindows: bw } = navRef.current;
+        if (hit.kind === "page" && hit.page) bw.openBook(hit.book, hit.bookTitle || hit.book, hit.page);
+        else if (hit.kind === "record" && hit.path && hit.type === "encounter" && gm) w.open("story", hit.name, hit.path);
+        else if (hit.kind === "record" && hit.path) bw.openRecord(hit.book, hit.path, hit.name);
+        else if (hit.kind === "picture" && hit.file) bw.openPicture({ book: hit.book, file: hit.file, name: hit.name });
+      },
+    }));
+  }, [trimmedQuery, bookSearch, gm]);
 
   const indexed = useMemo(
     () =>
@@ -176,7 +204,7 @@ function QuickSearchDialog({ session, onClose }: { session: Session; onClose: ()
     [items],
   );
   const filtered = useMemo(() => {
-    const terms = deferredQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const terms = trimmedQuery.toLowerCase().split(/\s+/).filter(Boolean);
     if (!terms.length) return items.slice(0, 30);
     const q = terms[0];
     const local = indexed
@@ -190,13 +218,22 @@ function QuickSearchDialog({ session, onClose }: { session: Session; onClose: ()
       .slice(0, 30)
       .map((entry) => entry.item);
     return [...local, ...bookHits].slice(0, 40);
-  }, [indexed, items, deferredQuery, bookHits]);
+  }, [indexed, items, trimmedQuery, bookHits]);
+
+  // Keep keyboard-selected option visible inside the scroll container.
+  useEffect(() => {
+    const el = listRef.current?.querySelector<HTMLElement>('[aria-selected="true"]');
+    el?.scrollIntoView({ block: "nearest" });
+  }, [picked, filtered.length]);
 
   const choose = (hit: SearchHit | undefined) => {
     if (!hit) return;
     onClose();
     hit.open();
   };
+
+  const searchingBooks = trimmedQuery.length >= 2 && Boolean(shelfKey) && bookSearch.query === trimmedQuery && bookSearch.status === "loading";
+  const bookSearchFailed = trimmedQuery.length >= 2 && Boolean(shelfKey) && bookSearch.query === trimmedQuery && bookSearch.status === "error";
 
   return (
     <div className="quick-search-backdrop" role="presentation" onPointerDown={onClose}>
@@ -228,25 +265,31 @@ function QuickSearchDialog({ session, onClose }: { session: Session; onClose: ()
           />
           <kbd>Ctrl+K</kbd>
         </div>
-        <div className="quick-search-list" role="listbox">
+        <div ref={listRef} className="quick-search-list" role="listbox">
           {filtered.length === 0 ? (
-            <p className="quick-search-empty">No matching records, books, or windows.</p>
+            <p className="quick-search-empty">
+              {searchingBooks ? "Searching active books…" : bookSearchFailed ? "No local matches (book search unavailable)." : "No matching records, books, or windows."}
+            </p>
           ) : (
-            filtered.map((hit, index) => (
-              <button
-                key={hit.id}
-                type="button"
-                role="option"
-                aria-selected={index === picked}
-                className={index === picked ? "quick-search-hit on" : "quick-search-hit"}
-                onMouseEnter={() => setPicked(index)}
-                onClick={() => choose(hit)}
-              >
-                <span className="quick-search-cat">{hit.category}</span>
-                <span className="quick-search-name">{hit.label}</span>
-                {hit.detail ? <small className="quick-search-detail">{hit.detail}</small> : null}
-              </button>
-            ))
+            <>
+              {filtered.map((hit, index) => (
+                <button
+                  key={hit.id}
+                  type="button"
+                  role="option"
+                  aria-selected={index === picked}
+                  className={index === picked ? "quick-search-hit on" : "quick-search-hit"}
+                  onMouseEnter={() => setPicked(index)}
+                  onClick={() => choose(hit)}
+                >
+                  <span className="quick-search-cat">{hit.category}</span>
+                  <span className="quick-search-name">{hit.label}</span>
+                  {hit.detail ? <small className="quick-search-detail">{hit.detail}</small> : null}
+                </button>
+              ))}
+              {searchingBooks ? <p className="quick-search-empty">Searching active books…</p> : null}
+              {bookSearchFailed ? <p className="quick-search-empty">Book text search could not be reached.</p> : null}
+            </>
           )}
         </div>
       </div>

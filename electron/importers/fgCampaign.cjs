@@ -261,6 +261,15 @@ function cncAbilityBonus(score) {
 // Normalize & derive an imported FG character so sheets display Class, Check bonuses, Melee/Ranged, and AC breakdown immediately.
 function normalizeFgCharacter(fields, krakenRuleset) {
   const out = structuredClone(fields);
+  const { rulesetFor } = require("../../shared/rulesets/registry.mjs");
+  const targetRulesetId = rulesetFor(krakenRuleset).id;
+  if (!out.ruleset && targetRulesetId) out.ruleset = targetRulesetId;
+  if (targetRulesetId === "dnd5e") {
+    const hpTotal = Math.max(1, Number(out.hp?.total ?? out.hp?.max ?? out.hp ?? 1) || 1);
+    const hpWounds = Math.max(0, Number(out.hp?.wounds ?? 0) || 0);
+    const hpTemp = Math.max(0, Number(out.hp?.temporary ?? out.hp?.temp ?? 0) || 0);
+    out.hp = { ...(typeof out.hp === "object" && out.hp ? out.hp : {}), total: hpTotal, wounds: hpWounds, ...(hpTemp ? { temporary: hpTemp } : {}) };
+  }
   const isCnc = /castles\s*&\s*crusades|siege/i.test(String(krakenRuleset ?? ""));
   if (isCnc) {
     // C&C sheet header (cnc.classes) reads `packages` entries with packagetype === "class"
@@ -579,8 +588,19 @@ function importFgCampaign(folder, { campaignFile, name = "", books = null, ownMa
 
   if (mapsDir && parsed.files.images.length) {
     fs.mkdirSync(mapsDir, { recursive: true });
+    const usedNames = new Set();
     for (const img of parsed.files.images) {
-      const destName = img.rel.replaceAll("/", "_");
+      let destName = img.rel.replaceAll("/", "_");
+      if (usedNames.has(destName.toLowerCase())) {
+        const ext = path.extname(destName);
+        const stem = ext ? destName.slice(0, -ext.length) : destName;
+        const hash = crypto.createHash("sha256").update(img.rel).digest("hex").slice(0, 6);
+        let candidate = `${stem}_${hash}${ext}`;
+        let n = 2;
+        while (usedNames.has(candidate.toLowerCase())) candidate = `${stem}_${hash}_${n++}${ext}`;
+        destName = candidate;
+      }
+      usedNames.add(destName.toLowerCase());
       const dest = path.join(mapsDir, destName);
       fs.copyFileSync(img.full, dest);
       copiedImages.push({ rel: `images/${img.rel}`, file: destName });
@@ -733,6 +753,11 @@ function importFgCampaign(folder, { campaignFile, name = "", books = null, ownMa
     /* non-fatal if backup dir unavailable */
   }
 
+  const warnings = [
+    ...parsed.diagnostics.missingMedia.map((m) => `Missing media: ${m}`),
+    ...unmatchedModules.map((m) => `Unmatched FG module: ${m}`),
+  ];
+
   return {
     ok: true,
     kind: "fg-campaign",
@@ -740,6 +765,7 @@ function importFgCampaign(folder, { campaignFile, name = "", books = null, ownMa
     counts: parsed.counts,
     totalRecords: records.length,
     characters: parsed.characterIds.length,
+    maps: copiedImages.length,
     copiedAssets: {
       images: copiedImages.length,
       tokens: copiedTokens.size,
@@ -747,6 +773,7 @@ function importFgCampaign(folder, { campaignFile, name = "", books = null, ownMa
     },
     activatedBooks,
     unmatchedModules,
+    warnings,
     diagnostics: parsed.diagnostics,
   };
 }

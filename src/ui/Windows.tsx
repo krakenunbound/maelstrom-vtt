@@ -526,7 +526,11 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
       move(now.key, fitToScreen({ ...now, x: base.x, y: base.y, w: base.w, h: base.h }), false);
     };
     window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
+    window.addEventListener("kraken:ui-scale", onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("kraken:ui-scale", onResize);
+    };
   }, [item.key, item.kind, item.payload, item.popped, move]);
 
   // The drag is followed on the whole main window, so it carries on after the
