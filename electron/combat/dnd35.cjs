@@ -2,7 +2,7 @@
 function create(services) {
   const {
     SHORT_TYPE, applyWounds, changed, dropMissed, effectBonus, effectiveAc, effectDice, find, gmSecret, hasCondition,
-    health, landOn, mustGM, natural, newCard, num, postResult, publish, record, rollD20, spellResistance,
+    health, landOn, mustGM, natural, newCard, num, postResult, publish, record, resolveModuleKrit, rollD20, spellResistance,
     spending, state, table, targetsOf, vitals,
   } = services;
 
@@ -81,7 +81,8 @@ function create(services) {
         const before = source.hitOn[target.id];
         source.hitOn[target.id] = full ? [...(Array.isArray(before) ? before : []), now] : now;
       }
-      results.push({ target: target.name, total: rolled.total, ac, hit, crit, natural: die, ...(confirm ? { confirm: confirm.total } : {}) });
+      const krit = crit ? await resolveModuleKrit("crit", source, target, plan) : die === 1 ? await resolveModuleKrit("fumble", source, target, plan) : null;
+      results.push({ target: target.name, total: rolled.total, ac, hit, crit, natural: die, ...(confirm ? { confirm: confirm.total } : {}), ...(krit ? { krit } : {}) });
     }
     dropMissed(source, new Set(swings.map((swing) => swing.target.id)).size);
     changed();

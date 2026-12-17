@@ -96,9 +96,12 @@ export function KritsWindow({ session }: { session: Session }) {
     (key) => !source?.systems || source.systems[key],
   );
 
+  const isTwoSix = /traveller|mgt2/i.test(rulesetLabel);
   const sectionNote = isCkg
     ? "On an attack a natural 20 is a critical hit and a natural 1 is a fumble (Castle Keeper's Guide, Chapter 17). The host rolls the table and applies the result on the combat tracker."
-    : `Loaded from ${source?.book || "active Crits & Fumbles module"} (${source?.tableCount ?? 0} tables). On a natural 20 or 1, the host rolls the loaded module's table for the attack type and applies or queues the result for DM review.`;
+    : isTwoSix
+      ? `Loaded from ${source?.book || "active Crits & Fumbles module"} (${source?.tableCount ?? 0} tables). On an Exceptional Success (Effect +6 or higher) or Exceptional Failure (Effect −6 or lower) on 2d6, the host rolls the loaded module's table for the attack type and applies or queues the result for Referee review.`
+      : `Loaded from ${source?.book || "active Crits & Fumbles module"} (${source?.tableCount ?? 0} tables). On a natural 20 or 1, the host rolls the loaded module's table for the attack type and applies or queues the result for DM review.`;
 
   return (
     <div className="krits-window settings-window">

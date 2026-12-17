@@ -2,7 +2,7 @@
 function create(services, traveller) {
   const {
     applyWounds, changed, effectBonus, effectDice, find, health, landOn, mustGM, newCard, num,
-    options, record, shipDistance, spending, state, table, targetsOf, vitals,
+    options, record, resolveModuleKrit, shipDistance, spending, state, table, targetsOf, vitals,
   } = services;
 
   const rs = require("../../shared/starships/rules.mjs");
@@ -208,7 +208,8 @@ function create(services, traveller) {
       const armour = Math.max(0, vitals(target).ac - num(plan.ap, 0));
       table().postRoll(rolled, `[ATTACK] ${plan.name} [${hit ? "HIT" : "MISS"} ${rolled.total} vs 8, Effect ${effect >= 0 ? "+" : ""}${effect}]${hit && armour ? ` [ARMOUR ${armour}${plan.ap ? `, AP ${plan.ap}` : ""}]` : ""} -> [at ${target.name}]`, from, Boolean(target.hidden), { result: hit ? "HIT" : "MISS", by: plan.actor, against: 8, target: target.name });
       if (source && hit) source.effectOn[target.id] = effect;
-      results.push({ target: target.name, total: rolled.total, hit, effect });
+      const krit = traveller && effect >= 6 ? await resolveModuleKrit("crit", source, target, plan) : traveller && effect <= -6 ? await resolveModuleKrit("fumble", source, target, plan) : null;
+      results.push({ target: target.name, total: rolled.total, hit, effect, ...(krit ? { krit } : {}) });
     }
     changed();
     return results;

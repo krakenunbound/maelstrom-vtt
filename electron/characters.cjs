@@ -20,6 +20,45 @@ function createBlank(table, name, seat) {
 async function build(table, input, owner, seat) {
   const game = forCampaign(table.ruleset?.());
   const rules = game ? game.character : legacy;
+  // Universal native pregen claiming: when a book's pregencharsheet already holds a native
+  // Maelstrom sheet (5E, 3.5E, PF1E, C&C, OSE, BECMI, Traveller, etc.), clone it cleanly with
+  // its embedded portrait/token and honor owner vs released (unclaimed) table staging.
+  if (input?.pregen && !game?.id?.includes("adnd2e")) {
+    const rawKey = String(input.pregen);
+    const wanted = rawKey.toLowerCase();
+    const list = table.records.list({ type: "pregencharsheet" });
+    const sheet =
+      table.records.get(rawKey) ??
+      list.find((item) => String(item.data?.fgPath ?? "").toLowerCase() === wanted) ??
+      list.find((item) => String(item.name).toLowerCase() === wanted);
+    if (sheet && sheet.type === "pregencharsheet" && sheet.data && typeof sheet.data === "object") {
+      const cloned = structuredClone(sheet.data);
+      delete cloned.fgPath;
+      if (typeof cloned.portrait === "string" && cloned.portrait && !cloned.portrait.includes("@") && !cloned.portrait.startsWith("characters/") && !cloned.portrait.startsWith("kraken-games/") && sheet.source) {
+        cloned.portrait = `${cloned.portrait}@${sheet.source}`;
+      }
+      if (typeof cloned.token === "string" && cloned.token && !cloned.token.includes("@") && !cloned.token.startsWith("characters/") && !cloned.token.startsWith("kraken-games/") && sheet.source) {
+        cloned.token = `${cloned.token}@${sheet.source}`;
+      } else if (cloned.portrait && !cloned.token) {
+        cloned.token = cloned.portrait;
+      }
+      let data = cloned;
+      if (typeof rules?.derive === "function") {
+        try {
+          data = await rules.derive(cloned, table);
+        } catch {
+          data = cloned;
+        }
+      }
+      const cleanName = String(input.name ?? "").trim() || sheet.name.replace(/\s*\((?:Level|Term)\s+\d+\)\s*$/i, "");
+      const released = Boolean(input.released) && !owner;
+      const record = table.records.create(
+        { type: "character", name: cleanName, owner: owner ?? "", visibility: owner ? "owner" : released ? "all" : "gm", data },
+        seat ?? table.seat,
+      );
+      return { rules: rules ?? legacy, built: { record, problems: [] }, spec: input };
+    }
+  }
   if (!rules?.build) throw new Error("This game has no character builder.");
   const spec = rules.gmForceOnly && seat.builtFor != null ? { ...input, force: false } : input;
   const built = await rules.build(table, spec, owner, seat);

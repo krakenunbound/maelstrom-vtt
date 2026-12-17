@@ -2,7 +2,7 @@
 function create(services, packHelpers) {
   const {
     SHORT_TYPE, applyWounds, changed, drawCard, effectAppliesTo, effectBonus, effectiveAc, effectDice, find, hasCondition, health, landOn, livePartsOf, mustGM,
-    natural, newCard, num, options, publish, putEffect, record, rulesetActions, sayTurning, signedNum,
+    natural, newCard, num, options, publish, putEffect, record, resolveModuleKrit, rulesetActions, sayTurning, signedNum,
     spellResistance, spending, state, table, targetsOf, vitals,
   } = services;
   const gameFor = typeof packHelpers === "function" ? packHelpers : packHelpers?.gameNamed;
@@ -197,7 +197,8 @@ function create(services, packHelpers) {
         const prev = plan.entry.hitOn[target.id];
         plan.entry.hitOn[target.id] = isFull ? [...(Array.isArray(prev) ? prev : []), entryHit] : entryHit;
       }
-      results.push({ ...(target ? { target: target.name } : {}), total: out.total, targetNumber: out.target, margin: out.margin, hit: target ? hit : hit, verdict, natural: out.natural });
+      const krit = natHit ? await resolveModuleKrit("crit", plan.entry, target, swing ?? plan) : natMiss ? await resolveModuleKrit("fumble", plan.entry, target, swing ?? plan) : null;
+      results.push({ ...(target ? { target: target.name } : {}), total: out.total, targetNumber: out.target, margin: out.margin, hit: target ? hit : hit, verdict, natural: out.natural, ...(krit ? { krit } : {}) });
     }
     changed();
     return results;

@@ -4,7 +4,7 @@ function create(services) {
     FROZEN, SHORT_TYPE, STATS, applyWounds, bleeds, changed, deathSaves, downStatus, dropHeld,
     dropMissed, effectAppliesTo, effectBonus, effectiveAc, effectDice, find, frozen, gmSecret, hasCondition,
     healBy, health, hostile, landOn, landMany, livePartsOf, markUsed, mustGM, natural, newCard, num, owner,
-    pickTargets, postResult, publish, putEffect, record, resultsShown, rollD20, setDeathSaves,
+    pickTargets, postResult, publish, putEffect, record, resolveModuleKrit, resultsShown, rollD20, setDeathSaves,
     shipDistance, spendApplied, state, table, targetsOf, vitals,
   } = services;
 
@@ -172,7 +172,8 @@ function create(services) {
       const label = `[ATTACK]${kind} ${plan.name}${advantage ? " [ADVANTAGE]" : edge.disadvantage ? " [DISADVANTAGE]" : ""}${edge.notes.length ? ` ${edge.notes.join(" ")}` : ""} [AC ${ac}] [${verdict} ${rolled.total} vs ${ac}]${converted ? " [CONVERTED TO CRIT]" : ""} -> [at ${target.name}]`;
       postResult(rolled, label, `[ATTACK] ${plan.name} -> [at ${target.name}]`, from, Boolean(target.hidden) || gmSecret(plan.entry), { result: crit ? "CRITICAL" : hit ? "HIT" : "MISS", by: plan.actor, against: ac, target: target.name }, plan.entry, target);
       if (source) source.hitOn[target.id] = crit ? "crit" : hit ? "hit" : "miss";
-      results.push({ target: target.name, total: rolled.total, ac, hit, crit, natural: die, advantage, disadvantage: edge.disadvantage });
+      const krit = crit ? await resolveModuleKrit("crit", source, target, plan, opts) : die === 1 ? await resolveModuleKrit("fumble", source, target, plan, opts) : null;
+      results.push({ target: target.name, total: rolled.total, ac, hit, crit, natural: die, advantage, disadvantage: edge.disadvantage, ...(krit ? { krit } : {}) });
     }
     dropMissed(source, results.length);
     for (const entry of [source, ...targets]) spendApplied(entry);

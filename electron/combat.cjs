@@ -510,6 +510,10 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
   // a mark on the attacker's next damage roll); what cannot be kept is told
   // to the GM. forced: { table, roll } for tests.
   async function resolveKrit(kind, source, target, ranged, opts, forced, context = {}) {
+    if (!forced) {
+      const modHit = await resolveModuleKrit(kind, source, target, { type: ranged ? "ranged" : "melee", name: context.weapon ?? "" }, opts);
+      if (modHit) return modHit;
+    }
     const settings = krits.cleanSettings(state.krits);
     const extra = krits.cleanExtra(state.kritsExtra);
     const isPC = source && record(source)?.type === "character";
@@ -536,6 +540,114 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
     table().say(`${tag} ${nameOf(source)}: ${lineText}${out.length ? `\n[APPLIED] ${out.join("; ")}` : ""}`, "Combat", settings.show === "gm");
     changed();
     return { kind, table: key, roll, title: row[2], applied: out };
+  }
+
+  // Generic module-driven Crits & Fumbles roller for any ruleset with an active
+  // Crits & Fumbles .kpack ("Critical Hit", "Fumble", and "Critical Hit - <Kind>" / "Fumble - <Kind>").
+  function pickModuleAttackKind(swing = {}, npc = false) {
+    const type = String(swing?.type ?? "").toLowerCase();
+    const name = String(swing?.name ?? "").toLowerCase();
+    const dmg = String(swing?.dmgtype ?? "").toLowerCase();
+    if (/\b(laser|plasma|fusion|stunner|arc|blaster|beam|thermal|energy|gauss|pulse)\b/.test(`${name} ${dmg}`)) return "energy";
+    if (/\b(rifle|pistol|shotgun|carbine|smg|autogun|revolver|snub|gun|cannon|machinegun|ballistic)\b/.test(`${name} ${dmg}`)) return "ballistic";
+    if (/ranged|missile/.test(type) || /\b(bow|crossbow|sling|dart|javelin|thrown|arrow|bolt)\b/.test(name)) return "missile";
+    if (/\b(slash|slashing)\b|^s\b/.test(dmg) || /\b(sword|axe|scimitar|falchion|glaive|cutlass|blade|katana|halberd|sabre|saber)\b/.test(name)) return "slashing";
+    if (/\b(pierc|piercing)\b|^p\b/.test(dmg) || /\b(spear|dagger|rapier|lance|pike|trident|pick|stiletto|knife|estoc)\b/.test(name)) return "piercing";
+    if (/\b(blud|bludgeon|crush)\b|^b\b/.test(dmg) || /\b(mace|club|hammer|flail|staff|maul|morningstar|warhammer|cudgel)\b/.test(name)) return "bludgeoning";
+    if (/\b(claw|bite|horn|gore|tail|sting|tentacle|talon|hoof|slam|fist|punch|unarmed|beak|tusk)\b/.test(name) || npc) return "natural";
+    return "melee";
+  }
+
+  function parseModuleKritEffects(title, text, kind) {
+    const fx = [];
+    const label = `Kraken ${title || (kind === "fumble" ? "Fumble" : "Critical")}`;
+    const words = String(text ?? "");
+    const whoDefault = kind === "fumble" ? "a" : "v";
+    const dmgMatch = /\b(?:add|deals?|takes?|suffers?)\s+(?:an extra\s+)?(\d+d\d+(?:[+-]\d+)?|\d+)\s+(?:extra\s+)?(?:bleed\s+|bonus\s+)?damage\b/i.exec(words);
+    if (dmgMatch) fx.push({ dmg: dmgMatch[1], title: title || label, who: /\battacker\b|\bshooter\b|\bwielder\b/i.test(words) ? "a" : whoDefault });
+    if (/\bknocked prone\b|\bfalls? prone\b/i.test(words)) fx.push({ effect: "Prone", dur: 0, who: /\battacker\b|\bshooter\b|\bwielder\b/i.test(words) ? "a" : whoDefault });
+    const acMatch = /(-?\d+)\s*(?:penalty\s+to\s+AC|to\s+AC|AC\s+penalty)/i.exec(words);
+    if (acMatch) fx.push({ effect: `${label}; AC: -${Math.abs(Number(acMatch[1]))}`, dur: 1, who: whoDefault });
+    const atkMatch = /(-?\d+)\s*(?:penalty\s+to\s+attack|on\s+(?:its|their|next)\s+attack|DM\s*-?\d+)/i.exec(words);
+    if (atkMatch) fx.push({ effect: `${label}; ATK: -${Math.abs(Number(atkMatch[1]))}`, dur: 1, who: whoDefault });
+    if (/\bdisadvantage on (?:its|their|the)?\s*next attack\b/i.test(words)) fx.push({ effect: `${label}; DISATK`, dur: 1, who: whoDefault });
+    if (/\badvantage on (?:its|their|the)?\s*next attack\b/i.test(words)) fx.push({ effect: `${label}; ADVATK`, dur: 1, who: "a" });
+    if (fx.length === 0) fx.push({ note: words || title });
+    return fx;
+  }
+
+  async function resolveModuleKrit(kind, source, target, swing = {}, opts = {}, forced = null) {
+    const bookTables = table().bookTables?.() ?? [];
+    const byName = new Map();
+    for (const r of bookTables) {
+      if (!r?.data?.tablerows) continue;
+      const n = String(r?.name ?? r?.data?.name ?? "").trim().toLowerCase();
+      if (/^(critical hit|fumble)(\s*-\s*.+)?$/i.test(n) && !byName.has(n)) byName.set(n, r);
+    }
+    if (!byName.size) return null;
+    const prefix = kind === "fumble" ? "fumble" : "critical hit";
+    const entryTable = byName.get(prefix);
+    const kindKey = pickModuleAttackKind(swing, Boolean(source && record(source)?.type === "npc"));
+    const candidates = [
+      `${prefix} - ${kindKey}`,
+      kindKey === "natural" ? `${prefix} - natural attack` : "",
+      kindKey === "missile" ? `${prefix} - ranged` : "",
+      kindKey === "energy" || kindKey === "ballistic" ? `${prefix} - ranged` : "",
+      kindKey === "slashing" || kindKey === "piercing" || kindKey === "bludgeoning" ? `${prefix} - melee` : "",
+    ].filter(Boolean);
+    const specificTable = candidates.map((k) => byName.get(k)).find(Boolean) ?? [...byName.entries()].find(([k]) => k.startsWith(`${prefix} - `))?.[1] ?? null;
+    if (!entryTable && !specificTable) return null;
+
+    const settings = krits.cleanSettings(state.krits);
+    const extra = krits.cleanExtra(state.kritsExtra);
+    const isPC = source && record(source)?.type === "character";
+    if (!forced) {
+      if (extra.enabled === "off") return null;
+      if (source && !isPC && settings.npc === "no") return null;
+      const chance = settings[kind === "crit" ? "crit" : "fumble"];
+      if (chance === "off" || (chance === "half" && table().dice.roll("1d2").total !== 1) || (chance === "third" && table().dice.roll("1d3").total !== 1)) return null;
+    }
+
+    const rollTableRecord = (rec, forcedRoll) => {
+      const rowsList = Object.values(rec.data.tablerows ?? {}).filter((r) => r && typeof r === "object");
+      const maxRange = Math.max(1, ...rowsList.map((r) => Number(r.torange) || 0));
+      const diceExpr = /^\d*d\d+$/i.test(String(rec.data.dice ?? "").trim()) ? String(rec.data.dice).trim().replace(/^d/i, "1d") : `1d${maxRange}`;
+      const rolled = Number(forcedRoll) || table().dice.roll(diceExpr).total;
+      const row = rowsList.find((r) => rolled >= Number(r.fromrange) && rolled <= Number(r.torange));
+      if (!row) return null;
+      const cells = Object.values(row.results ?? {})
+        .map((c) => String(c?.result ?? "").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim())
+        .filter(Boolean);
+      return { table: rec.name, dice: diceExpr, roll: rolled, title: cells[0] ?? rec.name, text: cells.slice(1).join(" ") || cells[0] || "" };
+    };
+
+    const lines = [];
+    let picked = entryTable ? rollTableRecord(entryTable, forced?.roll) : null;
+    if (picked) {
+      lines.push(`${picked.table} (${picked.dice} = ${picked.roll}): ${picked.title}.${picked.text && picked.text !== picked.title ? ` ${picked.text}` : ""}`);
+      if (/roll the matching|roll on the matching/i.test(picked.text) && specificTable) {
+        const sub = rollTableRecord(specificTable, forced?.subRoll);
+        if (sub) {
+          picked = sub;
+          lines.push(`${sub.table} (${sub.dice} = ${sub.roll}): ${sub.title}.${sub.text && sub.text !== sub.title ? ` ${sub.text}` : ""}`);
+        }
+      }
+    } else if (specificTable) {
+      picked = rollTableRecord(specificTable, forced?.roll);
+      if (picked) lines.push(`${picked.table} (${picked.dice} = ${picked.roll}): ${picked.title}.${picked.text && picked.text !== picked.title ? ` ${picked.text}` : ""}`);
+    }
+    if (!picked) return null;
+
+    const parts = parseModuleKritEffects(picked.title, picked.text, kind);
+    const context = { weapon: swing?.name ?? "", attackType: swing?.type ?? "" };
+    if (settings.auto === "ask") {
+      return { table: picked.table, roll: picked.roll, ...queueKritApproval({ kind, title: picked.title, lines, parts, source, target, context, settings, opts }) };
+    }
+    const out = await applyKrit(parts, kind, source, target, settings, opts, context);
+    const tag = kind === "fumble" ? "[KRAKEN FUMBLE]" : "[KRAKEN CRITICAL]";
+    table().say(`${tag} ${source?.name ?? "?"}: ${lines.join(" — ")}${out.length ? `\n[APPLIED] ${out.join("; ")}` : ""}`, "Combat", settings.show === "gm");
+    changed();
+    return { kind, table: picked.table, roll: picked.roll, title: picked.title, applied: out };
   }
 
   // A krit's parts put on the tracker (or, with Apply results off, only said):
@@ -2861,7 +2973,7 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
     cleanEntry, deathSaves, downStatus, drawCard, dropHeld, dropMissed, effectAppliesTo, effectBonus, effectiveAc,
     effectDice, find, frozen, gmSecret, hasCondition, hasWornGear, healBy, health, hostile, krits, landOn, landMany,
     livePartsOf, markUsed, mustGM, natural, newCard, num, options, owner, pickTargets, postResult,
-    publish, putEffect, queueKritApproval, record, reshuffleDeck, resolveKrit, resultsShown, rollD20, rulesetActions, sayTurning,
+    publish, putEffect, queueKritApproval, record, reshuffleDeck, resolveKrit, resolveModuleKrit, resultsShown, rollD20, rulesetActions, sayTurning,
     setDeathSaves, shipDistance, signedNum, spellResistance, spendApplied, spending, state, table,
     targetsOf, thresholds, vitals, withoutImmune,
   };
