@@ -336,6 +336,9 @@ function damageOf(body, actionRows, healSpan) {
   for (const match of body.matchAll(DAMAGE)) {
     const start = match.index ?? 0;
     if (healSpan && start >= healSpan[0] && start < healSpan[1]) continue;
+    // Skip healing phrases like "Cures 1d8 damage" or "Heals 2d8 damage" that appear alongside full heal text.
+    const beforeDmg = body.slice(Math.max(0, start - 28), start);
+    if (/\b(?:cures?|heals?|restor(?:es|ing|e)|recovers?|regains?)\s+(?:up\s+to\s+)?$/i.test(beforeDmg)) continue;
     // A plain number is damage only with a type or "points of" ("takes 10 feet" is not).
     if (!/d/i.test(match[1]) && !match[3] && !match[4]) continue;
     // "3d8 Radiant damage (if you are good) or 3d8 Necrotic damage": one roll, the first type.
@@ -409,7 +412,7 @@ function componentKeys(rest) {
     if (!part) continue;
     // "to AC, has Advantage on ..." is a new clause, not another roll.
     if (/\bagainst\b|\bvs\.?/i.test(part) || (keys.length && part.split(/\s+/).length > 4)) break;
-    const key = /\battack|\bto[- ]hit\b|^\s*(?:on\s+)?hit\b/i.test(part) ? "ATK" : /\bsav/i.test(part) ? "SAVE" : /\bAC\b|\barmou?r class\b/i.test(part) ? "AC" : /\bdamage\b/i.test(part) ? "DMG" : /\bcheck/i.test(part) ? "CHECK" : "";
+    const key = /\battack|\bto[- ]hit\b|^\s*(?:on\s+)?hit\b/i.test(part) ? "ATK" : /\bsav/i.test(part) ? "SAVE" : /\bAC\b|\barmou?r class\b|\bnatural\s+armou?r\b/i.test(part) ? "AC" : /\bdamage\b/i.test(part) ? "DMG" : /\bcheck/i.test(part) ? "CHECK" : "";
     if (!key) break;
     keys.push(key);
   }

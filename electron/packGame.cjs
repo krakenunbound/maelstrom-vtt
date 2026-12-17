@@ -311,7 +311,7 @@ const hooks = {
     },
     async inventory(table, member) {
       const rules = await rulesPg();
-      const lib = libOf(table, gameOf(member));
+      const lib = libOf(table, gameOf(member) ?? gameNamed(table?.ruleset?.()));
       return (data) => rules.derive(data, lib);
     },
     summary(data) {
@@ -394,7 +394,7 @@ const hooks = {
       }
       return { class: record.data.className, level: record.data.level, hp: record.data.hp.total, ac: record.data.ac.total, thac0: record.data.thac0, saves: Object.fromEntries(Object.entries(record.data.saves).map(([key, save]) => [key, save.total])), gear: Object.values(record.data.inventorylist ?? {}).map((item) => item.name) };
     },
-    derive: async (data, table, record) => (await rulesPg()).derive(data, libOf(table, gameOf(record))),
+    derive: async (data, table, record) => (await rulesPg()).derive(data, libOf(table, gameOf(record ?? { data }) ?? gameNamed(table?.ruleset?.()))),
     refreshed: (data) => ({ level: data.level, hp: data.hp?.total ?? data.hp, ac: data.ac?.total ?? data.ac }),
     gmForceOnly: true,
   },

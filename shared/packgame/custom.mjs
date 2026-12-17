@@ -698,7 +698,7 @@ export function deriveCustom(input, lib) {
     if (Number.isFinite(Number(nextXp))) data.expnext = Number(nextXp);
   }
 
-  // Pathfinder 1E weapon proficiencies (-4 non-proficiency), ranged DEX, Weapon Finesse, Focus/Spec.
+  // Pathfinder 1E weapon proficiencies (-4 non-proficiency), ranged DEX, Weapon Finesse, Focus/Spec, iteratives.
   if (game.id === "packpfrpg" || game.id === "pfrpg") pf1AdjustAttacks(data);
 
   return data;
@@ -1087,7 +1087,8 @@ export function buildCustomCharacter(spec, lib, rollFn) {
       if (isArmor && acNum > bestArmor) bestArmor = acNum;
       const unitGp = parseCostGp(copy.cost) ?? 0;
       spentGp += unitGp * count;
-      const ready = Boolean(copy.damage || isArmor || isShield);
+      const hasRealDmg = Boolean(copy.damage && !/^[\s—–-]+$/.test(String(copy.damage)));
+      const ready = Boolean(hasRealDmg || isArmor || isShield);
       inv[`id-${String(invIdx++).padStart(5, "0")}`] = {
         ...copy,
         name: found?.name ?? String(itemName),
@@ -1098,7 +1099,10 @@ export function buildCustomCharacter(spec, lib, rollFn) {
       };
     }
     data.inventorylist = inv;
-    data.ac = { ...(obj(data.ac)), armor: bestArmor, shield: bestShield };
+    // Keep manual armor/shield bonus at 0 so equipping/unequipping inventory armor & shields updates AC dynamically.
+    data.ac = { ...(obj(data.ac)), armor: 0, shield: 0 };
+    data.favoredBonus = spec?.favoredBonus === "skill" ? "skill" : "hp";
+    data.exp = toNum(spec?.exp, 0);
 
     const startGp = Number.isFinite(Number(spec?.gold)) ? Number(spec.gold) : calc.defaultGold;
     const remGp = Math.max(0, Math.round((startGp - spentGp) * 100) / 100);
@@ -1210,7 +1214,15 @@ export function npcStatsCustom(npcData = {}, lib) {
     : rawAttacks && typeof rawAttacks === "object"
     ? Object.entries(rawAttacks).map(([k, a]) => ({ key: k, name: String(a?.name ?? "Attack"), bonus: toNum(a?.bonus, 0), damage: String(a?.damage ?? "1d6"), ...obj(a) }))
     : [{ key: "0", name: "Attack", bonus: 0, damage: "1d6" }];
-  return { hp, ac, armor, init, morale, xp, attacks, dice: "", saves: obj(npcData.saves), thac0: 0, ab: 0 };
+  const rawSaves = obj(npcData.saves);
+  const saves = Object.keys(rawSaves).length
+    ? rawSaves
+    : npcData.fortitudesave !== undefined || npcData.reflexsave !== undefined || npcData.willsave !== undefined
+      ? { fort: toNum(npcData.fortitudesave, 0), ref: toNum(npcData.reflexsave, 0), will: toNum(npcData.willsave, 0) }
+      : {};
+  const sqText = `${npcData.specialqualities ?? ""} ${npcData.sq ?? ""}`;
+  const sr = Math.max(toNum(npcData.spellresistance, 0), toNum(npcData.sr, 0), toNum(/\b(?:spell\s+resistance|sr)\s+(\d+)/i.exec(sqText)?.[1], 0));
+  return { hp, ac, armor, init, morale, xp, attacks, dice: "", saves, sr, thac0: 0, ab: 0 };
 }
 
 /** Declarative drag-and-drop onto a custom ruleset character sheet. @param {any} dataIn @param {any} source @param {any} lib */
@@ -1282,7 +1294,44 @@ export function applyCustomDrop(dataIn, source, lib) {
     data.skills = skills;
     return { data: deriveCustom(data, lib), summary: `Added skill ${source.name}.` };
   }
-  if (srcType === "spell") {
+  if (srcType === "feat") {
+    if (data.feats && !Array.isArray(data.feats) && typeof data.feats === "object") {
+      const feats = obj(data.feats);
+      if (!Object.values(feats).some((f) => String(f?.name ?? "").toLowerCase() === source.name.toLowerCase())) {
+        let next = Object.keys(feats).length + 1;
+        while (feats[`id-${String(next).padStart(5, "0")}`]) next += 1;
+        feats[`id-${String(next).padStart(5, "0")}`] = {
+          name: source.name,
+          type: String(srcData.type ?? "General"),
+          benefit: String(srcData.benefit ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 300),
+        };
+        data.feats = feats;
+      }
+      return { data: deriveCustom(data, lib), summary: `Added feat ${source.name}.` };
+    }
+    const listNow = list(data.feats);
+    if (!listNow.includes(source.name)) listNow.push(source.name);
+    data.feats = listNow;
+    return { data: deriveCustom(data, lib), summary: `Added feat ${source.name}.` };
+  }
+  if (srcType === "spell" || srcType === "spelldesc") {
+    if (data.spells && !Array.isArray(data.spells) && typeof data.spells === "object") {
+      const spells = obj(data.spells);
+      if (!Object.values(spells).some((s) => String(s?.name ?? "").toLowerCase() === source.name.toLowerCase())) {
+        let next = Object.keys(spells).length + 1;
+        while (spells[`id-${String(next).padStart(5, "0")}`]) next += 1;
+        spells[`id-${String(next).padStart(5, "0")}`] = {
+          name: source.name,
+          level: String(srcData.level ?? ""),
+          school: String(srcData.school ?? ""),
+          castingtime: String(srcData.castingtime ?? ""),
+          range: String(srcData.range ?? ""),
+          shortdescription: String(srcData.shortdescription ?? "").replace(/<[^>]+>/g, " ").trim().slice(0, 260),
+        };
+        data.spells = spells;
+      }
+      return { data: deriveCustom(data, lib), summary: `Learned ${source.name}.` };
+    }
     const listNow = list(data.spells ?? data.spellbook);
     if (!listNow.includes(source.name)) listNow.push(source.name);
     data[data.spellbook ? "spellbook" : "spells"] = listNow;

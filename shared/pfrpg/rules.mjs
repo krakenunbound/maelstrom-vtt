@@ -342,6 +342,7 @@ export function featSlotsFor(level, raceInfo, classInfo) {
 
 export function parseCostGp(costStr) {
   const s = String(costStr ?? "").replace(/,/g, "").trim();
+  if (s === "—" || s === "-" || s === "–" || /^free$/i.test(s)) return 0;
   const m = /(\d+(?:\.\d+)?)\s*(pp|gp|sp|cp)\b/i.exec(s);
   if (!m) return null;
   const val = Number(m[1]);
@@ -619,6 +620,10 @@ export function pf1AdjustAttacks(data) {
   for (const [k, atk] of Object.entries(attacks)) {
     const item = inv[k];
     if (!item || !atk || typeof atk !== "object") continue;
+    if (!atk.damage || /^[\s—–-]+$/.test(String(atk.damage)) || /ammunition/i.test(String(item.subtype ?? ""))) {
+      delete attacks[k];
+      continue;
+    }
     const sub = `${item.subtype ?? ""} ${item.properties ?? ""}`.toLowerCase();
     const ranged = /\branged\b/.test(sub) && !/\bmelee\b/.test(sub);
     const light = /\blight\b/.test(sub) || /\b(rapier|whip|spiked chain|elven curve blade|dagger|short sword)\b/i.test(normPf1Weapon(item.name));
@@ -632,7 +637,11 @@ export function pf1AdjustAttacks(data) {
     const grip = atk.hands !== undefined ? Number(atk.hands) : twoH ? 2 : 1;
     atk.hands = grip;
     atk.proficient = proficient;
+    atk.type = ranged ? "ranged" : "melee";
     atk.bonus = bab + ability + sizeMod + focus + enh + (proficient ? 0 : -4);
+    const iter = [];
+    for (let cur = bab; cur > 0; cur -= 5) iter.push(atk.bonus - bab + cur);
+    atk.bonuses = iter.length ? iter : [atk.bonus];
     const meleeStr = grip === 2 && str > 0 && !light ? Math.floor(str * 1.5) : grip === 3 && str > 0 ? Math.floor(str * 0.5) : str;
     atk.damageBonus = (ranged ? (/crossbow|blowgun/i.test(norm) ? 0 : /composite/i.test(norm) ? Math.min(str, Number(item.strength ?? str) || str) : Math.min(0, str)) : meleeStr) + enh + spec;
   }

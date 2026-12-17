@@ -92,7 +92,7 @@ async function buy(table, shop, args, seat, from) {
   if (!patch) throw new Error(`${character.name} has ${words(purseOf(character.data?.coins, money), money)}; ${count > 1 ? `${count} ${itemName(row)}` : itemName(row)} cost ${words(total, money)}.`);
   if (Object.keys(patch).length) table.records.update(character.id, { data: { coins: patch } }, table.seat);
   if (stock !== null) table.records.update(shop.id, { data: { itemlist: { [key]: { stock: stock - count } } } }, table.seat);
-  await require("./party.cjs").giveOne(table, { id: character.id, name: character.name }, { name: row.name, item: { ...itemOfRow(row), count: 1 } }, count);
+  await require("./party.cjs").giveOne(table, { id: character.id, name: character.name, data: character.data }, { name: row.name, item: { ...itemOfRow(row), count: 1 } }, count);
   table.say(`[SHOP] ${character.name} buys ${count > 1 ? `${count} × ` : ""}${itemName(row)} at ${shop.name} for ${words(total, money)}.`, from);
   return { bought: itemName(row), count, paid: total, paidText: words(total, money), ...shopView(table, table.records.get(shop.id), table.records.get(character.id)) };
 }

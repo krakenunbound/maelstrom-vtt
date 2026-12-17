@@ -787,6 +787,7 @@ def render_subtree_blocks(
     root_id: int,
     max_depth: int = 4,
     skip_names: set[str] | None = None,
+    include_root_desc: bool = True,
 ) -> list[dict[str, Any]]:
     """
     Render a PSRD SQLite section tree into clean, magazine-grade MVTT blocks:
@@ -873,7 +874,7 @@ def render_subtree_blocks(
                     continue
                 cur_parts.append(f"<h>{esc_xml(clean_name)}</h>")
 
-        if clean_desc:
+        if clean_desc and (include_root_desc or sid != root_id):
             cur_parts.append(f"<p><i>{esc_xml(clean_desc)}</i></p>")
         if clean_body:
             # If a prose block contains an embedded <table>, split it into a framed table block cleanly!
@@ -895,9 +896,9 @@ def render_subtree_blocks(
     return blocks
 
 
-def render_subtree_ft(con: sqlite3.Connection, root_id: int, max_depth: int = 3) -> str:
+def render_subtree_ft(con: sqlite3.Connection, root_id: int, max_depth: int = 3, include_root_desc: bool = True) -> str:
     """Compact formattedtext string for record .data.text fields."""
-    blks = render_subtree_blocks(con, root_id, max_depth=max_depth)
+    blks = render_subtree_blocks(con, root_id, max_depth=max_depth, include_root_desc=include_root_desc)
     return "\n".join(b.get("text", "") for b in blks if b.get("text"))
 
 
@@ -1284,9 +1285,10 @@ def build_basic_rules(cr: sqlite3.Connection, art: ArtLibrary, game_def: dict[st
     seen_items: set[str] = set()
     borrowed_item_art = 0
 
-    def add_item(iname: str, itype: str, isubtype: str, fields: dict[str, Any]) -> None:
+    def add_item(iname: str, itype: str, isubtype: str, fields: dict[str, Any], keep_bundle: bool = False) -> None:
         nonlocal borrowed_item_art
-        clean_name = scrub_pi(re.sub(r"\s*\(\d+\)\s*$", "", iname).strip(), as_ft=False)
+        base_name = scrub_pi(re.sub(r"\s*\(\d+\)\s*$", "", iname).strip(), as_ft=False)
+        clean_name = scrub_pi(iname.strip(), as_ft=False) if keep_bundle else base_name
         if not clean_name or clean_name.lower() in seen_items:
             return
         seen_items.add(clean_name.lower())
@@ -1294,7 +1296,7 @@ def build_basic_rules(cr: sqlite3.Connection, art: ArtLibrary, game_def: dict[st
             "name": clean_name, "type": itype, "subtype": isubtype, **fields,
             "fgPath": f"reference.equipment.{slug(clean_name)}@{book}",
         }
-        hit = art.find_item(clean_name)
+        hit = art.find_item(base_name) or art.find_item(clean_name)
         if hit:
             rel_path, img_bytes = hit
             media[rel_path] = img_bytes
@@ -1317,9 +1319,15 @@ def build_basic_rules(cr: sqlite3.Connection, art: ArtLibrary, game_def: dict[st
             wname, cost, dmg_s, dmg_m, crit, rng, wt, wtype = cells[:8]
             if not wname or wname.lower() in ("simple weapons", "martial weapons", "exotic weapons"):
                 continue
+            no_dmg = dmg_m in ("—", "-", "", "–") and dmg_s in ("—", "-", "", "–")
+            if no_dmg and re.search(r"\b(arrows?|bolts?|bullets?|blowgun)\b", wname, re.I):
+                add_item(wname, "Ammunition", "Ammunition", {
+                    "cost": cost, "weight": wt,
+                }, keep_bundle=True)
+                continue
             add_item(wname, "Weapon", cur_sub, {
-                "cost": cost, "damage": dmg_m if dmg_m not in ("—", "-") else dmg_s,
-                "damagesmall": dmg_s, "critical": crit, "range": rng, "weight": wt, "damagetype": wtype,
+                "cost": cost, "damage": "" if no_dmg else (dmg_m if dmg_m not in ("—", "-", "–") else dmg_s),
+                "damagesmall": "" if no_dmg else dmg_s, "critical": crit, "range": rng, "weight": wt, "damagetype": wtype,
             })
 
     arow = cr.execute("SELECT body FROM sections WHERE name='Table: Armor and Shields' AND type='table' LIMIT 1").fetchone()
@@ -1475,7 +1483,7 @@ def build_spells(cr: sqlite3.Connection, art: ArtLibrary) -> None:
         if descriptor:
             school_full += f" [{scrub_pi(descriptor, as_ft=False)}]"
 
-        full_body = render_subtree_ft(cr, sid, max_depth=3) or scrub_pi(body or "", as_ft=True)
+        full_body = render_subtree_ft(cr, sid, max_depth=3, include_root_desc=False) or scrub_pi(body or "", as_ft=True)
         short_desc = strip_tags(scrub_pi(desc or "", as_ft=False)) or strip_tags(full_body)[:160]
         fg_path = f"reference.spells.{slug(clean_name)}"
 
@@ -1640,7 +1648,7 @@ def build_magic_items(cr: sqlite3.Connection, art: ArtLibrary) -> None:
         else:
             itype, cat_label = "Wondrous Item", "Wondrous Items"
 
-        full_body = render_subtree_ft(cr, sid, max_depth=3) or scrub_pi(body or "", as_ft=True)
+        full_body = render_subtree_ft(cr, sid, max_depth=3, include_root_desc=False) or scrub_pi(body or "", as_ft=True)
         misc = cr.execute("SELECT field, value FROM item_misc WHERE section_id=?", (sid,)).fetchall()
         if misc:
             req_items = [f"<li><b>{esc_xml(scrub_pi(f, as_ft=False))}:</b> {esc_xml(scrub_pi(v, as_ft=False))}</li>" for f, v in misc if f and v]

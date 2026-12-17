@@ -1,9 +1,9 @@
 // Combat rules for Basic Fantasy and book-defined games.
 function create(services, packHelpers) {
   const {
-    SHORT_TYPE, applyWounds, changed, drawCard, effectAppliesTo, effectBonus, effectDice, find, hasCondition, health, landOn, livePartsOf, mustGM,
+    SHORT_TYPE, applyWounds, changed, drawCard, effectAppliesTo, effectBonus, effectiveAc, effectDice, find, hasCondition, health, landOn, livePartsOf, mustGM,
     natural, newCard, num, options, publish, putEffect, record, rulesetActions, sayTurning, signedNum,
-    spending, state, table, targetsOf, vitals,
+    spellResistance, spending, state, table, targetsOf, vitals,
   } = services;
   const gameFor = typeof packHelpers === "function" ? packHelpers : packHelpers?.gameNamed;
   const libOf = typeof packHelpers === "object" ? packHelpers?.libOf : null;
@@ -146,12 +146,17 @@ function create(services, packHelpers) {
     const targets = targetsOf(plan.entry);
     const actorData = plan.record?.type === "character" ? ob().derive(plan.record.data) : plan.record?.data ?? {};
     if (plan.entry) plan.entry.hitOn = targets.length ? {} : null;
+    const bonuses = attackOptions.full && Array.isArray(plan.swing?.bonuses) && plan.swing.bonuses.length > 1 ? plan.swing.bonuses : [plan.swing?.bonus];
+    const isFull = attackOptions.full && bonuses.length > 1;
+    const swings = isFull
+      ? bonuses.map((bonus, idx) => ({ target: targets[0] ?? null, swing: { ...plan.swing, bonus }, index: idx }))
+      : (targets.length ? targets : [null]).map((target, idx) => ({ target, swing: plan.swing, index: idx }));
     const results = [];
-    for (const target of targets.length ? targets : [null]) {
+    for (const { target, swing, index } of swings) {
       const targetRec = target ? record(target) : null;
       const targetData = targetRec?.type === "character" ? ob().derive(targetRec.data) : targetRec?.data ?? {};
       const tVitals = target ? vitals(target) : { ac: 10, hp: 0, wounds: 0 };
-      const tAc = tVitals.ac + (target ? (atkCfg.descending ? -1 : 1) * effectBonus(target, "AC") : 0);
+      const tAc = target ? (!atkCfg.descending ? effectiveAc(target, plan.entry) : tVitals.ac - effectBonus(target, "AC")) : 10;
       const tArmor = targetRec?.type === "npc" ? ob().npcStats(targetRec.data).armor : tAc;
       const targetCtx = target
         ? { ...targetData, data: targetData, name: target.name, ac: tAc, armor: tArmor, hp: tVitals.hp, wounds: tVitals.wounds }
@@ -161,10 +166,11 @@ function create(services, packHelpers) {
       const effDis = hasAttackTag(plan.entry, "DISATK", target) || (target && hasAttackTag(target, "GRANTDISATK"));
       const resolvedAdv = attackOptions.advantage || (effAdv === effDis ? "" : effAdv ? "advantage" : "disadvantage");
       const ask = { bonus: (Number(attackOptions.bonus) || 0) + effBonus, advantage: resolvedAdv, dc: attackOptions.dc };
+      const label = `${plan.name}${isFull ? ` #${index + 1}` : ""}`;
       const rollPlan = rpgCustom.planCustomRoll(actorData, "attack", ask, game, {
-        rule: { ...atkCfg, tag: "ATTACK", label: plan.name },
-        weapon: plan.swing,
-        row: plan.swing,
+        rule: { ...atkCfg, tag: "ATTACK", label },
+        weapon: swing,
+        row: swing,
         target: targetCtx,
         $options: lib.options,
       });
@@ -187,7 +193,9 @@ function create(services, packHelpers) {
         ...(target ? { target: target.name } : {}),
       });
       if (target && plan.entry) {
-        plan.entry.hitOn[target.id] = hit ? { weapon: plan.name, damage: plan.damage, margin: out.margin, critical: natHit, verdict } : "miss";
+        const entryHit = hit ? { weapon: plan.name, damage: plan.damage, margin: out.margin, critical: natHit, verdict } : "miss";
+        const prev = plan.entry.hitOn[target.id];
+        plan.entry.hitOn[target.id] = isFull ? [...(Array.isArray(prev) ? prev : []), entryHit] : entryHit;
       }
       results.push({ ...(target ? { target: target.name } : {}), total: out.total, targetNumber: out.target, margin: out.margin, hit: target ? hit : hit, verdict, natural: out.natural });
     }
@@ -234,26 +242,30 @@ function create(services, packHelpers) {
     const actorData = plan.record?.type === "character" ? ob().derive(plan.record.data) : plan.record?.data ?? {};
     const rolls = [];
     for (const target of targets.length ? targets : [null]) {
-      const mark = target ? marks?.[target.id] : null;
-      if ((target && marks && !mark) || mark === "miss" || (mark && mark.weapon && mark.weapon !== plan.name)) continue;
-      const marginAdd = atkCfg.addMarginToDamage && mark && Number.isFinite(mark.margin) ? Math.max(0, mark.margin) : 0;
-      const dmgCtx = { ...actorData, data: actorData, weapon: plan.swing, margin: mark?.margin ?? 0, $tables: game.lookupTables ?? {}, $options: lib.options };
-      const cfgBonus = Math.round(num(rpgExpr.evalExpr(dmgCfg.bonus, dmgCtx), 0));
-      const bonus = num(plan.damageBonus, 0) + cfgBonus + marginAdd + effectBonus(plan.entry, "DMG", target);
-      const rawDmg = rpgExpr.interpolate(String(plan.damage), dmgCtx).replace(/\s+/g, "");
-      const formula = `${rawDmg}${bonus ? signedNum(bonus) : ""}${effectDice(plan.entry, "DMG", target)}`;
-      const card = newCard("damage", plan.swing.dmgtype ?? "", plan.name);
-      const critMult = mark?.critical && dmgCfg.critMultiplier > 1 ? dmgCfg.critMultiplier : 1;
-      const roll = table().roll(formula, `[DAMAGE] ${plan.name}${critMult > 1 ? ` [CRIT x${critMult}]` : ""}${marginAdd ? ` [EFFECT +${marginAdd}]` : ""}${target ? ` -> [at ${target.name}]` : ""}`, from, Boolean(target?.hidden), { by: plan.actor, card: card.id });
-      const rolledTotal = critMult > 1 ? Math.round(roll.total * critMult) : roll.total;
-      const baseFor = damageForTarget(game, dmgCfg.resolve ? structuredClone(plan.swing) : plan.swing, rolledTotal, mark?.margin ?? 0, lib.options);
-      if (dmgCfg.resolve) card.baseFor = baseFor;
-      const amount = baseFor(target);
-      card.total = amount;
-      if (target && (amount > 0 || dmgCfg.resolve)) await landOn(card, target, amount, `[DAMAGE] ${plan.name}`, opts);
-      else if (target) table().say(`[DAMAGE] ${plan.name} -> ${target.name}: 0 (absorbed by armor)`, from, Boolean(target.hidden));
-      else publish(card);
-      rolls.push({ target: target?.name ?? null, amount });
+      const rawMark = target ? marks?.[target.id] : null;
+      const hitList = Array.isArray(rawMark) ? rawMark.filter((m) => m && m !== "miss" && (!m.weapon || m.weapon === plan.name)) : [rawMark];
+      if (Array.isArray(rawMark) && hitList.length === 0) continue;
+      for (const mark of hitList) {
+        if ((target && marks && !mark) || mark === "miss" || (mark && mark.weapon && mark.weapon !== plan.name)) continue;
+        const marginAdd = atkCfg.addMarginToDamage && mark && Number.isFinite(mark.margin) ? Math.max(0, mark.margin) : 0;
+        const dmgCtx = { ...actorData, data: actorData, weapon: plan.swing, margin: mark?.margin ?? 0, $tables: game.lookupTables ?? {}, $options: lib.options };
+        const cfgBonus = Math.round(num(rpgExpr.evalExpr(dmgCfg.bonus, dmgCtx), 0));
+        const bonus = num(plan.damageBonus, 0) + cfgBonus + marginAdd + effectBonus(plan.entry, "DMG", target);
+        const rawDmg = rpgExpr.interpolate(String(plan.damage), dmgCtx).replace(/\s+/g, "");
+        const formula = `${rawDmg}${bonus ? signedNum(bonus) : ""}${effectDice(plan.entry, "DMG", target)}`;
+        const card = newCard("damage", plan.swing.dmgtype ?? "", plan.name);
+        const critMult = mark?.critical && dmgCfg.critMultiplier > 1 ? dmgCfg.critMultiplier : 1;
+        const roll = table().roll(formula, `[DAMAGE] ${plan.name}${critMult > 1 ? ` [CRIT x${critMult}]` : ""}${marginAdd ? ` [EFFECT +${marginAdd}]` : ""}${target ? ` -> [at ${target.name}]` : ""}`, from, Boolean(target?.hidden), { by: plan.actor, card: card.id });
+        const rolledTotal = critMult > 1 ? Math.round(roll.total * critMult) : roll.total;
+        const baseFor = damageForTarget(game, dmgCfg.resolve ? structuredClone(plan.swing) : plan.swing, rolledTotal, mark?.margin ?? 0, lib.options);
+        if (dmgCfg.resolve) card.baseFor = baseFor;
+        const amount = baseFor(target);
+        card.total = amount;
+        if (target && (amount > 0 || dmgCfg.resolve)) await landOn(card, target, amount, `[DAMAGE] ${plan.name}`, opts);
+        else if (target) table().say(`[DAMAGE] ${plan.name} -> ${target.name}: 0 (absorbed by armor)`, from, Boolean(target.hidden));
+        else publish(card);
+        rolls.push({ target: target?.name ?? null, amount });
+      }
     }
     if (plan.entry) {
       plan.entry.hitOn = null;
@@ -267,7 +279,9 @@ function create(services, packHelpers) {
     const lib = libOf(table(), game);
     const linked = record(entry);
     const data = linked?.type === "character" ? ob().derive(linked.data) : linked?.data ?? {};
-    const saveKey = String(statIn ?? "").trim().toLowerCase();
+    const rawSave = String(statIn ?? "").trim().toLowerCase();
+    const saveKeys = new Set((game.combat?.saves ?? []).map((s) => String(s?.key ?? "").toLowerCase()));
+    const saveKey = saveKeys.has(rawSave) ? rawSave : ({ fortitude: "fort", reflex: "ref" }[rawSave] && saveKeys.has({ fortitude: "fort", reflex: "ref" }[rawSave]) ? { fortitude: "fort", reflex: "ref" }[rawSave] : rawSave);
     const saveRule = game.rolls?.save ?? { die: "1d20", mode: "roll-over", modifier: "mod", target: "10", tag: "SAVE" };
     // When called from a spell/trap/DC tracker prompt (castName or explicit DC when the game uses DC saves), treat 3rd arg as DC; otherwise as save modifier.
     const usesDc = Boolean(castName) || game.actions?.saves?.dc === "dc" || (dcOrMod !== undefined && dcOrMod !== null && dcOrMod !== "" && saveRule.target === undefined);
@@ -795,6 +809,25 @@ function create(services, packHelpers) {
     },
     turnUndead: (...args) => (pg() ? turnUndeadPg : turnUndeadBf)(...args),
     mustAct, morale, weapon,
+    spellTargets(spell, targets, casterEntry, casterLevel, say, caster) {
+      const srField = String(spell.data?.sr ?? spell.data?.spellresistance ?? "");
+      if (/^\s*yes/i.test(srField) && !/harmless/i.test(srField)) {
+        const kept = [];
+        for (const target of targets) {
+          const sr = target === casterEntry ? 0 : spellResistance(target);
+          if (sr <= 0) {
+            kept.push(target);
+            continue;
+          }
+          const rolled = table().roll(`1d20+${casterLevel}`, `[SPELL RESISTANCE] ${spell.name} vs SR ${sr} -> [${target.name}]`, say, Boolean(target.hidden), { by: caster.name });
+          const affects = rolled.total >= sr;
+          table().say(`${spell.name} ${affects ? "overcomes" : "is resisted by"} ${target.name}'s spell resistance (${rolled.total} vs SR ${sr}).`, "Combat", Boolean(target.hidden));
+          if (affects) kept.push(target);
+        }
+        return kept;
+      }
+      return targets;
+    },
     ownAmmo: () => investigator(),
     attack(plan, from, opts, rolledOn) {
       if (investigator()) return attackInvestigator(plan, from, opts);
