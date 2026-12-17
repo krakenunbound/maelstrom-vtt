@@ -471,12 +471,14 @@ function resolveFgVisibility(node, fields) {
       if (tag === "calendar") {
         const cal = convertNode(section);
         if (cal?.current && typeof cal.current === "object") {
+          const parsedHour = Number(cal.current.hour);
+          const parsedMinute = Number(cal.current.minute);
           calendarInfo = {
-            year: Number(cal.current.year) || 1,
-            month: Number(cal.current.month) || 1,
-            day: Number(cal.current.day) || 1,
-            hour: Number(cal.current.hour) || 8,
-            minute: Number(cal.current.minute) || 0,
+            year: Number.isFinite(Number(cal.current.year)) ? Math.round(Number(cal.current.year)) : 1,
+            month: Math.max(1, Number(cal.current.month) || 1),
+            day: Math.max(1, Number(cal.current.day) || 1),
+            hour: Number.isFinite(parsedHour) ? Math.min(23, Math.max(0, Math.round(parsedHour))) : 8,
+            minute: Number.isFinite(parsedMinute) ? Math.min(59, Math.max(0, Math.round(parsedMinute))) : 0,
           };
         }
         continue;
@@ -733,6 +735,25 @@ function importFgCampaign(folder, { campaignFile, name = "", books = null, ownMa
     }
   }
   const hasMapExtras = Object.keys(mapWalls).length > 0 || Object.keys(mapSettings).length > 0;
+  let savedCal = null;
+  if (parsed.calendarInfo) {
+    const { calendarFor, calendarOf } = require("../../shared/calendars.mjs");
+    const calDef = calendarOf(calendarFor(created.ruleset));
+    const months = Array.isArray(calDef?.months) ? calDef.months : [];
+    const targetMonth = Math.max(1, Math.min(months.length || 12, parsed.calendarInfo.month || 1));
+    let dayIndex = 0;
+    for (let m = 0; m < targetMonth - 1; m++) {
+      dayIndex += Number(months[m]?.days) || 30;
+    }
+    dayIndex += Math.max(0, (parsed.calendarInfo.day || 1) - 1);
+    savedCal = {
+      id: calDef.id,
+      year: parsed.calendarInfo.year,
+      day: dayIndex,
+      hour: parsed.calendarInfo.hour,
+      minute: parsed.calendarInfo.minute,
+    };
+  }
   const state = {
     records,
     books: {
@@ -741,8 +762,8 @@ function importFgCampaign(folder, { campaignFile, name = "", books = null, ownMa
       images: sharedHandouts,
     },
     ...(hasMapExtras ? { map: { walls: mapWalls, sight: mapSight, settings: mapSettings } } : {}),
-    ...(parsed.motd ? { options: { motd: parsed.motd } } : {}),
-    ...(parsed.calendarInfo ? { calendar: { date: parsed.calendarInfo } } : {}),
+    ...(parsed.motd ? { options: { motd: { text: String(parsed.motd), links: [] } } } : {}),
+    ...(savedCal ? { calendar: savedCal } : {}),
   };
   campaigns.writeState(campaignFile, created.id, state, { records: true });
 

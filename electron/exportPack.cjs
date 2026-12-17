@@ -103,11 +103,12 @@ function exportPack({
   }
 
   // Links to exported records and exported Campaign Book pages point into the new pack.
+  const jsonEsc = (str) => JSON.stringify(String(str)).slice(1, -1);
   const fgById = new Map();
   const encodedById = new Map();
   for (const { record, fgPath } of placed) {
     fgById.set(record.id, fgPath);
-    encodedById.set(encodeURIComponent(record.id), encodeURIComponent(`"record":"${bookId}|${fgPath}"`));
+    encodedById.set(encodeURIComponent(record.id), encodeURIComponent(`"record":"${jsonEsc(`${bookId}|${fgPath}`)}"`));
   }
   const ENCODED_PREFIX = encodeURIComponent('"record":"');
   const ENCODED_CAMP_BOOK = encodeURIComponent('"book":"__campaign__"');
@@ -118,7 +119,7 @@ function exportPack({
         out = out.replace(/"(recordname|record)":"([^"\\]*)"/g, (match, key, id) => {
           const fgPath = fgById.get(id);
           if (!fgPath) return match;
-          return key === "recordname" ? `"recordname":"${fgPath}"` : `"record":"${bookId}|${fgPath}"`;
+          return key === "recordname" ? `"recordname":"${jsonEsc(fgPath)}"` : `"record":"${jsonEsc(`${bookId}|${fgPath}`)}"`;
         });
       }
       if (out.includes(ENCODED_PREFIX)) {
@@ -126,7 +127,7 @@ function exportPack({
       }
     }
     if (pageKeyById.size && out.includes(ENCODED_CAMP_BOOK)) {
-      out = out.replace(new RegExp(ENCODED_CAMP_BOOK, "g"), encodeURIComponent(`"book":"${bookId}"`));
+      out = out.replace(new RegExp(ENCODED_CAMP_BOOK, "g"), encodeURIComponent(`"book":"${jsonEsc(bookId)}"`));
       for (const [oldId, newKey] of pageKeyById) {
         const from = encodeURIComponent(`"page":"${oldId}"`);
         const to = encodeURIComponent(`"page":"${newKey}"`);

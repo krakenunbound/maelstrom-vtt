@@ -429,7 +429,7 @@ export function useSession(requireTable: () => Promise<void>) {
             const history = (msg.chat as ChatLine[]) ?? [];
             const pastReadAlouds: ReadAloud[] = history
               .filter((line) => line.kind === "readaloud" && line.text)
-              .map((line, idx) => ({ id: idx + 1, title: line.from || "Read Aloud", text: line.text, at: line.at }));
+              .map((line, idx) => ({ id: idx + 1, title: (line as { title?: string }).title || line.from || "Read Aloud", text: line.text, at: line.at }));
             if (pastReadAlouds.length) setReadAloudLog(pastReadAlouds.slice(-40));
             setReadAloudNow(null);
             if (msg.options) setOptions(msg.options as TableOptions);
@@ -491,7 +491,7 @@ export function useSession(requireTable: () => Promise<void>) {
           if (msg.type === "read-aloud" && typeof msg.text === "string") {
             const item = { text: msg.text, title: String(msg.title ?? ""), at: Date.now() };
             setReadAloudNow(item);
-            setReadAloudLog((current) => [...current, item].slice(-30));
+            setReadAloudLog((current) => [...current, item].slice(-40));
           }
           if (msg.type === "options" && msg.options) setOptions(msg.options as TableOptions);
           if (msg.type === "torches" && Array.isArray(msg.torches)) setTorches({ items: msg.torches as TorchTimerItem[], paused: Boolean(msg.paused), syncedAt: Date.now() });

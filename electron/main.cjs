@@ -760,8 +760,8 @@ function createWindow() {
   if (!at && !headless) keepWindowState(win);
 
   // The page's errors and a crashed page, into the window's log.
-  win.webContents.on("console-message", (event, level, message, line, source) => {
-    const details = event && typeof event === "object" && "level" in event ? event : { level, message, lineNumber: line, sourceId: source };
+  win.webContents.on("console-message", (event) => {
+    const details = event && typeof event === "object" ? event : { level: "", message: "", lineNumber: 0, sourceId: "" };
     if (details.level === "error" || details.level === 3) windowLog.write("error", `page: ${details.message} (${details.sourceId ?? ""}:${details.lineNumber ?? ""})`);
   });
   win.webContents.on("render-process-gone", (_event, details) => windowLog.write("fatal", `the page stopped: ${details.reason} (${details.exitCode})`));

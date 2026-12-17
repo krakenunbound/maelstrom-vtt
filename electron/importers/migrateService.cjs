@@ -315,7 +315,16 @@ function scanEnvironment({ targetPath = "", fgDataDir = fgModule.fgDataFolder(),
   if (targetPath && String(targetPath).trim()) {
     const classified = classifyPath(targetPath, { installedSet });
     if (classified.kind === "fg-campaign") return { ...classified, details: fgCampaign.inspectFgCampaign(classified.path) };
-    if (classified.kind === "foundry-world") return { ...classified, details: foundryWorld.inspectFoundryWorld(classified.path) };
+    if (classified.kind === "foundry-world") {
+      if (fs.existsSync(classified.path) && !fs.statSync(classified.path).isDirectory()) {
+        return {
+          ...classified,
+          importable: false,
+          warning: "Extract this Foundry VTT world .zip to a folder first, then select the extracted folder to import.",
+        };
+      }
+      return { ...classified, details: foundryWorld.inspectFoundryWorld(classified.path) };
+    }
     return classified;
   }
   const fgModulesDir = path.join(fgDataDir, "modules");

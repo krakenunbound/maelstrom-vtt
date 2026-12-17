@@ -2,13 +2,33 @@ const { text } = require("./values.cjs");
 
 function createSessionLog({ chat, sessions, thisSession, sessionStore, onChange = null }) {
   // The Session Log: the campaign's sittings, each one's chat (the GM's whole view), and an export of it.
+  // Merge previously archived lines with live lines without dropping earlier segments when the live ring rolls over.
+  function mergeArchived(kept, live) {
+    if (!Array.isArray(kept) || !kept.length) return live;
+    if (!live.length) return kept;
+    const keyOf = (line) => `${line?.at ?? 0}|${line?.id ?? ""}|${line?.from ?? ""}|${line?.text ?? ""}`;
+    // Find overlap between the tail of `kept` and the head of `live` so duplicate lines at the boundary are merged cleanly.
+    const seen = new Set();
+    const tailStart = Math.max(0, kept.length - live.length);
+    for (let i = tailStart; i < kept.length; i++) seen.add(keyOf(kept[i]));
+    const out = kept.slice();
+    for (const line of live) {
+      const k = keyOf(line);
+      if (seen.has(k)) {
+        seen.delete(k);
+        continue;
+      }
+      out.push(line);
+    }
+    return out;
+  }
   function linesOf(session) {
     const index = sessions.indexOf(session);
     const end = session.ended ?? sessions[index + 1]?.started ?? Infinity;
     // What the GM saw: a player's self roll is theirs alone, never in the GM's log.
     const live = chat.filter((line) => (line.at ?? 0) >= session.started && (line.at ?? 0) <= end && (!line.self || line.gm));
-    if (session === thisSession) return live;
     const kept = sessionStore.read(session.id);
+    if (session === thisSession) return Array.isArray(kept) && kept.length ? mergeArchived(kept, live) : live;
     return Array.isArray(kept) && kept.length >= live.length ? kept : live;
   }
   function archiveSession() {

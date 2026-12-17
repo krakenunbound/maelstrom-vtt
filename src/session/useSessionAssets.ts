@@ -94,8 +94,17 @@ export function useSessionAssets({
   // A portrait or token from this computer: kept by the host with the campaign, for everyone at the table. Its art id.
   const uploadArt = useCallback(async (kind: "portrait" | "token", file: File) => {
     const response = await fetch(`${originRef.current}/art/upload?${new URLSearchParams({ token: assetRef.current ?? "", kind, name: file.name })}`, { method: "POST", body: file });
-    const body = (await response.json().catch(() => ({}))) as { id?: string; error?: string };
-    if (!response.ok || !body.id) throw new Error(body.error || "That picture could not be added.");
+    const rawText = await response.text().catch(() => "");
+    let body: { id?: string; error?: string } = {};
+    try {
+      body = rawText ? (JSON.parse(rawText) as { id?: string; error?: string }) : {};
+    } catch {
+      /* relay or proxy may return plain text on 413/5xx */
+    }
+    if (response.status === 413) {
+      throw new Error(body.error || "That picture is too large for this connection (maximum 10 MB over Cloud Relay, 25 MB on direct LAN). Resize or compress it and try again.");
+    }
+    if (!response.ok || !body.id) throw new Error(body.error || (rawText.trim().slice(0, 180) || "That picture could not be added."));
     return body.id;
   }, []);
   const libraryAction = useCallback((action: string, payload: Record<string, unknown> = {}) => send({ type: "library", action, ...payload }), [send]);
