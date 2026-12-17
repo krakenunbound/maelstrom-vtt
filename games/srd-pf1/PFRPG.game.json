@@ -121,38 +121,46 @@
       [16, 16, 1300000], [17, 17, 1800000], [18, 18, 2550000], [19, 19, 3600000], [20, 99, 0]
     ],
     "classHitDie": {
-      "barbarian": 12, "fighter": 10, "paladin": 10, "ranger": 10, "cavalier": 10, "gunslinger": 10, "bloodrager": 10, "slayer": 10, "swashbuckler": 10, "brawler": 10, "samurai": 10,
-      "cleric": 8, "druid": 8, "monk": 8, "rogue": 8, "bard": 8, "inquisitor": 8, "oracle": 8, "alchemist": 8, "magus": 8, "summoner": 8, "investigator": 8, "shaman": 8, "skald": 8, "warpriest": 8,
-      "wizard": 6, "sorcerer": 6, "witch": 6, "arcanist": 6
+      "barbarian": 12, "barbarian (unchained)": 12,
+      "fighter": 10, "paladin": 10, "antipaladin": 10, "ranger": 10, "cavalier": 10, "gunslinger": 10, "bloodrager": 10, "slayer": 10, "swashbuckler": 10, "brawler": 10, "samurai": 10, "monk (unchained)": 10,
+      "cleric": 8, "druid": 8, "monk": 8, "rogue": 8, "rogue (unchained)": 8, "bard": 8, "inquisitor": 8, "oracle": 8, "alchemist": 8, "magus": 8, "summoner": 8, "summoner (unchained)": 8, "hunter": 8, "investigator": 8, "shaman": 8, "skald": 8, "warpriest": 8, "kineticist": 8, "medium": 8, "mesmerist": 8, "occultist": 8, "spiritualist": 8,
+      "wizard": 6, "sorcerer": 6, "witch": 6, "arcanist": 6, "psychic": 6
     },
     "classBab": {
-      "barbarian": "fast", "fighter": "fast", "paladin": "fast", "ranger": "fast", "cavalier": "fast", "gunslinger": "fast", "bloodrager": "fast", "slayer": "fast", "swashbuckler": "fast", "brawler": "fast", "samurai": "fast",
-      "cleric": "medium", "druid": "medium", "monk": "medium", "rogue": "medium", "bard": "medium", "inquisitor": "medium", "oracle": "medium", "alchemist": "medium", "magus": "medium", "summoner": "medium", "investigator": "medium", "shaman": "medium", "skald": "medium", "warpriest": "medium",
-      "wizard": "slow", "sorcerer": "slow", "witch": "slow", "arcanist": "slow"
+      "barbarian": "fast", "barbarian (unchained)": "fast", "fighter": "fast", "paladin": "fast", "antipaladin": "fast", "ranger": "fast", "cavalier": "fast", "gunslinger": "fast", "bloodrager": "fast", "slayer": "fast", "swashbuckler": "fast", "brawler": "fast", "samurai": "fast", "monk (unchained)": "fast",
+      "cleric": "medium", "druid": "medium", "monk": "medium", "rogue": "medium", "rogue (unchained)": "medium", "bard": "medium", "inquisitor": "medium", "oracle": "medium", "alchemist": "medium", "magus": "medium", "summoner": "medium", "summoner (unchained)": "medium", "hunter": "medium", "investigator": "medium", "shaman": "medium", "skald": "medium", "warpriest": "medium", "kineticist": "medium", "medium": "medium", "mesmerist": "medium", "occultist": "medium", "spiritualist": "medium",
+      "wizard": "slow", "sorcerer": "slow", "witch": "slow", "arcanist": "slow", "psychic": "slow"
     },
     "classFort": {
-      "barbarian": "good", "fighter": "good", "paladin": "good", "ranger": "good", "cleric": "good", "druid": "good", "monk": "good", "cavalier": "good", "gunslinger": "good", "alchemist": "good", "bloodrager": "good", "slayer": "good", "brawler": "good", "magus": "good", "inquisitor": "good", "warpriest": "good", "skald": "good", "samurai": "good"
+      "barbarian": "good", "barbarian (unchained)": "good", "fighter": "good", "paladin": "good", "antipaladin": "good", "ranger": "good", "cleric": "good", "druid": "good", "monk": "good", "monk (unchained)": "good", "cavalier": "good", "gunslinger": "good", "alchemist": "good", "bloodrager": "good", "hunter": "good", "slayer": "good", "brawler": "good", "magus": "good", "inquisitor": "good", "warpriest": "good", "skald": "good", "samurai": "good", "kineticist": "good", "occultist": "good", "spiritualist": "good"
     },
     "classRef": {
-      "bard": "good", "monk": "good", "ranger": "good", "rogue": "good", "alchemist": "good", "gunslinger": "good", "slayer": "good", "swashbuckler": "good", "brawler": "good", "investigator": "good"
+      "bard": "good", "monk": "good", "monk (unchained)": "good", "ranger": "good", "rogue": "good", "rogue (unchained)": "good", "alchemist": "good", "gunslinger": "good", "hunter": "good", "slayer": "good", "swashbuckler": "good", "brawler": "good", "investigator": "good", "kineticist": "good", "mesmerist": "good"
     },
     "classWill": {
-      "bard": "good", "cleric": "good", "druid": "good", "monk": "good", "paladin": "good", "sorcerer": "good", "wizard": "good", "witch": "good", "oracle": "good", "inquisitor": "good", "magus": "good", "summoner": "good", "arcanist": "good", "shaman": "good", "skald": "good", "warpriest": "good", "investigator": "good"
+      "bard": "good", "cleric": "good", "druid": "good", "monk": "good", "paladin": "good", "antipaladin": "good", "sorcerer": "good", "wizard": "good", "witch": "good", "oracle": "good", "inquisitor": "good", "magus": "good", "summoner": "good", "summoner (unchained)": "good", "arcanist": "good", "shaman": "good", "skald": "good", "warpriest": "good", "investigator": "good", "medium": "good", "mesmerist": "good", "occultist": "good", "psychic": "good", "spiritualist": "good"
     },
     "classCastStat": {
-      "wizard": "int", "arcanist": "int", "witch": "int", "magus": "int", "alchemist": "int",
-      "cleric": "wis", "druid": "wis", "ranger": "wis", "inquisitor": "wis", "shaman": "wis", "warpriest": "wis",
-      "sorcerer": "cha", "oracle": "cha", "bard": "cha", "paladin": "cha", "summoner": "cha", "skald": "cha", "bloodrager": "cha"
+      "wizard": "int", "arcanist": "int", "witch": "int", "magus": "int", "alchemist": "int", "investigator": "int", "occultist": "int", "psychic": "int",
+      "cleric": "wis", "druid": "wis", "ranger": "wis", "hunter": "wis", "inquisitor": "wis", "shaman": "wis", "warpriest": "wis", "spiritualist": "wis",
+      "sorcerer": "cha", "oracle": "cha", "bard": "cha", "paladin": "cha", "antipaladin": "cha", "summoner": "cha", "summoner (unchained)": "cha", "skald": "cha", "bloodrager": "cha", "medium": "cha", "mesmerist": "cha"
     },
     "classCasterKind": {
-      "wizard": "full", "arcanist": "full", "witch": "full", "druid": "full", "shaman": "full",
+      "wizard": "full", "witch": "full", "druid": "full", "shaman": "full", "psychic": "full",
       "cleric": "domain",
-      "sorcerer": "spont", "oracle": "spont",
-      "bard": "twothird", "skald": "twothird", "summoner": "twothird", "inquisitor": "twothird", "magus": "twothird", "alchemist": "twothird", "warpriest": "twothird",
-      "ranger": "half", "paladin": "half", "bloodrager": "half"
+      "sorcerer": "spont", "oracle": "spont", "arcanist": "spont",
+      "bard": "twothird", "skald": "twothird", "summoner": "twothird", "summoner (unchained)": "twothird", "hunter": "twothird", "inquisitor": "twothird", "magus": "twothird", "alchemist": "twothird", "investigator": "twothird", "warpriest": "twothird", "mesmerist": "twothird", "occultist": "twothird", "spiritualist": "twothird",
+      "ranger": "half", "paladin": "half", "antipaladin": "half", "bloodrager": "half", "medium": "half"
     }
   },
   "derive": [
+    {
+      "lookupRecord": {
+        "type": "class",
+        "namePath": "className",
+        "into": "_class"
+      }
+    },
     {
       "forEach": "abilities",
       "set": {
@@ -161,23 +169,23 @@
     },
     {
       "set": "hitDie",
-      "expr": "lookup('classHitDie', className, 8)"
+      "expr": "has(_class.hitdie) ? (match(_class.hitdie, \"12\") ? 12 : (match(_class.hitdie, \"10\") ? 10 : (match(_class.hitdie, \"6\") ? 6 : 8))) : lookup('classHitDie', className, 8)"
     },
     {
       "set": "bab",
-      "expr": "lookup('classBab', className, 'medium') == 'fast' ? level : (lookup('classBab', className, 'medium') == 'slow' ? floor(level / 2) : floor(level * 3 / 4))"
+      "expr": "match(coalesce(_class.bab, lookup('classBab', className, 'medium')), 'fast|full') ? level : (match(coalesce(_class.bab, lookup('classBab', className, 'medium')), 'slow|poor') ? floor(level / 2) : floor(level * 3 / 4))"
     },
     {
       "set": "saves.fort.base",
-      "expr": "lookup('classFort', className, 'poor') == 'good' ? 2 + floor(level / 2) : floor(level / 3)"
+      "expr": "match(coalesce(_class.fort, lookup('classFort', className, 'poor')), 'good|high') ? 2 + floor(level / 2) : floor(level / 3)"
     },
     {
       "set": "saves.ref.base",
-      "expr": "lookup('classRef', className, 'poor') == 'good' ? 2 + floor(level / 2) : floor(level / 3)"
+      "expr": "match(coalesce(_class.ref, lookup('classRef', className, 'poor')), 'good|high') ? 2 + floor(level / 2) : floor(level / 3)"
     },
     {
       "set": "saves.will.base",
-      "expr": "lookup('classWill', className, 'poor') == 'good' ? 2 + floor(level / 2) : floor(level / 3)"
+      "expr": "match(coalesce(_class.will, lookup('classWill', className, 'poor')), 'good|high') ? 2 + floor(level / 2) : floor(level / 3)"
     },
     {
       "set": "ac.armorEquipped",

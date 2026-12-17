@@ -106,4 +106,39 @@ const barkskin = parseSpell({
 assert.equal(barkskin.effect?.label, "Barkskin; AC: 2");
 assert.equal(barkskin.beneficial, true);
 
-console.log("ok pfrpg: declarative AC/MaxDex/Dodge/iteratives, level-up 1d{hitDie}, caster slots, Arrows (20) ammo unbundle, Cure Light Wounds & Barkskin parsing");
+// 6. Unchained, ACG, APG & active-book class record lookup (e.g. Rogue (Unchained), Monk (Unchained), archetypes)
+const unchRogue = mkChar("Rogue (Unchained)", 1, { dex: 18 });
+assert.equal(unchRogue.saves.ref.base, 2, "Rogue (Unchained) Lv 1 has Good Reflex (+2 base)");
+assert.equal(unchRogue.saves.ref.total, 6, "Rogue (Unchained) Lv 1 with DEX 18 has +6 total Reflex");
+
+const unchMonk = mkChar("Monk (Unchained)", 4, { str: 14, dex: 14, con: 14, wis: 14 });
+assert.equal(unchMonk.hitDie, 10, "Monk (Unchained) uses d10 Hit Die");
+assert.equal(unchMonk.bab, 4, "Monk (Unchained) uses Fast BAB");
+assert.equal(unchMonk.saves.fort.base, 4);
+assert.equal(unchMonk.saves.ref.base, 4);
+assert.equal(unchMonk.saves.will.base, 1, "Monk (Unchained) uses Poor Will save");
+
+const arcanist4 = mkChar("Arcanist", 4, { int: 18 });
+assert.equal(arcanist4.spellcasting.perday[1] > 0, true, "Arcanist unlocks 2nd-level spells at Lv 4");
+const arcanist3 = mkChar("Arcanist", 3, { int: 18 });
+assert.equal(arcanist3.spellcasting.perday[1], 0, "Arcanist does not yet have 2nd-level spells at Lv 3");
+
+const archetypeLib = {
+  game,
+  records: [
+    { type: "class", name: "Fighter - Archer", data: { hitdie: "d10", bab: "Fast", fort: "Good", ref: "Bad", will: "Bad" } },
+  ],
+};
+const archer = deriveCustom({
+  name: "Archer",
+  className: "Fighter - Archer",
+  level: 5,
+  abilities: { str: { score: 14 }, dex: { score: 18 }, con: { score: 14 }, int: { score: 10 }, wis: { score: 12 }, cha: { score: 10 } },
+  hp: { total: 40, wounds: 0 },
+  ac: { armor: 0, shield: 0, natural: 0, deflection: 0, misc: 0 },
+}, archetypeLib);
+assert.equal(archer.hitDie, 10, "Active-book archetype inherits d10 hitDie");
+assert.equal(archer.bab, 5, "Active-book archetype inherits Fast BAB");
+assert.equal(archer.saves.fort.base, 4, "Active-book archetype inherits Good Fort save");
+
+console.log("ok pfrpg: declarative AC/MaxDex/Dodge/iteratives, level-up 1d{hitDie}, caster slots, Arrows (20) ammo unbundle, Cure Light Wounds & Barkskin parsing, Unchained/ACG/archetype class lookup");
