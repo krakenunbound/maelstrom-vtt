@@ -457,38 +457,59 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
     return { hp: entry.hp, wounds: entry.wounds, temp: Math.max(0, num(entry.temp, 0)), ac: entry.ac };
   }
 
-  function effectiveAc(entry, against = null, { peek = false } = {}) {
+  function isDescendingAc() {
+    const d = plays().descendingAc;
+    return typeof d === "function" ? Boolean(d()) : Boolean(d);
+  }
+
+  function effectiveAc(entry, against = null, { peek = false, ranged = false } = {}) {
     const base = vitals(entry).ac;
+    const descending = isDescendingAc();
     let ac = base;
-    let minAc = 0;
+    let minAc = descending ? Infinity : 0;
     const linked = record(entry);
     for (const effect of entry?.effects ?? []) {
       if (!effectAppliesTo(effect, against)) continue;
       for (const part of livePartsOf(effect)) {
-        const m = /^\s*(BASEAC|MINAC)\s*:\s*(\d+)\s*$/i.exec(part);
+        const m = /^\s*(BASEAC|MINAC|BAC|BRANGEAC)\s*:\s*([+-]?\d+)\s*$/i.exec(part);
         if (!m) continue;
         const tag = m[1].toUpperCase();
         const val = Number(m[2]);
-        if (tag === "BASEAC" && val > 0) {
-          const armorName = String(linked?.data?.ac?.armor ?? "");
-          const armored = Boolean(armorName && armorName !== "Unarmored Defense");
+        if (tag === "BASEAC" && val > 0 && !descending) {
+          const rawArmor = linked?.data?.ac?.armor;
+          const armorName = String(rawArmor ?? "").trim();
+          const armored = Boolean(armorName && armorName !== "0" && armorName !== "Unarmored Defense");
           if (!armored) {
-            const dexScore = Number(linked?.data?.abilities?.dexterity?.score ?? 10);
-            const dexMod = Number.isFinite(Number(linked?.data?.abilities?.dexterity?.bonus))
-              ? Number(linked.data.abilities.dexterity.bonus)
-              : Math.floor((dexScore - 10) / 2);
+            const rawDex = linked?.data?.ac?.dex;
+            const dexBonus = linked?.data?.abilities?.dexterity?.bonus ?? linked?.data?.attributes?.dexterity?.bonus;
+            const dexScore = Number(linked?.data?.abilities?.dexterity?.score ?? linked?.data?.attributes?.dexterity?.score ?? 10);
+            const dexMod = rawDex !== undefined && rawDex !== null && rawDex !== "" && Number.isFinite(Number(rawDex))
+              ? Number(rawDex)
+              : dexBonus !== undefined && dexBonus !== null && dexBonus !== "" && Number.isFinite(Number(dexBonus))
+                ? Number(dexBonus)
+                : Math.floor((dexScore - 10) / 2);
             const shield = Number(linked?.data?.ac?.shield ?? 0) || 0;
             const misc = Number(linked?.data?.ac?.misc ?? 0) || 0;
             ac = Math.max(ac, val + dexMod + shield + misc);
             if (!peek) markUsed(entry, effect);
           }
-        } else if (tag === "MINAC" && val > 0) {
+        } else if (tag === "MINAC" && val > 0 && !descending) {
           minAc = Math.max(minAc, val);
           if (!peek) markUsed(entry, effect);
+        } else if (descending && (tag === "BAC" || (tag === "BRANGEAC" && ranged))) {
+          const dexAdj = Number(linked?.data?.ac?.dex ?? linked?.data?.abilities?.dexterity?.defenseadj ?? 0) || 0;
+          const shield = Number(linked?.data?.ac?.shield ?? 0) || 0;
+          const misc = Number(linked?.data?.ac?.misc ?? 0) || 0;
+          const candidate = val - shield + dexAdj + misc;
+          if (candidate < ac) {
+            ac = candidate;
+            if (!peek) markUsed(entry, effect);
+          }
         }
       }
     }
     const bonus = effectBonus(entry, "AC", against, { peek });
+    if (descending) return Math.min(minAc, ac - bonus);
     return Math.max(minAc, ac + bonus);
   }
 

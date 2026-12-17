@@ -279,12 +279,14 @@ const HEAL_PLAIN = /\b(?:regains?|restor(?:es|ing|e)|heals?|cures?|recovers?)\s+
 function healOf(body, actionRows) {
   const row = actionRows.find((item) => item.type === "heal");
   const first = row && rows(row.heallist)[0];
-  if (first?.dice) {
+  if (first && (first.dice || Number(first.bonus))) {
+    const rawDice = String(first.dice ?? "").trim();
+    const cleaned = /^0*d0$/i.test(rawDice) ? "" : rawDice ? dice(rawDice) : "";
     /** @type {Heal} */
-    const heal = { dice: dice(first.dice) };
+    const heal = { dice: cleaned };
     if (Number(first.bonus)) heal.bonus = Number(first.bonus);
     if (first.stat === "base") heal.addMod = true;
-    return { heal, span: null };
+    if (heal.dice || heal.bonus) return { heal, span: null };
   }
   const perLvl = body.match(HEAL_PER_LEVEL);
   if (perLvl) {
@@ -332,13 +334,15 @@ function damageOf(body, actionRows, healSpan) {
     }
   }
   if (out.length) return out;
+  // A self-targeted buff with structured effect actions and no damage row does not deal direct damage.
+  if (actionRows.some((row) => row.type === "effect" && String(row.targeting || "").toLowerCase() === "self")) return out;
   let lastEnd = -1;
   for (const match of body.matchAll(DAMAGE)) {
     const start = match.index ?? 0;
     if (healSpan && start >= healSpan[0] && start < healSpan[1]) continue;
-    // Skip healing phrases like "Cures 1d8 damage" or "Heals 2d8 damage" that appear alongside full heal text.
+    // Skip healing or damage-absorbing ward phrases like "Cures 1d8 damage" or "absorbs 8 points of damage".
     const beforeDmg = body.slice(Math.max(0, start - 28), start);
-    if (/\b(?:cures?|heals?|restor(?:es|ing|e)|recovers?|regains?)\s+(?:up\s+to\s+)?$/i.test(beforeDmg)) continue;
+    if (/\b(?:cures?|heals?|restor(?:es|ing|e)|recovers?|regains?|absorbs?|prevents?|negates?)\s+(?:up\s+to\s+)?$/i.test(beforeDmg)) continue;
     // A plain number is damage only with a type or "points of" ("takes 10 feet" is not).
     if (!/d/i.test(match[1]) && !match[3] && !match[4]) continue;
     // "3d8 Radiant damage (if you are good) or 3d8 Necrotic damage": one roll, the first type.
@@ -516,8 +520,9 @@ export function parseSpell(data, opts = {}) {
   const reversedAway = (Number(data.reversible) > 0 || /^yes$/i.test(String(data.reversible ?? "").trim())) && heal && !opts.reverse;
   const damage = reversedAway ? [] : damageOf(body, actionRows, span);
 
-  // Effect: an FG effect row's label and duration, else the name, conditions and numeric components.
-  const effectRow = actionRows.find((row) => row.type === "effect" && row.label);
+  // Effect: an FG effect row's label and duration (preferring the row matching this spell's name on reversible spells), else the name, conditions and numeric components.
+  const effectRows = actionRows.filter((row) => row.type === "effect" && row.label);
+  const effectRow = (name && effectRows.find((row) => String(row.label).toLowerCase().startsWith(name.toLowerCase()))) || effectRows[0];
   const labelParts = effectRow ? String(effectRow.label).split(";").map((part) => part.trim()) : [];
   const conditions = [...new Set([...labelParts.map((part) => part.toLowerCase()).filter((part) => CONDITIONS.includes(part)), ...conditionsOf(body, game)])];
   const components = componentsOf(body);
@@ -569,7 +574,8 @@ export function parseSpell(data, opts = {}) {
     if (castRow) count = Number(castRow.targetingval);
   }
 
-  const beneficial = !damage.length && !attack && (!!heal || (!!effect && !harmfulCondition && !negative && !hostileSave && conditions.length + components.length > 0));
+  const effectLooksBuff = Boolean(effectRow && (String(effectRow.targeting || "").toLowerCase() === "self" || /\b(?:BAC|BRANGEAC|BASEAC|MINAC|DMGWARD|AC\s*:\s*\+?\d|ATK\s*:\s*\+?\d|SAVE\s*:\s*\+?\d|HEAL|REGEN)\b/i.test(String(effectRow.label || ""))));
+  const beneficial = !damage.length && !attack && (!!heal || (!!effect && !harmfulCondition && !negative && !hostileSave && (conditions.length + components.length > 0 || effectLooksBuff)));
   const friendly = /\ballies\b|\bwilling\b/i.test(body + " " + plain(data.effect) + " " + plain(data.area) + " " + targetField) || !!save?.harmless;
   /** @type {Targets["who"]} */
   let who = "any";

@@ -1,7 +1,7 @@
 // Combat rules for Castles & Crusades.
 function create(services) {
   const {
-    SHORT_TYPE, STATS, applyWounds, changed, effectBonus, effectDice, find, gmSecret, krits, landOn,
+    SHORT_TYPE, STATS, applyWounds, changed, effectBonus, effectDice, effectiveAc, find, gmSecret, krits, landOn,
     livePartsOf, mustGM, natural, newCard, num, options, postResult, publish, record, resolveKrit,
     spendApplied, state, table, thresholds, vitals,
   } = services;
@@ -159,7 +159,7 @@ function create(services) {
       results.push({ total: roll.total, hit: null, natural: natural(roll), ...(result ? { krit: result } : {}) });
     }
     for (const target of targets) {
-      const ac = vitals(target).ac + effectBonus(target, "AC");
+      const ac = effectiveAc(target, source);
       const rolled = table().act(formula, "attack");
       const hit = rolled.total >= ac;
       const label = `[ATTACK]${kind} ${plan.name} [AC ${ac}] [${hit ? "HIT" : "MISS"} ${rolled.total} vs ${ac}] -> [at ${target.name}]`;

@@ -502,6 +502,36 @@ assert(results[0].hit && results[0].total === 16, `GRANTATK: +2 to the next atta
 delete agent.bookTables;
 await tool("kraken_combat", { action: "end", removeNpcs: true });
 
+// Descending Base AC (BAC/BRANGEAC) & reversible / ward / d0-heal spell parsing:
+const { parseSpell } = await import("../shared/actions/parse.mjs");
+const parsedArmor = parseSpell({
+  name: "Armor",
+  description: "Grants AC 6 until the wearer sustains an additional 1 point of damage.",
+  actions: { a: { type: "cast" }, b: { type: "effect", targeting: "self", label: "Armor;BAC: 6;DMGWARD:[$ARCANE+8] none" } },
+}, { game: "2e" });
+assert(parsedArmor.damage.length === 0 && parsedArmor.beneficial && /BAC: 6/.test(parsedArmor.effect?.label ?? ""), `2E Armor self-buff has no damage: ${JSON.stringify(parsedArmor)}`);
+const parsedPfe = parseSpell({
+  name: "Protection From Evil",
+  description: "Protects against evil creatures.",
+  actions: { a: { type: "effect", label: "Protection from Good; IFT: ALIGN(good);AC: 2;" }, b: { type: "effect", label: "Protection from Evil; IFT: ALIGN(evil);AC: 2;" } },
+}, { game: "2e" });
+assert(/Protection from Evil/i.test(parsedPfe.effect?.label ?? ""), `reversible spell picks matching non-reversed effect row: ${JSON.stringify(parsedPfe.effect)}`);
+const parsedHeal = parseSpell({
+  name: "Heal",
+  description: "Restores full hit points.",
+  actions: { a: { type: "heal", heallist: { b: { dice: "d0", bonus: 10000 } } } },
+}, { game: "2e" });
+assert(parsedHeal.heal && parsedHeal.heal.dice === "" && parsedHeal.heal.bonus === 10000, `2E Heal d0+10000 parses cleanly: ${JSON.stringify(parsedHeal.heal)}`);
+// Verify descending BAC: 4 on unarmored DEX 16 character lowers effective AC in CT view (8 -> 2).
+const mage = await tool("kraken_build_character", { spec: { name: "Test Mage", race: "Human", class: "Mage", scores: { strength: 9, dexterity: 16, constitution: 14, intelligence: 17, wisdom: 11, charisma: 10 } } });
+await tool("kraken_combat", { action: "add", recordId: mage.id });
+const mageEntry = (await tool("kraken_combat", { action: "view" })).entries.find((e) => e.recordId === mage.id);
+assert(mageEntry.ac === 8, `unarmored DEX 16 mage starts at AC 8: ${mageEntry.ac}`);
+await tool("kraken_combat", { action: "effect", id: mageEntry.id, effect: { label: "Shield;BRANGEAC: 3;BAC: 4;SAVE: 1;", duration: 5 } });
+const mageShielded = (await tool("kraken_combat", { action: "view" })).entries.find((e) => e.recordId === mage.id);
+assert(mageShielded.ac === 2, `descending BAC: 4 with DEX -2 yields AC 2: ${mageShielded.ac}`);
+await tool("kraken_combat", { action: "end", removeNpcs: true });
+
 // The shelf: 2E books for a 2E campaign (a pack made as "2E" before Kraken played it, too), not Worldbuilding's.
 assert(fitsRuleset({ ruleset: "2E" }, "AD&D 2E") && fitsRuleset({ kraken: "2E", ruleset: "2E" }, "AD&D 2E") && !fitsRuleset({ kraken: "2E", ruleset: "2E" }, "Worldbuilding") && !fitsRuleset({ ruleset: "2E" }, "D&D 3.5E"), "2E books on a 2E shelf");
 // Prices with more than one coin add up (PHB: 1 pp = 5 gp, 1 ep = 1/2 gp).

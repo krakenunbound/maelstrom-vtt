@@ -156,7 +156,7 @@ function create(services, packHelpers) {
       const targetRec = target ? record(target) : null;
       const targetData = targetRec?.type === "character" ? ob().derive(targetRec.data) : targetRec?.data ?? {};
       const tVitals = target ? vitals(target) : { ac: 10, hp: 0, wounds: 0 };
-      const tAc = target ? (!atkCfg.descending ? effectiveAc(target, plan.entry) : tVitals.ac - effectBonus(target, "AC")) : 10;
+      const tAc = target ? effectiveAc(target, plan.entry, { ranged: swing?.type === "ranged" }) : 10;
       const tArmor = targetRec?.type === "npc" ? ob().npcStats(targetRec.data).armor : tAc;
       const targetCtx = target
         ? { ...targetData, data: targetData, name: target.name, ac: tAc, armor: tArmor, hp: tVitals.hp, wounds: tVitals.wounds }
@@ -329,7 +329,7 @@ function create(services, packHelpers) {
     for (const [index, { swing, target }] of rounds.entries()) {
       // A game defined by its books: descending AC (an AC effect lowers it), the roll needed THAC0 - AC; its naturals.
       const game = pgGame();
-      const ac = vitals(target).ac + (game?.armorClass.descending ? -1 : 1) * effectBonus(target, "AC");
+      const ac = effectiveAc(target, source, { ranged: swing?.type === "ranged" });
       const need = game ? rpg.hitNumber(game, { thac0: num(swing.thac0, 20) }, ac) : ac;
       const [autoHit, autoMiss] = game ? [game.attack.naturalHit, game.attack.naturalMiss] : [20, 1];
       const rolled = table().act(formulaFor(swing, target), "attack");
@@ -829,6 +829,7 @@ function create(services, packHelpers) {
       return targets;
     },
     ownAmmo: () => investigator(),
+    descendingAc: () => Boolean(pgGame()?.armorClass?.descending || pgGame()?.combat?.attack?.descending),
     attack(plan, from, opts, rolledOn) {
       if (investigator()) return attackInvestigator(plan, from, opts);
       return spending(rolledOn, (customPg() ? attackCustom : attackBf)(plan, from, opts), false);

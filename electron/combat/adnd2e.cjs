@@ -1,7 +1,7 @@
 // Combat rules for AD&D 2E.
 function create(services) {
   const {
-    SHORT_TYPE, applyKrit, applyWounds, changed, cleanEffect, effectBonus, effectDice, find, gmSecret,
+    SHORT_TYPE, applyKrit, applyWounds, changed, cleanEffect, effectBonus, effectiveAc, effectDice, find, gmSecret,
     hasCondition, health, krits, landOn, mustGM, natural, newCard, num, options, postResult, publish,
     putEffect, record, sayTurning, spending, state, table, targetsOf, vitals,
   } = services;
@@ -187,7 +187,7 @@ function create(services) {
     }
     const rounds = full ? swingsFor.map((swing) => ({ swing, target: targets[0] })) : targets.map((target) => ({ swing: plan.swing, target }));
     for (const [index, { swing, target }] of rounds.entries()) {
-      const ac = vitals(target).ac - effectBonus(target, "AC");
+      const ac = effectiveAc(target, source, { ranged: swing.type === "ranged" });
       const need = plan.thaco - ac;
       const rolled = table().act(formulaFor(swing, target), "attack");
       const die = natural(rolled);
@@ -355,6 +355,7 @@ function create(services) {
   }
 
   return {
+    descendingAc: true,
     beforeEffects,
     setup: (source) => r2e.npcStats(source.data),
     view(entry, rec, { isChar }) {
