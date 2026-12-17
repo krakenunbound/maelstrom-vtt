@@ -7,15 +7,16 @@ their Windows or Linux PC and hosts the table; players join from their browser (
 Edge, Brave or Firefox) with nothing to install, or from Maelstrom on their own Windows or Linux PC. It aims for Foundry-level presentation with Fantasy Grounds-level ease
 of use, and a built-in AI agent that can do anything the GM can.
 
-> **1.4.5.** Maelstrom VTT 1.4.5 is out (the version is in the
-> app's title bar) — featuring the new **Campaign Book Studio** (2-pane adventure & guide
-> builder with Page Templates, Markdown import, Assets drag-and-drop, and redesigned rich
-> text), the upgraded **`/export` `.kpack` Module Packager** (native book export, Cover art,
-> Record Views, live Pre-Flight dependency checker, and Bundled Assets strip), **Modular
-> Combat Tracker** drawers with inline rollable combat text & live Effect Timers,
-> **Pre-Placed Encounter Token Map Overlays** with direct GM dragging & faction colors,
-> **Rollable Tables & Story-to-Parcel Extraction**, **AoE Auras / Multi-Floor Maps / WebM
-> Motion Media**, and **hardened live autosave with 15-minute rolling backups**.
+> **1.4.6.** Maelstrom VTT 1.4.6 is out (the version is in the
+> app's title bar) — delivering full **end-to-end Level 1 → Max Level ruleset hardening**
+> across D&D 5E (2014 & 2024), D&D 3.5E, Pathfinder 1E (Core, APG, ARG, ACG, Unchained &
+> Bestiary), Castles & Crusades, AD&D 2E (Core + splats), Old School Essentials, D&D BECMI
+> Master (Lv 1–36), and Traveller (MgT2); **auto-routed character exports** by ruleset &
+> version; **scalable chat dice tray & roll sizes** (`Settings > Dice`); **Level-Up UX**
+> with per-class level caps; and **desktop performance & reliability upgrades** (ETag static
+> caching, worker-thread scheduled backups, deduped Party Vision deltas, batched book sync,
+> append-only session archive, durable leave/recovery ack, mobile tab polish, and GM
+> diagnostics — **115/115 QUALIFIED**).
 > Please report what you find (see [Reporting problems](#reporting-problems)).
 > Questions, help and tables looking for players: the [Maelstrom VTT Discord](https://discord.gg/8jj4v8UdXr).
 > Videos and walkthroughs: the [Maelstrom VTT YouTube channel](https://www.youtube.com/@MaelstromVTT).

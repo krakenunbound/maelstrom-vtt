@@ -6,6 +6,15 @@ full log of the work is in [PLAN.md](PLAN.md).
 
 ## Unreleased
 
+## 1.4.6: Multi-Ruleset Level 1–Max Hardening, Performance & Reliability Polish, Auto-Routed Exports & Scalable Dice Tray
+
+- **Multi-Ruleset End-to-End Playtest Hardening (D&D 5E 2014/2024, D&D 3.5E, Pathfinder 1E, Castles & Crusades, AD&D 2E, OSE, BECMI Master & Traveller):**
+  - **D&D 5E (2014 & 2024):** Fixed AC-modifying spells (`Mage Armor`, `Shield`, `Shield of Faith`), Defense fighting style, Mystic Arcanum, sheet `↑ Level Up!` UX, chat auto-scroll on rolls/actions, and readable effect durations.
+  - **D&D 3.5E & Pathfinder 1E:** Fixed `spelldesc`/`spelllists` loading, `effectiveAc` calculation, out-of-combat guards, Spell Resistance parsing from `specialqualities`, per-level `Heal` & debuff exclusion, dynamic PF1E armor/shield/Max Dex/Dodge/iterative attacks, `Arrows (20)` bundle ammo tracking, and declarative active-book `_class` lookup + Unchained/APG/ACG/Occult class tables in `PFRPG.game.json`.
+  - **AD&D 2E, OSE, C&C & BECMI:** Added descending `BAC:`/`BRANGEAC:` & descending `AC:` effect math in `combat.cjs` (wired to `adnd2e.cjs` and `oldSchool.cjs`), numeric armor `0` handling, `d0` full-heal support (`Heal`), self-ward non-damage handling (`Armor`), name-matching effect selection on reversible spells (`Protection From Evil`), classic range-dice healing parsing with inline reversed-prose stripping (`Cure Light/Serious Wounds`), and per-class `maxlevel` caps hiding `↑ Level Up!` at class maximums (e.g. OSE Elf Lv 10, BECMI Dwarf Lv 12 / Elf Lv 10).
+- **Auto-Routed Character Exports & Scalable Dice Tray (`Settings > Dice`):** Character exports now route automatically into `Exports/Characters/<Ruleset & Version>/`; increased default chat dice tray size and added independent **Tray size** and **Roll size** sliders in `Settings > Dice`.
+- **Desktop Performance, Persistence & Qualification Polish (115/115 QUALIFIED):** Added ETag static asset caching, worker-thread scheduled backups, deduped Party Vision deltas, paginated welcome list, batched book sync, O(M+P) scan & cached backup lookup, append-only session archive, durable leave/recovery ack, live migration preflight & privacy hardening, mobile tab polish, GM diagnostics, and Vite chunk splitting.
+
 ## 1.4.5: Campaign Book Studio, Upgraded `/export` Packager, Modular Combat Tracker, Encounter Map Placement & Hardened Autosave
 
 - **Campaign Book Studio & Redesigned Rich-Text Authoring (`Books > Campaign Book`, `BookPages.tsx`, `BookContents.tsx`, `RichText.tsx`):** Build illustrated adventures and campaign guides from scratch in a dedicated blank 2-pane Campaign Book (Chapters, Subchapters, Pages, Drag-Reorder TOC, Text, Two Columns, Headings, Full Image, Text + Image Left/Right, Links & Sounds). Includes one-click **Page Templates** (Dungeon Room, Location / Town, NPC Dossier, Session Prep), a **Markdown / Notes Importer**, drag-and-drop images straight from **Assets** and sounds/records into any paragraph, theme-colored large serif headings, active formatting indicators (`B`/`I`/`U`/`H`/`•`/`❝`), docked block frame `Style` selector, and player **Share** controls.
