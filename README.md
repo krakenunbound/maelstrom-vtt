@@ -7,16 +7,15 @@ their Windows or Linux PC and hosts the table; players join from their browser (
 Edge, Brave or Firefox) with nothing to install, or from Maelstrom on their own Windows or Linux PC. It aims for Foundry-level presentation with Fantasy Grounds-level ease
 of use, and a built-in AI agent that can do anything the GM can.
 
-> **1.4.6.** Maelstrom VTT 1.4.6 is out (the version is in the
-> app's title bar) — delivering full **end-to-end Level 1 → Max Level ruleset hardening**
-> across D&D 5E (2014 & 2024), D&D 3.5E, Pathfinder 1E (Core, APG, ARG, ACG, Unchained &
-> Bestiary), Castles & Crusades, AD&D 2E (Core + splats), Old School Essentials, D&D BECMI
-> Master (Lv 1–36), and Traveller (MgT2); **auto-routed character exports** by ruleset &
-> version; **scalable chat dice tray & roll sizes** (`Settings > Dice`); **Level-Up UX**
-> with per-class level caps; and **desktop performance & reliability upgrades** (ETag static
-> caching, worker-thread scheduled backups, deduped Party Vision deltas, batched book sync,
-> append-only session archive, durable leave/recovery ack, mobile tab polish, and GM
-> diagnostics — **115/115 QUALIFIED**).
+> **1.4.7.** Maelstrom VTT 1.4.7 is out (the version is in the
+> app's title bar) — featuring the new **Module-Driven Crits & Fumbles** settings tab
+> (auto-detects optional per-ruleset Crits & Fumbles `.kpack` modules from **Modules →
+> Activation → Tables & Tools**, adds a master Enable/Disable toggle, and shows only the
+> options for the loaded module), **custom Natural 20, Monster/Enemy Victory, Natural 1 &
+> Sci-Fi Complete-Fail audio clips** (player-only cheers on player nat 20s, monster cheers on
+> enemy nat 20s & victories, 5 rotating nat 1 fail clips, and a dedicated Sci-Fi complete-fail
+> cue), and **high-contrast Window Pin indicators with pinned-drag reminders** — building on
+> all the v1.4.6 multi-ruleset Level 1–Max hardening and desktop performance polish.
 > Please report what you find (see [Reporting problems](#reporting-problems)).
 > Questions, help and tables looking for players: the [Maelstrom VTT Discord](https://discord.gg/8jj4v8UdXr).
 > Videos and walkthroughs: the [Maelstrom VTT YouTube channel](https://www.youtube.com/@MaelstromVTT).

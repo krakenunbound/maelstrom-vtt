@@ -6,6 +6,12 @@ full log of the work is in [PLAN.md](PLAN.md).
 
 ## Unreleased
 
+## 1.4.7: Module-Driven Crits & Fumbles, Custom Natural 20/1 & Sci-Fi Audio Clips, and Window Pin Feedback
+
+- **Module-Driven Crits & Fumbles Tab (`KritsWindow.tsx`, `combat.cjs`, `useSession.ts`):** Reworked **Settings > Crits & Fumbles** to detect the active Crits & Fumbles `.kpack` module for the campaign's ruleset live. Added a master **Enable Crits & Fumbles** toggle, scoped Castles & Crusades CKG options exclusively to Castles & Crusades, displayed an active module status pill with table count and **Manage Modules** shortcut when a ruleset module (such as `Kraken's Krits & Fumbles 2E`) is loaded, and added a clear empty-state prompt with a 1-click **Open Modules → Activation** button when no module is loaded.
+- **Custom Natural 20, Monster/Enemy Victory, Natural 1 & Sci-Fi Complete-Fail Audio (`critSound.ts`, `DiceLayer.tsx`, `Desktop.tsx`, `chat.cjs`, `web.cjs`):** Replaced the synthesized brass fanfare and trombone with 14 custom MP3 clips: 4 rotating player-only applause/cheer clips on player natural 20s (silent on plain DM/Agent rolls), 4 rotating monster cheer clips on open enemy natural 20s and enemy combat victories, 5 rotating failure clips on natural 1s, and a dedicated Sci-Fi complete-fail clip in Sci-Fi rulesets (including 2d6 snake eyes in Traveller/Apeira Astra). Added `.mp3` MIME support in `web.cjs` and seamless `file://` + `http(s)://` playback.
+- **High-Contrast Window Pin Indicators & Drag Feedback (`Windows.tsx`, `desktop.css`):** Upgraded active `.window-close.on` title-bar toggles (Pin / Always on top) to high-contrast solid brass with white icon contrast across dark and parchment themes, and added a Pin button pulse + toast reminder when attempting to drag a pinned window.
+
 ## 1.4.6: Multi-Ruleset Level 1–Max Hardening, Performance & Reliability Polish, Auto-Routed Exports & Scalable Dice Tray
 
 - **Multi-Ruleset End-to-End Playtest Hardening (D&D 5E 2014/2024, D&D 3.5E, Pathfinder 1E, Castles & Crusades, AD&D 2E, OSE, BECMI Master & Traveller):**

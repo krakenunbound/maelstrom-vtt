@@ -2,6 +2,12 @@
 
 Maelstrom's releases, with their downloads, are on [GitHub Releases](https://github.com/krakenunbound/maelstrom-vtt/releases), and the full list of changes is in the [changelog](https://github.com/krakenunbound/maelstrom-vtt/blob/main/CHANGELOG.md). New builds reach the GM through the start screen's update (see [Installing and updates](installing-and-updates.md)). This page sums up the latest release and what came before it.
 
+## 1.4.7: Module-Driven Crits & Fumbles, Custom Natural 20/1 & Sci-Fi Audio Clips, and Window Pin Feedback
+
+- **Module-Driven Crits & Fumbles (`Settings > Crits & Fumbles`):** Now detects your active Crits & Fumbles `.kpack` module live per ruleset, adds a master **Enable Crits & Fumbles** toggle, scopes CKG options to Castles & Crusades only, and guides you straight to **Modules → Activation → Tables & Tools** with a 1-click button when no Crits & Fumbles module is loaded.
+- **Custom Natural 20, Monster Victory, Natural 1 & Sci-Fi Fail Audio:** Added 4 rotating player-only cheer clips on player natural 20s (silent on plain DM rolls), 4 rotating monster cheer clips on enemy natural 20s and combat victories, 5 rotating natural-1 fail clips, and a dedicated Sci-Fi complete-fail clip for Sci-Fi rulesets (including 2d6 snake eyes).
+- **Window Pin Clarity & Drag Feedback:** Active Pin and Always-on-top buttons now stand out cleanly in both dark and parchment themes, and attempting to drag a pinned window pulses the Pin icon with a quick reminder to unlock it.
+
 ## 1.4.6: Multi-Ruleset Level 1–Max Hardening, Performance & Reliability Polish, Auto-Routed Exports & Scalable Dice Tray
 
 - **Multi-Ruleset End-to-End Playtest Hardening:** Full Level 1 → Max Level verification and engine fixes across D&D 5E (2014 & 2024), D&D 3.5E, Pathfinder 1E (Core, APG, ARG, ACG, Unchained, GMG & Bestiary), Castles & Crusades, AD&D 2E (Core + 17 splats), Old School Essentials, D&D BECMI Master (Lv 1–36), and Traveller (MgT2). Includes descending `BAC:`/`BRANGEAC:` AC effects, reversible & self-ward spell parsing, classic range-dice healing (`Cure Light/Serious Wounds`), `d0` full-heal (`Heal`), per-class `maxlevel` level-up button caps, PF1E active-book class record lookups (Unchained/APG/ACG/archetypes), Spell Resistance from `specialqualities`, and 5E `Mage Armor`/`Shield`/Defense/Mystic Arcanum fixes.
