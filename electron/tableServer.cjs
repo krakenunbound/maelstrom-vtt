@@ -964,6 +964,16 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       }
       onChange("table");
     },
+    kritApprovalUpdate(id, patch) {
+      const line = [...chat].reverse().find((item) => item.kritApproval?.id === id);
+      if (!line) return;
+      line.kritApproval = { ...line.kritApproval, ...patch };
+      for (const [ws, client] of clients) {
+        if (client.role !== "dm") continue;
+        send(ws, { type: "krit-approval", id, approval: line.kritApproval });
+      }
+      onChange("table");
+    },
     // The Effects list: put on, take off, change, put out and relight, the GM's own effects.
     get effects() {
       return effects();

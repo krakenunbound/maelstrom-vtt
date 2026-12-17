@@ -494,11 +494,174 @@ assert(view.find((entry) => entry.id === fighter2.id).effects.some((effect) => e
 force(1, 5, 2);
 results = (await tool("kraken_combat", { action: "attack", recordId: brannoc.id, weapon: sword.item })).results;
 assert(results[0].krit.applied.every((line) => /GM:/.test(line)), `the GM's call: ${JSON.stringify(results[0].krit)}`);
-// A krit-test: Slashing 4: the next attack against the ogre gains +2 (11 + 3 + 2 = 16 hits, THAC0 20 - AC 4).
+// A krit-test: Slashing 4: the next melee attack against the ogre gains +2 (11 + 3 + 2 = 16 hits, THAC0 20 - AC 4).
 await tool("kraken_combat", { action: "krit-test", kind: "crit", id: fighter2.id, targetId: ogre2Entry.id, entryRoll: 5, attackKind: "slashing", roll: 4 });
 force(11);
 results = (await tool("kraken_combat", { action: "attack", recordId: brannoc.id, weapon: sword.item })).results;
 assert(results[0].hit && results[0].total === 16, `GRANTATK: +2 to the next attack against it: ${JSON.stringify(results)}`);
+
+// --- Crits & Fumbles Audit Regression Suite (all 6 engine fixes + guardrails + DM approval) ---
+{
+  const auditBook = [
+    tableOf("Critical Hit", "d6", [[1, 4, "CRITICAL HIT", "No complication."], [5, 6, "CRITICAL COMPLICATION", "Roll the matching table."]]),
+    tableOf("Critical Hit - Slashing", "d6", [
+      [1, 1, "Gash", "Add 1d4 damage."],
+      [2, 2, "Shield strap severed", "The target cannot apply shield AC until it spends an action adjusting or replacing the strap."],
+      [3, 3, "Armor split", "The target suffers a 1-point AC penalty until its armor is repaired. Ignore this result for creatures without meaningful armor."],
+      [4, 4, "Guard carved aside", "The next melee attack against the target gains +2 to hit."],
+      [5, 5, "Knocked", "The target must save vs. paralyzation or fall prone."],
+      [6, 6, "Mercifully direct", "Deal maximum normal weapon damage before modifiers."],
+    ]),
+    tableOf("Critical Hit - Piercing", "d2", [
+      [1, 1, "Clean line", "Deal maximum normal weapon damage before modifiers."],
+      [2, 2, "Armor gap", "Add 1d6 damage."],
+    ]),
+    tableOf("Fumble", "d6", [[1, 4, "AUTOMATIC MISS", "No complication."], [5, 6, "FUMBLE COMPLICATION", "Roll the matching table."]]),
+    tableOf("Fumble - Slashing", "d2", [
+      [1, 1, "Notched edge", "The weapon deals -1 damage until repaired. A weapon already damaged this way must save vs. crushing blow or break."],
+      [2, 2, "Friendly arc", "If an ally is adjacent, make a normal attack roll against that ally. Otherwise the attacker is off balance and loses its next attack."],
+    ]),
+    tableOf("Fumble - Piercing", "d1", [
+      [1, 1, "Bad thrust", "The attacker overreaches and suffers a 2-point AC penalty until the start of its next turn."],
+    ]),
+  ];
+  agent.bookTables = () => auditBook;
+  // Give Brannoc a Spear (piercing) and Short bow (ranged) alongside Long sword so we can test cross-weapon isolation.
+  const bRec = agent.records.get(brannoc.id);
+  agent.records.update(brannoc.id, {
+    data: {
+      inventorylist: {
+        ...bRec.data.inventorylist,
+        "id-spear": { name: "Spear", type: "Weapon", carried: 2, damage: "1d6 piercing;1d8 piercing, large;", speedfactor: 6 },
+        "id-bow": { name: "Short bow", type: "Weapon", subtype: "Ranged", carried: 2, damage: "1d6 piercing;1d6 piercing, large;", speedfactor: 7 },
+        "id-arrows": { name: "Arrows", type: "Equipment", subtype: "Ammunition", ammotype: "arrow", count: 20, carried: 2 },
+      },
+    },
+  }, agent.seat);
+  await tool("kraken_combat", { action: "update", id: ogre2Entry.id, patch: { hp: 200, wounds: 0 } });
+  const bDerived = r2.derive(agent.records.get(brannoc.id).data);
+  const spearAtk = Object.values(bDerived.attacks).find((a) => a.name === "Spear");
+  const bowAtk = Object.values(bDerived.attacks).find((a) => a.name === "Short bow");
+  assert(spearAtk && bowAtk, "Brannoc has Spear and Short bow");
+
+  // 1) Wrong strike: Spear crit mark MUST NOT maximize Long sword damage; it waits for Spear!
+  force(20, 5, 1); // Spear crit -> Critical Hit 5, Piercing 1 (Clean line: max damage)
+  let res = (await tool("kraken_combat", { action: "attack", recordId: brannoc.id, weapon: spearAtk.item })).results;
+  assert(res[0].krit?.title === "Clean line", `spear crit Clean line: ${JSON.stringify(res[0].krit)}`);
+  // Roll Long sword damage directly (clear hitOn via fresh normal sword hit first, keeping Spear's mark intact):
+  force(15);
+  await tool("kraken_combat", { action: "attack", recordId: brannoc.id, weapon: sword.item });
+  force(4); // Long sword vs Large ogre: 1d12+6 -> 4+6 = 10 (NOT maximized 12+6 = 18!)
+  let swDmg = await tool("kraken_combat", { action: "damage-roll", recordId: brannoc.id, weapon: sword.item });
+  assert(swDmg.damage.total === 10, `sword must NOT consume spear's max mark (got ${swDmg.damage.total})`);
+  // Now Spear rolls damage and consumes its own max mark (Large: 1d8+6 -> 8+6 = 14):
+  let spDmg = await tool("kraken_combat", { action: "damage-roll", recordId: brannoc.id, weapon: spearAtk.item });
+  assert(spDmg.damage.total === 14 && /KRAKEN KRIT: MAX/.test(last(/\[DAMAGE\]/).roll.label), `spear consumes its own max mark (got ${spDmg.damage.total})`);
+
+  // 2) Wrong weapon: Notched edge on Long sword penalizes Long sword (-1) but NOT Spear!
+  force(1, 5, 1); // Long sword fumble -> Notched edge
+  res = (await tool("kraken_combat", { action: "attack", recordId: brannoc.id, weapon: sword.item })).results;
+  assert(res[0].krit?.title === "Notched edge", `notched edge fumble: ${JSON.stringify(res[0].krit)}`);
+  force(15); // Long sword hits normally on next swing
+  await tool("kraken_combat", { action: "attack", recordId: brannoc.id, weapon: sword.item });
+  force(5); // Long sword damage vs Large: 5 + 6 - 1 = 10
+  swDmg = await tool("kraken_combat", { action: "damage-roll", recordId: brannoc.id, weapon: sword.item });
+  assert(swDmg.damage.total === 10, `Notched edge reduces Long sword damage by 1 (expected 10, got ${swDmg.damage.total})`);
+  force(15); // Spear hits normally
+  await tool("kraken_combat", { action: "attack", recordId: brannoc.id, weapon: spearAtk.item });
+  force(5); // Spear damage vs Large: 5 + 6 = 11 (NO -1 from sword's Notched edge!)
+  spDmg = await tool("kraken_combat", { action: "damage-roll", recordId: brannoc.id, weapon: spearAtk.item });
+  assert(spDmg.damage.total === 11, `Notched edge on sword must NOT penalize Spear (expected 11, got ${spDmg.damage.total})`);
+
+  // 3) Repeated / wrong-type bonus: Guard carved aside (+2 next melee attack) skips bow and consumes on first melee roll!
+  force(20, 5, 4); // Long sword crit -> Guard carved aside
+  res = (await tool("kraken_combat", { action: "attack", recordId: brannoc.id, weapon: sword.item })).results;
+  assert(res[0].krit?.title === "Guard carved aside", `Guard carved aside: ${JSON.stringify(res[0].krit)}`);
+  // Bow shot (ranged) MUST NOT get +2 and MUST NOT consume Guard carved aside:
+  force(10);
+  const bowRes = (await tool("kraken_combat", { action: "attack", recordId: brannoc.id, weapon: bowAtk.item })).results;
+  assert(bowRes[0].total === 10 + bowAtk.tohit, `ranged bow must NOT receive melee-only Guard carved aside (expected ${10 + bowAtk.tohit}, got ${bowRes[0].total})`);
+  // First melee swing DOES get +2 and consumes the effect:
+  force(10);
+  const melee1 = (await tool("kraken_combat", { action: "attack", recordId: brannoc.id, weapon: sword.item })).results;
+  assert(melee1[0].total === 10 + sword.tohit + 2 + 1, `first melee gets +2 from Guard carved aside (got ${melee1[0].total}, base tohit ${sword.tohit})`);
+  // Second melee swing gets NO +2 (already consumed!):
+  force(10);
+  const melee2 = (await tool("kraken_combat", { action: "attack", recordId: brannoc.id, weapon: sword.item })).results;
+  assert(melee2[0].total === melee1[0].total - 2, `second melee must NOT reuse Guard carved aside (${melee1[0].total} -> ${melee2[0].total})`);
+
+  // 4) Missing prerequisites: Armor split & Shield strap severed on an unarmored/shieldless target trigger fallback instead of indefinite AC/shield penalties!
+  const unarmored = await tool("kraken_build_character", { spec: { name: "Unarmored Sage", race: "Human", class: "Mage", scores: { strength: 9, dexterity: 12, constitution: 12, intelligence: 16, wisdom: 11, charisma: 10 } } });
+  await tool("kraken_combat", { action: "add", recordId: unarmored.id });
+  const sageEntry = (await tool("kraken_combat", { action: "view" })).entries.find((e) => e.recordId === unarmored.id);
+  const sageWoundsBefore = sageEntry.wounds;
+  force(3); // +1d4 unarmored fallback damage = 3
+  await tool("kraken_combat", { action: "krit-test", kind: "crit", id: fighter2.id, targetId: sageEntry.id, entryRoll: 5, attackKind: "slashing", roll: 3 });
+  let sageNow = (await tool("kraken_combat", { action: "view" })).entries.find((e) => e.id === sageEntry.id);
+  assert(!sageNow.effects.some((e) => /AC: -1/.test(e.label)), `Armor split must NOT put AC penalty on unarmored target: ${JSON.stringify(sageNow.effects)}`);
+  assert(sageNow.wounds === sageWoundsBefore + 3, `Armor split unarmored fallback deals +1d4 (3) damage: ${sageWoundsBefore} -> ${sageNow.wounds}`);
+  force(2); // +1d4 no-shield fallback damage = 2
+  await tool("kraken_combat", { action: "krit-test", kind: "crit", id: fighter2.id, targetId: sageEntry.id, entryRoll: 5, attackKind: "slashing", roll: 2 });
+  sageNow = (await tool("kraken_combat", { action: "view" })).entries.find((e) => e.id === sageEntry.id);
+  assert(!sageNow.effects.some((e) => /no shield AC/i.test(e.label)), `Shield strap severed must NOT apply to shieldless target: ${JSON.stringify(sageNow.effects)}`);
+  assert(sageNow.wounds === sageWoundsBefore + 5, `Shield strap fallback deals +1d4 (2) damage: ${sageNow.wounds}`);
+
+  // 5) GM-only visibility: when show === "gm", extra damage rolls, wound lines, saves, and effects MUST all be secret/gmOnly!
+  await tool("kraken_combat", { action: "krits", settings: { show: "gm" } });
+  const logLenBefore = agent.chatLog(300).length;
+  force(4); // Gash adds 1d4 = 4 damage
+  await tool("kraken_combat", { action: "krit-test", kind: "crit", id: fighter2.id, targetId: ogre2Entry.id, entryRoll: 5, attackKind: "slashing", roll: 1 });
+  const secretChunk = agent.chatLog(300).slice(logLenBefore);
+  assert(secretChunk.length >= 2 && secretChunk.every((line) => line.secret === true), `GM-only mode must keep EVERY crit line & extra damage roll secret: ${JSON.stringify(secretChunk.map((l) => ({ text: l.text || l.roll?.label, secret: l.secret })))}`);
+  const logLenSave = agent.chatLog(300).length;
+  force(5); // Knocked save vs paralyzation fails
+  await tool("kraken_combat", { action: "krit-test", kind: "crit", id: fighter2.id, targetId: ogre2Entry.id, entryRoll: 5, attackKind: "slashing", roll: 5 });
+  const saveChunk = agent.chatLog(300).slice(logLenSave);
+  assert(saveChunk.length >= 2 && saveChunk.every((line) => line.secret === true), `GM-only mode must keep crit save roll secret too: ${JSON.stringify(saveChunk.map((l) => ({ text: l.text || l.roll?.label, secret: l.secret })))}`);
+  await tool("kraken_combat", { action: "krits", settings: { show: "all" } });
+
+  // 6) Master toggle preservation + multiFumble: "first" + DM Approval ("auto": "ask")
+  await tool("kraken_combat", { action: "krits", settings: { crit: "half", fumble: "third" } });
+  await tool("kraken_combat", { action: "krits", settings: { enabled: "off" } });
+  const whileOff = await tool("kraken_combat", { action: "krits" });
+  assert(whileOff.extra.enabled === "off" && whileOff.settings.crit === "half" && whileOff.settings.fumble === "third", `master toggle off preserves frequencies: ${JSON.stringify(whileOff)}`);
+  await tool("kraken_combat", { action: "krits", settings: { enabled: "on", crit: "always", fumble: "always", multiFumble: "first" } });
+  // Advance to a fresh round, attack #1 rolls normal 12, attack #2 in the SAME round rolls nat 1 -> NO fumble!
+  await tool("kraken_combat", { action: "round" });
+  force(12);
+  await tool("kraken_combat", { action: "attack", recordId: brannoc.id, weapon: sword.item });
+  force(1);
+  const secondSwing = (await tool("kraken_combat", { action: "attack", recordId: brannoc.id, weapon: sword.item })).results;
+  assert(secondSwing[0].natural === 1 && !secondSwing[0].krit, `multiFumble "first" skips fumble check on 2nd attack of round: ${JSON.stringify(secondSwing)}`);
+
+  // DM Approval ("auto": "ask"): queues pending card without mutating target, then Apply/Substitute/Skip commit or dismiss!
+  await tool("kraken_combat", { action: "krits", settings: { auto: "ask", multiFumble: "all" } });
+  const ogreWoundsPreAsk = (await tool("kraken_combat", { action: "view" })).entries.find((e) => e.id === ogre2Entry.id).wounds;
+  force(20, 5, 1); // Gash (+1d4 damage)
+  const askRes = (await tool("kraken_combat", { action: "attack", recordId: brannoc.id, weapon: sword.item })).results;
+  assert(askRes[0].krit?.pending && askRes[0].krit?.pendingId, `auto=ask creates pending approval: ${JSON.stringify(askRes[0].krit)}`);
+  assert((await tool("kraken_combat", { action: "view" })).entries.find((e) => e.id === ogre2Entry.id).wounds === ogreWoundsPreAsk, "auto=ask does NOT mutate target before DM approval");
+  const approvalLine = [...agent.chatLog(300)].reverse().find((l) => l.kritApproval?.id === askRes[0].krit.pendingId);
+  assert(approvalLine && approvalLine.secret === true && approvalLine.kritApproval.status === "pending", "approval card posted privately to GM");
+  force(3); // Gash +1d4 = 3 once approved
+  const decided = await tool("kraken_combat", { action: "krit-decide", id: askRes[0].krit.pendingId, decision: "apply" });
+  assert(decided.decided.status === "applied", `krit-decide apply: ${JSON.stringify(decided.decided)}`);
+  assert((await tool("kraken_combat", { action: "view" })).entries.find((e) => e.id === ogre2Entry.id).wounds === ogreWoundsPreAsk + 3, "DM approval Apply deals the queued damage");
+  // Test Substitute & Skip decisions as well:
+  force(20, 5, 4); // Guard carved aside -> substitute fallback (+1d4 = 2)
+  const subAsk = (await tool("kraken_combat", { action: "attack", recordId: brannoc.id, weapon: sword.item })).results;
+  force(2);
+  const subDecided = await tool("kraken_combat", { action: "krit-decide", id: subAsk[0].krit.pendingId, decision: "substitute" });
+  assert(subDecided.decided.status === "substituted", `krit-decide substitute: ${JSON.stringify(subDecided.decided)}`);
+  assert((await tool("kraken_combat", { action: "view" })).entries.find((e) => e.id === ogre2Entry.id).wounds === ogreWoundsPreAsk + 5, "DM approval Substitute applies fallback +1d4");
+  force(20, 5, 1);
+  const skipAsk = (await tool("kraken_combat", { action: "attack", recordId: brannoc.id, weapon: sword.item })).results;
+  const skipDecided = await tool("kraken_combat", { action: "krit-decide", id: skipAsk[0].krit.pendingId, decision: "skip" });
+  assert(skipDecided.decided.status === "skipped", `krit-decide skip: ${JSON.stringify(skipDecided.decided)}`);
+  assert((await tool("kraken_combat", { action: "view" })).entries.find((e) => e.id === ogre2Entry.id).wounds === ogreWoundsPreAsk + 5, "DM approval Skip leaves target untouched");
+  // Restore defaults
+  await tool("kraken_combat", { action: "krits", settings: { auto: "yes", multiFumble: "all" } });
+}
 delete agent.bookTables;
 await tool("kraken_combat", { action: "end", removeNpcs: true });
 

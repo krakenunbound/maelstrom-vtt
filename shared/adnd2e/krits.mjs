@@ -82,37 +82,107 @@ export function attackKind({ name = "", type = "", dmgtype = "", npc = false } =
 // target) or fumble (the attacker). Each sentence names its creature ("The
 // attacker...", "The target..."); one that names neither is the default's.
 const SAVES = { paralyzation: "paralyzation", paralysis: "paralyzation", poison: "paralyzation", death: "paralyzation", rod: "rod", staff: "rod", wand: "rod", petrification: "petrification", polymorph: "petrification", breath: "breath", spell: "spell" };
+
+export function fallbackOf(kind, title = "") {
+  const label = `Kraken ${title || (kind === "fumble" ? "Fumble" : "Critical")}`;
+  return kind === "fumble"
+    ? [{ effect: `${label} (fallback); AC: -1`, dur: 1, who: "a" }]
+    : [{ dmg: "1d4", title: `${title || "Critical"} (fallback)`, who: "v" }];
+}
+
 export function effectsOf(title, text, kind) {
   const fx = [];
   const label = `Kraken ${title || (kind === "fumble" ? "Fumble" : "Critical")}`;
   const words = String(text ?? "");
-  // "If an ally is adjacent..., otherwise...": the GM's call, the whole row.
-  if (/\bif an ally\b/i.test(words)) return [{ note: words }];
+  // "If an ally is adjacent..., otherwise...": friendly-fire guard + safe fallback.
+  if (/\bif an ally\b/i.test(words)) {
+    return [{ friendlyFire: true, note: words, fallback: { effect: `${label} (loses next attack)`, dur: 1, who: "a" } }];
+  }
   let kept = false;
   for (const sentence of words.split(/(?<=\.)(?<!\bvs\.)\s+/)) {
     const s = sentence.trim();
     if (!s) continue;
+    // Skip fallback clauses ("If unarmored, ...", "If not using a shield, ...") when parsing primary effects;
+    // the engine invokes the structured fallback automatically when prerequisites are absent.
+    if (/^if (?:the target |the attacker |it )?(?:is )?(?:unarmored|not wearing armor|not carrying a shield|not using a shield|has no shield|has no armor)/i.test(s)) continue;
     const who = /\battacker\b|\bcaster\b|\bwielder\b/i.test(s) ? "a" : /\btarget\b/i.test(s) ? "v" : kind === "fumble" ? "a" : "v";
-    const next = /next (turn|round|attack)|end of its next|start of its next|for one round/i.test(s);
+    const next = /next (turn|round|attack|melee attack|ranged attack)|end of its next|start of its next|for one round/i.test(s);
     const dur = next ? 1 : 0;
+    const isArmor = /\barmor\b/i.test(s) || /\barmor\b/i.test(String(title ?? ""));
+    const isShield = /\bshield\b/i.test(s) || /\bshield\b/i.test(String(title ?? ""));
+    const isWeapon = /\bweapon\b|\bblade\b|\bedge\b|\bpoint\b|\bshaft\b|\bstring\b|\bbow\b|that natural attack/i.test(s) || /\b(?:notched|blunted|chipped|bent|cracked|warped|damaged)\b/i.test(String(title ?? ""));
     let match;
     if ((match = /\badd (\d+d\d+|\d+) damage/i.exec(s))) fx.push({ dmg: match[1], title, who }), (kept = true);
     else if (/add one extra normal (?:weapon )?damage die/i.test(s)) fx.push({ mark: "die" }), (kept = true);
     else if (/maximum normal (?:weapon )?damage/i.test(s)) fx.push({ mark: "max" }), (kept = true);
     else if (!/per spell level|next moves|end of its next round unless/i.test(s) && (match = /(?:takes|for|suffers) (\d+d\d+|\d+) damage/i.exec(s))) fx.push({ dmg: match[1], title, who }), (kept = true);
-    if ((match = /(\d+)-point AC penalty/i.exec(s))) fx.push({ effect: `${label}; AC: -${match[1]}`, dur, who }), (kept = true);
-    else if ((match = /(?:suffers?|at) -(\d+) (?:to hit|morale or -\d+ to its next attack|to its next attack)/i.exec(s)) || (match = /-(\d+) to hit/i.exec(s))) {
-      fx.push({ effect: `${label}; ATK: -${match[1]}`, dur: /until (an action|repaired)/i.test(s) ? 0 : 1, who });
+    if ((match = /(\d+)-point AC penalty/i.exec(s))) {
+      const part = { effect: `${label}; AC: -${match[1]}`, dur, who };
+      if (isArmor && dur === 0) {
+        part.requires = "armor";
+        part.fallback = kind === "crit" ? { dmg: "1d4", title: `${title || "Armor Split"} (unarmored)`, who: "v" } : { effect: `${label} (unarmored); AC: -1`, dur: 1, who: "a" };
+      }
+      fx.push(part);
+      kept = true;
+    } else if ((match = /(?:suffers?|at) -(\d+) (?:to hit|morale or -\d+ to its next attack|to its next (melee |ranged )?attack)/i.exec(s)) || (match = /-(\d+) to hit/i.exec(s))) {
+      const oneRoll = /to its next (?:melee |ranged )?attack|on (?:the |its )?next attack/i.test(s);
+      const atkType = /next melee attack/i.test(s) ? "melee" : /next ranged attack|with missile attacks/i.test(s) ? "ranged" : undefined;
+      fx.push({
+        effect: `${label}; ATK: -${match[1]}`,
+        dur: /until (an action|repaired)/i.test(s) ? 0 : 1,
+        who,
+        ...(oneRoll ? { apply: "roll" } : {}),
+        ...(atkType ? { attackType: atkType } : {}),
+        ...(isWeapon && (/until (?:an action|repaired|mended|fixed|straighten|adjust)/i.test(s) || /that natural attack/i.test(s)) ? { weaponScoped: true } : {}),
+      });
       kept = true;
     }
-    if ((match = /deals -(\d+) damage/i.exec(s))) fx.push({ effect: `${label}; DMG: -${match[1]}`, dur: 0, who }), (kept = true);
-    if ((match = /next (?:melee )?attack against the (attacker|target) gains \+(\d+)/i.exec(s))) fx.push({ effect: `${label}; GRANTATK: ${match[2]}`, dur: 1, who: match[1] === "attacker" ? "a" : "v" }), (kept = true);
-    if ((match = /attacker gains \+(\d+) to its next attack/i.exec(s))) fx.push({ effect: `${label}; ATK: ${match[1]}`, dur: 1, who: "a" }), (kept = true);
+    if ((match = /deals -(\d+) damage/i.exec(s))) {
+      fx.push({ effect: `${label}; DMG: -${match[1]}`, dur: 0, who, weaponScoped: true });
+      kept = true;
+    }
+    if ((match = /next (melee |ranged )?attack against the (attacker|target) gains \+(\d+)/i.exec(s))) {
+      const atkType = match[1] ? match[1].trim().toLowerCase() : undefined;
+      fx.push({
+        effect: `${label}; GRANTATK: ${match[3]}`,
+        dur: 1,
+        who: match[2].toLowerCase() === "attacker" ? "a" : "v",
+        apply: "roll",
+        ...(atkType ? { attackType: atkType } : {}),
+      });
+      kept = true;
+    }
+    if ((match = /attacker gains \+(\d+) to its next (melee |ranged )?attack/i.exec(s))) {
+      const atkType = match[2] ? match[2].trim().toLowerCase() : undefined;
+      fx.push({
+        effect: `${label}; ATK: ${match[1]}`,
+        dur: 1,
+        who: "a",
+        apply: "roll",
+        ...(atkType ? { attackType: atkType } : {}),
+      });
+      kept = true;
+    }
     if ((match = /must save vs\.? ([a-z]+) or fall prone/i.exec(s)) && SAVES[low(match[1])]) fx.push({ save: SAVES[low(match[1])], fail: { effect: "Prone" }, who }), (kept = true);
     else if (/\bfalls? prone\b/i.test(s) && !/must save/i.test(s)) fx.push({ effect: "Prone", dur: 0, who }), (kept = true);
     if (/loses? (its|the) next attack|spend the next action/i.test(s)) fx.push({ effect: `${label} (loses next attack)`, dur: 1, who }), (kept = true);
     if (/acts last next round/i.test(s)) fx.push({ effect: `${label} (acts last next round)`, dur: 1, who }), (kept = true);
-    if (/cannot apply shield AC|half rate|cannot move|cannot use the weapon/i.test(s)) fx.push({ effect: label + (/shield/i.test(s) ? " (no shield AC)" : /half rate/i.test(s) ? " (half move)" : /cannot move/i.test(s) ? " (cannot move)" : " (weapon unusable)"), dur: next ? 1 : 0, who }), (kept = true);
+    if (/cannot apply shield AC|half rate|cannot move|cannot use the weapon/i.test(s)) {
+      const shieldRule = /cannot apply shield AC/i.test(s) || isShield;
+      const part = {
+        effect: label + (shieldRule ? " (no shield AC)" : /half rate/i.test(s) ? " (half move)" : /cannot move/i.test(s) ? " (cannot move)" : " (weapon unusable)"),
+        dur: next ? 1 : 0,
+        who,
+      };
+      if (shieldRule) {
+        part.requires = "shield";
+        part.fallback = kind === "crit" ? { dmg: "1d4", title: `${title || "Shield"} (no shield)`, who: "v" } : { effect: `${label} (no shield); AC: -1`, dur: 1, who: "a" };
+      } else if (/cannot use the weapon/i.test(s)) {
+        part.weaponScoped = true;
+      }
+      fx.push(part);
+      kept = true;
+    }
   }
   if (!kept && words) fx.push({ note: words });
   else if (/save vs\.? crushing blow|chosen by the DM|squares away|ammunition|noise|notice|drops?|bleed|binding the wound|healed|when it next/i.test(words)) fx.push({ note: words });

@@ -616,6 +616,8 @@ function createCombatHandlers(ctx) {
             send(ws, { type: "krits", ...settings });
             return;
           }
+          case "krit-decide":
+            return combat.kritDecide(String(msg.id ?? ""), String(msg.decision ?? ""), seat);
           case "krit-test":
             return combat.kritTest(String(msg.kind), String(msg.id), msg.targetId ? String(msg.targetId) : null, seat);
           default:

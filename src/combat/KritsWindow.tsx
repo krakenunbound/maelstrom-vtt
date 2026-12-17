@@ -1,8 +1,18 @@
 import { useEffect } from "react";
 import type { Session } from "../session/useSession";
-import { OPTIONS } from "../../shared/siege/krits.mjs";
+import { EXTRA_OPTIONS, OPTIONS, PRESETS } from "../../shared/siege/krits.mjs";
 import { SettingRow, SettingsSection, Toggle } from "../ui/SettingsParts";
 import { useWindows } from "../ui/Windows";
+
+// Effective complication odds shown beside the frequency picker so the GM knows
+// the real per-attack probability (accounting for an optional d6 5-6 confirmation gate).
+function oddsHint(value: string, hasConfirmGate: boolean): string {
+  if (value === "off") return "Off";
+  const mult = value === "half" ? 2 : value === "third" ? 3 : 1;
+  const denom = 20 * mult * (hasConfirmGate ? 3 : 1);
+  const pct = (100 / denom).toFixed(denom >= 100 ? 1 : 1);
+  return `~1 in ${denom} attacks (${pct}%)`;
+}
 
 // Critical hits and fumbles, driven by the active Crits & Fumbles module for the
 // campaign's ruleset (e.g. "Kraken's Krits & Fumbles 2E" in AD&D 2E, CKG Chapter 17
@@ -20,6 +30,19 @@ export function KritsWindow({ session }: { session: Session }) {
   }, [session.ruleset, activeBooksKey]);
 
   const settings = session.krits;
+  const extra = session.kritsExtra ?? {
+    enabled: "on",
+    preset: "classic",
+    multiFumble: "first",
+    friendlyFire: "ask",
+    breakage: "normal",
+    magicBreakage: "off",
+    injuries: "off",
+    arcane: "on",
+    divine: "on",
+    wildSurge: "on",
+    discovery: "on",
+  };
   const source = session.kritsSource;
   const rulesetLabel = source?.ruleset || session.ruleset || "this ruleset";
 
@@ -62,14 +85,20 @@ export function KritsWindow({ session }: { session: Session }) {
   }
 
   const isCkg = source?.kind === "ckg";
-  const isEnabled = settings.crit !== "off" || settings.fumble !== "off";
+  const hasConfirmGate = Boolean(source?.confirmGate);
+  const isEnabled = extra.enabled !== "off";
+  const currentPreset = extra.preset ?? "classic";
   const optionEntries = (Object.entries(OPTIONS) as [keyof typeof OPTIONS, (typeof OPTIONS)[keyof typeof OPTIONS]][]).filter(
     ([key]) => isCkg || key !== "mode",
+  );
+  const guardrailKeys: (keyof typeof EXTRA_OPTIONS)[] = ["multiFumble", "friendlyFire", "breakage", "magicBreakage", "injuries"];
+  const systemKeys: (keyof typeof EXTRA_OPTIONS)[] = (["arcane", "divine", "wildSurge", "discovery"] as const).filter(
+    (key) => !source?.systems || source.systems[key],
   );
 
   const sectionNote = isCkg
     ? "On an attack a natural 20 is a critical hit and a natural 1 is a fumble (Castle Keeper's Guide, Chapter 17). The host rolls the table and applies the result on the combat tracker."
-    : `Loaded from ${source?.book || "active Crits & Fumbles module"} (${source?.tableCount ?? 0} tables). On a natural 20 or 1, the host rolls the loaded module's table for the attack type and applies the result on the combat tracker.`;
+    : `Loaded from ${source?.book || "active Crits & Fumbles module"} (${source?.tableCount ?? 0} tables). On a natural 20 or 1, the host rolls the loaded module's table for the attack type and applies or queues the result for DM review.`;
 
   return (
     <div className="krits-window settings-window">
@@ -107,24 +136,77 @@ export function KritsWindow({ session }: { session: Session }) {
 
         <Toggle
           label="Enable Crits & Fumbles"
-          hint="Turn critical hit and fumble table rolls on or off for this campaign."
+          hint="Turn critical hit and fumble table rolls on or off without losing your configured frequencies and guardrails."
           checked={isEnabled}
           setting="krits-enabled"
           onChange={(on) =>
             session.ct("krits", {
-              settings: on ? { crit: "always", fumble: "always" } : { crit: "off", fumble: "off" },
+              settings: { enabled: on ? "on" : "off" },
             })
           }
         />
 
-        {isEnabled
-          ? optionEntries.map(([key, spec]) => (
+        {isEnabled ? (
+          <>
+            <SettingRow label="Preset" className="krits-row">
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
+                {(Object.entries(PRESETS) as [keyof typeof PRESETS, (typeof PRESETS)[keyof typeof PRESETS]][]).map(([key, preset]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className={currentPreset === key ? "accent" : "ghost"}
+                    data-krit-preset={key}
+                    title={preset.note}
+                    style={{ fontSize: "0.8rem", padding: "4px 10px" }}
+                    onClick={() => session.ct("krits", { settings: { preset: key } })}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+                {currentPreset === "custom" ? <span className="hint" style={{ fontSize: "0.78rem" }}>Custom</span> : null}
+              </div>
+            </SettingRow>
+
+            {optionEntries.map(([key, spec]) => {
+              const currentVal = settings[key] ?? spec.default;
+              const hint = key === "crit" || key === "fumble" ? oddsHint(currentVal, hasConfirmGate) : "";
+              return (
+                <SettingRow key={key} label={spec.label} hint={hint || undefined} className="krits-row">
+                  <select
+                    value={currentVal}
+                    data-krit-option={key}
+                    aria-label={spec.label}
+                    title={spec.labels[spec.values.indexOf(currentVal)]}
+                    onChange={(event) => session.ct("krits", { settings: { [key]: event.target.value } })}
+                  >
+                    {spec.values.map((value, index) => (
+                      <option key={value} value={value}>
+                        {spec.labels[index]}
+                      </option>
+                    ))}
+                  </select>
+                </SettingRow>
+              );
+            })}
+          </>
+        ) : null}
+      </SettingsSection>
+
+      {isEnabled ? (
+        <SettingsSection
+          title="Table Guardrails"
+          note="Control multi-attack fumble pacing, friendly fire, gear breakage, and lingering injuries."
+        >
+          {guardrailKeys.map((key) => {
+            const spec = EXTRA_OPTIONS[key];
+            const currentVal = extra[key] ?? spec.default;
+            return (
               <SettingRow key={key} label={spec.label} className="krits-row">
                 <select
-                  value={settings[key] ?? spec.default}
+                  value={currentVal}
                   data-krit-option={key}
                   aria-label={spec.label}
-                  title={spec.labels[spec.values.indexOf(settings[key] ?? spec.default)]}
+                  title={spec.labels[spec.values.indexOf(currentVal)]}
                   onChange={(event) => session.ct("krits", { settings: { [key]: event.target.value } })}
                 >
                   {spec.values.map((value, index) => (
@@ -134,9 +216,30 @@ export function KritsWindow({ session }: { session: Session }) {
                   ))}
                 </select>
               </SettingRow>
-            ))
-          : null}
-      </SettingsSection>
+            );
+          })}
+        </SettingsSection>
+      ) : null}
+
+      {isEnabled && !isCkg && systemKeys.length > 0 ? (
+        <SettingsSection
+          title="Optional Module Systems"
+          note="Enable or disable optional non-weapon tables included in this Crits & Fumbles book."
+        >
+          {systemKeys.map((key) => {
+            const spec = EXTRA_OPTIONS[key];
+            return (
+              <Toggle
+                key={key}
+                label={spec.label}
+                checked={(extra[key] ?? spec.default) !== "off"}
+                setting={`krits-${key}`}
+                onChange={(on) => session.ct("krits", { settings: { [key]: on ? "on" : "off" } })}
+              />
+            );
+          })}
+        </SettingsSection>
+      ) : null}
     </div>
   );
 }

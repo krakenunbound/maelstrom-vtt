@@ -3,7 +3,7 @@ function create(services) {
   const {
     SHORT_TYPE, applyKrit, applyWounds, changed, cleanEffect, effectBonus, effectiveAc, effectDice, find, gmSecret,
     hasCondition, health, krits, landOn, mustGM, natural, newCard, num, options, postResult, publish,
-    putEffect, record, sayTurning, spending, state, table, targetsOf, vitals,
+    putEffect, queueKritApproval, record, sayTurning, spendApplied, spending, state, table, targetsOf, vitals,
   } = services;
 
   function beforeEffects(entry, secret) {
@@ -18,6 +18,30 @@ function create(services) {
 
   const k2e = require("../../shared/adnd2e/krits.mjs");
 
+  function kritSource(bookTables, rs) {
+    const found = k2e.findTables(bookTables);
+    if (!k2e.hasTables(found)) return null;
+    const matched = Object.values(found).filter(Boolean);
+    const books = [...new Set(matched.map((r) => String(r?.source ?? "").trim()).filter(Boolean))];
+    const allBookTables = (bookTables ?? []).filter((r) => books.includes(String(r?.source ?? "").trim()) && r?.data?.tablerows);
+    const names = allBookTables.map((r) => String(r?.name ?? ""));
+    return {
+      kind: "module",
+      ruleset: rs || "AD&D 2E",
+      book: books[0] || "Active Crits & Fumbles module",
+      books,
+      tableCount: allBookTables.length || matched.length,
+      tables: names.length ? names : matched.map((r) => String(r?.name ?? "")).filter(Boolean),
+      confirmGate: Boolean(found.crit && /d6/i.test(k2e.dieOf(found.crit))),
+      systems: {
+        arcane: names.some((n) => /arcane spell/i.test(n)),
+        divine: names.some((n) => /divine spell|divine signs/i.test(n)),
+        wildSurge: names.some((n) => /wild surge/i.test(n)),
+        discovery: names.some((n) => /discovery/i.test(n)),
+      },
+    };
+  }
+
   // AD&D 2E: a natural 20 that hits rolls the GM's Krits & Fumbles book's
   // "Critical Hit" table, a natural 1 its "Fumble"; a complication rolls the
   // table for the attack's kind (slashing, piercing, bludgeoning, missile,
@@ -25,8 +49,10 @@ function create(services) {
   // forced (tests): { entryRoll, kind, roll }.
   async function resolveKrit2e(kind, source, target, swing, forced) {
     const settings = krits.cleanSettings(state.krits);
+    const extra = krits.cleanExtra(state.kritsExtra);
     const isPC = source && record(source)?.type === "character";
     if (!forced) {
+      if (extra.enabled === "off") return null;
       if (source && !isPC && settings.npc === "no") return null;
       const chance = settings[kind === "crit" ? "crit" : "fumble"];
       if (chance === "off" || (chance === "half" && table().dice.roll("1d2").total !== 1) || (chance === "third" && table().dice.roll("1d3").total !== 1)) return null;
@@ -34,6 +60,7 @@ function create(services) {
     const found = k2e.findTables(table().bookTables?.() ?? []);
     if (!k2e.hasTables(found)) return null;
     const { options: opts } = await options();
+    const context = { weapon: swing?.name ?? "", attackType: swing?.type ?? "melee" };
     // A table of one row ("d1") needs no roll.
     const dieRoll = (formula) => (/^1d1$/.test(formula) ? 1 : table().dice.roll(formula).total);
     const lines = [];
@@ -60,8 +87,11 @@ function create(services) {
           title = row.title;
           lines.push(`${chart.name} ${k2e.dieOf(chart).replace(/^1d/, "d")} = ${sub}: ${row.title}. ${row.text}`);
           // The row's text is said once; what the tracker cannot keep is the GM's.
-          const parts = k2e.effectsOf(row.title, row.text, kind).map((fx) => (fx.note ? { note: "the rest is yours to rule" } : fx));
-          applied = await applyKrit(parts, kind, source, target, settings, opts);
+          const parts = k2e.effectsOf(row.title, row.text, kind).map((fx) => (fx.note && !fx.friendlyFire ? { note: "the rest is yours to rule" } : fx));
+          if (settings.auto === "ask" && parts.length) {
+            return { roll, sub, ...queueKritApproval({ kind, title: row.title, lines, parts, source, target, context, settings, opts }) };
+          }
+          applied = await applyKrit(parts, kind, source, target, settings, opts, context);
         }
       }
     }
@@ -168,18 +198,32 @@ function create(services) {
     mustAct(source);
     const kind = SHORT_TYPE[plan.type] ? ` (${SHORT_TYPE[plan.type]})` : "";
     const targets = targetsOf(source);
+    const extra = krits.cleanExtra(state.kritsExtra);
+    const canFumbleThisSwing = (index) => {
+      if (extra.multiFumble !== "first") return true;
+      if (!source) return index === 0;
+      if (state.round > 0) {
+        const first = source.attackedRound !== state.round;
+        source.attackedRound = state.round;
+        return first;
+      }
+      return index === 0;
+    };
     const formulaFor = (swing, target) => {
-      // GRANTATK: a krit left the target open (+2 to the next attack against it).
-      const atk = num(swing.tohit, 0) + effectBonus(source, "ATK", target) + (target ? effectBonus(target, "GRANTATK") : 0);
-      return `1d20${atk ? `${atk > 0 ? "+" : ""}${atk}` : ""}${effectDice(source, "ATK", target)}`;
+      const ctx = { weapon: swing.name, attackType: swing.type };
+      // GRANTATK: a krit left the target open (+2 to the next melee/ranged attack against it).
+      const atk = num(swing.tohit, 0) + effectBonus(source, "ATK", target, ctx) + (target ? effectBonus(target, "GRANTATK", source, ctx) : 0);
+      return `1d20${atk ? `${atk > 0 ? "+" : ""}${atk}` : ""}${effectDice(source, "ATK", target, ctx)}`;
     };
     const swingsFor = full ? plan.swings : [plan.swing];
     const results = [];
     if (source) source.hitOn = targets.length ? {} : null;
     if (targets.length === 0) {
       for (const [index, swing] of swingsFor.entries()) {
+        const allowFumble = canFumbleThisSwing(index);
         const roll = table().roll(formulaFor(swing, null), `[ATTACK]${kind} ${swing.name}${swingsFor.length > 1 ? ` #${index + 1}` : ""} [THAC0 ${plan.thaco}]`, from, false, { result: "NO TARGET", by: plan.actor });
-        const krit = natural(roll) === 1 ? await resolveKrit2e("fumble", source, null, swing) : null;
+        if (source) spendApplied(source);
+        const krit = natural(roll) === 1 && allowFumble ? await resolveKrit2e("fumble", source, null, swing) : null;
         results.push({ total: roll.total, hit: null, natural: natural(roll), ...(krit ? { krit } : {}) });
       }
       changed();
@@ -187,20 +231,23 @@ function create(services) {
     }
     const rounds = full ? swingsFor.map((swing) => ({ swing, target: targets[0] })) : targets.map((target) => ({ swing: plan.swing, target }));
     for (const [index, { swing, target }] of rounds.entries()) {
+      const allowFumble = canFumbleThisSwing(index);
       const ac = effectiveAc(target, source, { ranged: swing.type === "ranged" });
       const need = plan.thaco - ac;
       const rolled = table().act(formulaFor(swing, target), "attack");
+      if (source) spendApplied(source);
+      if (target) spendApplied(target);
       const die = natural(rolled);
       const hit = die === 20 || (die !== 1 && rolled.total >= need);
       const verdict = die === 20 ? "AUTOMATIC HIT" : die === 1 ? "AUTOMATIC MISS" : hit ? "HIT" : "MISS";
       const label = `[ATTACK]${kind} ${swing.name}${full && rounds.length > 1 ? ` #${index + 1}` : ""} [THAC0 ${plan.thaco}] [AC ${ac}] [${verdict} ${rolled.total} vs ${need}] -> [at ${target.name}]`;
       postResult(rolled, label, `[ATTACK] ${plan.name} -> [at ${target.name}]`, from, Boolean(target.hidden) || gmSecret(plan.entry), { result: hit ? "HIT" : "MISS", by: plan.actor, against: need, target: target.name }, plan.entry, target);
       if (source) {
-        const now = hit ? { name: swing.name, damage: swing.damage, damagelarge: swing.damagelarge } : "miss";
+        const now = hit ? { name: swing.name, damage: swing.damage, damagelarge: swing.damagelarge, type: swing.type, dmgtype: swing.dmgtype } : "miss";
         const before = source.hitOn[target.id];
         source.hitOn[target.id] = [...(Array.isArray(before) ? before : []), now];
       }
-      const krit = die === 20 && hit ? await resolveKrit2e("crit", source, target, swing) : die === 1 ? await resolveKrit2e("fumble", source, target, swing) : null;
+      const krit = die === 20 && hit ? await resolveKrit2e("crit", source, target, swing) : die === 1 && allowFumble ? await resolveKrit2e("fumble", source, target, swing) : null;
       results.push({ target: target.name, total: rolled.total, ac, need, hit, natural: die, ...(krit ? { krit } : {}) });
     }
     changed();
@@ -220,11 +267,17 @@ function create(services) {
     const rollOne = async (target, swing) => {
       const big = target ? large2e(target) : false;
       const dice = String((big ? swing.damagelarge : swing.damage) || swing.damage).replace(/\s+/g, "");
-      const bonus = effectBonus(plan.entry, "DMG", target);
-      let formula = `${dice}${bonus ? `${bonus > 0 ? "+" : ""}${bonus}` : ""}${effectDice(plan.entry, "DMG", target)}`;
-      // A critical's mark (maximum damage, an extra die) changes the next hit's roll and is used up.
+      const ctx = { weapon: swing.name, attackType: swing.type ?? plan.type };
+      const bonus = effectBonus(plan.entry, "DMG", target, ctx);
+      let formula = `${dice}${bonus ? `${bonus > 0 ? "+" : ""}${bonus}` : ""}${effectDice(plan.entry, "DMG", target, ctx)}`;
+      // A critical's mark (maximum damage, an extra die) applies ONLY to its matching weapon & target and is used up.
       let tag = "";
-      const mark = plan.entry?.effects.find((effect) => krits.isMark(effect.label));
+      const mark = plan.entry?.effects.find(
+        (effect) =>
+          krits.isMark(effect.label) &&
+          (!effect.weapon || effect.weapon.toLowerCase() === String(swing.name ?? "").toLowerCase()) &&
+          (!effect.targetId || !target || effect.targetId === target.id),
+      );
       if (mark) {
         const marked = krits.markedFormula(dice, bonus, mark.label);
         if (marked) [formula, tag] = [marked.formula, ` ${marked.tag}`];
@@ -256,7 +309,7 @@ function create(services) {
   }
   // A saving throw: d20 + the modifier given + SAVE effects, at or above the
   // creature's number for that save.
-  async function save2e(entry, statIn, modIn, from, castName) {
+  async function save2e(entry, statIn, modIn, from, castName, secret = false) {
     const save = r2e.saveKey(statIn);
     const linked = record(entry);
     const target = linked?.type === "character" ? num(r2e.derive(linked.data).saves[save].total, 20) : linked ? num(r2e.npcStats(linked.data).saves[save], 20) : r2e.savesFor("warrior", 1)[save];
@@ -265,7 +318,7 @@ function create(services) {
     const success = rolled.total >= target;
     const name = r2e.SAVE_NAMES[save];
     const label = `[SAVE] ${castName ? `${castName} (${name})` : name} [NEEDS ${target}] [${success ? "SUCCESS" : "FAILURE"} ${rolled.total} vs ${target}]`;
-    table().postRoll(rolled, label, from ?? entry.name, Boolean(entry.hidden), { result: success ? "SAVED" : "FAILED", by: entry.name });
+    table().postRoll(rolled, label, from ?? entry.name, Boolean(entry.hidden || secret), { result: success ? "SAVED" : "FAILED", by: entry.name });
     return { name: entry.name, success, total: rolled.total, target, save };
   }
 
@@ -363,8 +416,8 @@ function create(services) {
       return turns > 0 ? { turns } : {};
     },
     npcView, initiative, mustAct, onTurn, stabilize, onDamage: breakCasting,
-    turnUndead, morale: morale2e, critical: resolveKrit2e,
-    criticalSave: (who, stat) => save2e(who, stat, 0, "Combat", "Kraken Krit"),
+    turnUndead, morale: morale2e, critical: resolveKrit2e, kritSource,
+    criticalSave: (who, stat, secret = false) => save2e(who, stat, 0, "Combat", "Kraken Krit", secret),
     weapon: weapon2e,
     attack: (plan, from, opts, rolledOn) => spending(rolledOn, attack2e(plan, from, opts), false),
     damage: (plan, from, opts) => spending(plan.entry, damage2e(plan, from, opts)),

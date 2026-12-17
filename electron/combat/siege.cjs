@@ -139,32 +139,51 @@ function create(services) {
       const fired = fireAmmunition(plan.record, plan.item, opts);
       if (!fired.ok) return [{ refused: `no ${plan.item.ammotype} left` }];
     }
-    const atk = plan.bonus + effectBonus(source, "ATK");
-    const formula = `1d20${atk >= 0 ? "+" : ""}${atk}`;
+    const ctx = { weapon: plan.name, attackType: plan.type };
+    const extra = krits.cleanExtra(state.kritsExtra);
+    const canFumbleThisSwing = (index) => {
+      if (extra.multiFumble !== "first") return true;
+      if (!source) return index === 0;
+      if (state.round > 0) {
+        const first = source.attackedRound !== state.round;
+        source.attackedRound = state.round;
+        return first;
+      }
+      return index === 0;
+    };
     const kind = SHORT_TYPE[plan.type] ? ` (${SHORT_TYPE[plan.type]})` : "";
     const targets = (source?.targets ?? []).map((id) => state.entries.find((entry) => entry.id === id)).filter(Boolean);
     const results = [];
     const natural = (roll) => roll?.terms?.[0]?.rolls?.[0];
     // CKG Chapter 17: a natural 20 is a critical hit, a natural 1 a fumble.
     // (A natural 20 that still misses the AC is no critical.)
-    const krit = async (roll, target, hit = true) => {
+    const krit = async (roll, target, hit = true, allowFumble = true) => {
       const die = natural(roll);
-      if (die === 20 && target && hit) return resolveKrit("crit", source, target, plan.type === "ranged", opts);
-      if (die === 1) return resolveKrit("fumble", source, target, plan.type === "ranged", opts);
+      if (die === 20 && target && hit) return resolveKrit("crit", source, target, plan.type === "ranged", opts, undefined, ctx);
+      if (die === 1 && allowFumble) return resolveKrit("fumble", source, target, plan.type === "ranged", opts, undefined, ctx);
       return null;
     };
     if (targets.length === 0) {
+      const allowFumble = canFumbleThisSwing(0);
+      const atk = plan.bonus + effectBonus(source, "ATK", null, ctx);
+      const formula = `1d20${atk >= 0 ? "+" : ""}${atk}`;
       const roll = table().roll(formula, `[ATTACK]${kind} ${plan.name}`, from, false, { result: "NO TARGET", by: plan.actor });
-      const result = await krit(roll, null);
+      if (source) spendApplied(source);
+      const result = await krit(roll, null, true, allowFumble);
       results.push({ total: roll.total, hit: null, natural: natural(roll), ...(result ? { krit: result } : {}) });
     }
-    for (const target of targets) {
+    for (const [index, target] of targets.entries()) {
+      const allowFumble = canFumbleThisSwing(index);
       const ac = effectiveAc(target, source);
+      const atk = plan.bonus + effectBonus(source, "ATK", target, ctx) + effectBonus(target, "GRANTATK", source, ctx);
+      const formula = `1d20${atk >= 0 ? "+" : ""}${atk}`;
       const rolled = table().act(formula, "attack");
+      if (source) spendApplied(source);
+      spendApplied(target);
       const hit = rolled.total >= ac;
       const label = `[ATTACK]${kind} ${plan.name} [AC ${ac}] [${hit ? "HIT" : "MISS"} ${rolled.total} vs ${ac}] -> [at ${target.name}]`;
       postResult(rolled, label, `[ATTACK] ${plan.name} -> [at ${target.name}]`, from, Boolean(target.hidden) || gmSecret(plan.entry), { result: hit ? "HIT" : "MISS", by: plan.actor, against: ac, target: target.name }, plan.entry, target);
-      const result = await krit(rolled, target, hit);
+      const result = await krit(rolled, target, hit, allowFumble);
       results.push({ target: target.name, total: rolled.total, ac, hit, natural: natural(rolled), ...(result ? { krit: result } : {}) });
     }
     for (const entry of [source, ...targets]) if (entry) spendApplied(entry);
@@ -172,13 +191,20 @@ function create(services) {
   }
 
   async function damage(plan, from, opts) {
-    const bonus = plan.damageBonus + effectBonus(plan.entry, "DMG");
+    const ctx = { weapon: plan.name, attackType: plan.type };
+    const bonus = plan.damageBonus + effectBonus(plan.entry, "DMG", null, ctx);
     let formula = `${plan.damage.replace(/\s+/g, "")}${bonus ? `${bonus > 0 ? "+" : ""}${bonus}` : ""}`;
     const kind = SHORT_TYPE[plan.type] ? ` (${SHORT_TYPE[plan.type]})` : "";
     const targets = (plan.entry?.targets ?? []).map((id) => state.entries.find((entry) => entry.id === id)).filter(Boolean);
-    // A critical's mark (maximum, an extra die, doubled...) changes this roll and is used up.
+    // A critical's mark (maximum, an extra die, doubled...) applies only to its matching weapon & target and is used up.
     let tag = "";
-    const mark = plan.entry?.effects.find((effect) => krits.isMark(effect.label));
+    const firstTargetId = targets.length === 1 ? targets[0].id : null;
+    const mark = plan.entry?.effects.find(
+      (effect) =>
+        krits.isMark(effect.label) &&
+        (!effect.weapon || effect.weapon.toLowerCase() === String(plan.name ?? "").toLowerCase()) &&
+        (!effect.targetId || !firstTargetId || effect.targetId === firstTargetId),
+    );
     if (mark) {
       const marked = krits.markedFormula(plan.damage, bonus, mark.label);
       if (marked) {

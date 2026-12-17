@@ -20,6 +20,19 @@ export type ChatVote = { id: string; question: string; yes: string[]; no: string
 
 // A ready check (the GM's /readycheck): the players still away (waiting), those who answered I'm back, and whether it is open.
 export type ChatReady = { id: string; waiting: string[]; back: string[]; open: boolean };
+export type ChatKritApproval = {
+  id: string;
+  kind: "crit" | "fumble";
+  title: string;
+  attacker: string;
+  target: string | null;
+  weapon: string;
+  lines: string[];
+  proposed: string[];
+  status: "pending" | "applied" | "substituted" | "skipped";
+  revealed: boolean;
+  applied?: string[];
+};
 export type ChatLine = {
   id: string;
   from: string;
@@ -40,6 +53,8 @@ export type ChatLine = {
   understood?: string[];
   vote?: ChatVote;
   ready?: ChatReady;
+  // Local-only or GM-only DM approval card for a critical hit or fumble ("Ask DM first").
+  kritApproval?: ChatKritApproval;
   // Shown on this screen only (/help, /info): never sent.
   local?: boolean;
   // Read aloud: where the words are from (a page, a story).

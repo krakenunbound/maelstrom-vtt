@@ -19,6 +19,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx tsc --noEmit
+      - run: node scripts/build-creator-guide.mjs --check
+      - run: npm run docs:build
       - run: npm run docs:check
       - run: npm run coverage
       - run: node scripts/check-project.mjs --out /tmp/mvtt-ci-checks

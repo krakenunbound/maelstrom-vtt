@@ -89,6 +89,10 @@ function cleanEffect(raw) {
     ...(raw.tickAt === "end" ? { tickAt: "end" } : {}),
     // Initiative anchor: source/caster init (default), bearer's own turn ("target"), or fixed numeric count ("fixed").
     ...(["target", "fixed"].includes(raw.anchor) ? { anchor: raw.anchor } : {}),
+    // Optional weapon / attack-type / target scoping for critical & fumble effects and marks.
+    ...(raw.weapon ? { weapon: text(raw.weapon, "").slice(0, 80) } : {}),
+    ...(["melee", "ranged"].includes(raw.attackType) ? { attackType: raw.attackType } : {}),
+    ...(raw.targetId ? { targetId: text(raw.targetId, "").slice(0, 40) } : {}),
   };
 }
 // An effect's duration in rounds from a number of its units (FG's: minutes, hours, days),
@@ -110,9 +114,16 @@ function markUsed(entry, effect) {
   usedNow.get(entry.id).add(effect.id);
 }
 
-// Whether an effect counts on a roll against `against` (an entry, or none).
-function effectAppliesTo(effect, against) {
-  return !effect.targets?.length || Boolean(against && effect.targets.includes(against.id));
+// Whether an effect counts on a roll against `against` (an entry, or none) and optional weapon/attack-type context.
+function effectAppliesTo(effect, against, context = null) {
+  if (effect.targets?.length && !(against && effect.targets.includes(against.id))) return false;
+  if (effect.weapon && context?.weapon) {
+    if (effect.weapon.trim().toLowerCase() !== String(context.weapon).trim().toLowerCase()) return false;
+  }
+  if (effect.attackType && context?.attackType) {
+    if (effect.attackType !== context.attackType) return false;
+  }
+  return true;
 }
 
 // The parts of an effect that are on its creature now: none while it is put
@@ -180,10 +191,10 @@ function cleanEntry(raw) {
 
 // 5E: the dice an effect adds to a tag ("Bless; ATK: 1d4; SAVE: 1d4" gives "+1d4").
 // A damage effect may name its type after the dice ("DMG: 2d6 radiant").
-function effectDice(entry, tag, against) {
+function effectDice(entry, tag, against, context = null) {
   const out = [];
   for (const effect of entry?.effects ?? []) {
-    if (!effectAppliesTo(effect, against)) continue;
+    if (!effectAppliesTo(effect, against, context)) continue;
     for (const part of livePartsOf(effect)) {
       const match = /^\s*([A-Z]+)\s*:\s*([+-]?\d*d\d+)(?:\s+[a-z][a-z ,]*)?\s*$/i.exec(part);
       if (match && match[1].toUpperCase() === tag) {
@@ -198,10 +209,12 @@ function effectDice(entry, tag, against) {
 // The number an effect's components add for a tag: "Bless; ATK: 1; AC: -2"
 // gives ATK 1, AC -2 (effect components, numeric ones only).
 
-function effectBonus(entry, tag, against, { peek = false } = {}) {
+function effectBonus(entry, tag, against, opts = {}) {
+  const { peek = false, weapon = "", attackType = "" } = opts ?? {};
+  const context = weapon || attackType ? { weapon, attackType } : null;
   let total = 0;
   for (const effect of entry?.effects ?? []) {
-    if (!effectAppliesTo(effect, against)) continue;
+    if (!effectAppliesTo(effect, against, context)) continue;
     for (const part of livePartsOf(effect)) {
       const match = /^\s*([A-Z]+)\s*:\s*([+-]?\d+)(?:\s+[a-z][a-z ,]*)?\s*$/i.exec(part);
       if (match && match[1].toUpperCase() === tag && Number(match[2])) {
@@ -243,8 +256,9 @@ function tickEffects(list, rounds, { name, hidden = false, roundSeconds = 6, say
 function savedCombat(value) {
   const raw = value && typeof value === "object" ? value : {};
   return {
-    // The CK's critical and fumble choices (null: FG's defaults).
+    // The GM's critical and fumble choices (null: defaults).
     krits: raw.krits && typeof raw.krits === "object" ? raw.krits : null,
+    ...(raw.kritsExtra && typeof raw.kritsExtra === "object" ? { kritsExtra: raw.kritsExtra } : {}),
     round: Math.max(0, Math.round(num(raw.round, 0))),
     active: raw.active ? text(raw.active, "") : null,
     // Where the turn stood when the active entry left the tracker (its sort
@@ -346,14 +360,161 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
     return effect;
   }
 
+  // Check whether a creature currently wears armor or carries a shield, so
+  // armor-splitting / shield-severing results never apply to unarmored or shieldless targets.
+  const SHIELD_WORD = /\b(shield|buckler|targe|pavise)\b/i;
+  const ARMOR_WORD = /\b(armor|armour|mail|plate|leather|studded|padded|hide|scale|splint|banded|brigandine|ring ?mail|breastplate|hauberk|cuirass|chain|half[- ]plate|full[- ]plate|field plate|elven chain)\b/i;
+  function hasWornGear(entry, req) {
+    if (!entry) return false;
+    const linked = record(entry);
+    const data = linked?.data ?? {};
+    if (linked?.type === "character") {
+      const items = Object.values(data.inventorylist ?? {}).filter((item) => item && typeof item === "object" && num(item.carried, 0) === 2);
+      if (req === "shield") {
+        return items.some((item) => /shield/i.test(String(item.subtype ?? "")) || SHIELD_WORD.test(String(item.name ?? "")));
+      }
+      if (req === "armor") {
+        return items.some((item) => {
+          if (/shield/i.test(String(item.subtype ?? "")) || SHIELD_WORD.test(String(item.name ?? ""))) return false;
+          if (/armor/i.test(String(item.type ?? "")) || /armor/i.test(String(item.subtype ?? ""))) return true;
+          return ARMOR_WORD.test(String(item.name ?? ""));
+        });
+      }
+      return false;
+    }
+    const blob = [data.armor, data.armortype, data.acnotes, data.equipment, data.gear, data.treasure, data.notes, data.description]
+      .filter((v) => typeof v === "string" && v.trim())
+      .join(" ");
+    if (req === "shield") return SHIELD_WORD.test(blob);
+    if (req === "armor") {
+      if (/\b(unarmored|no armor|natural armor)\b/i.test(blob) && !ARMOR_WORD.test(blob.replace(/\b(unarmored|no armor|natural armor)\b/gi, ""))) return false;
+      return ARMOR_WORD.test(blob);
+    }
+    return false;
+  }
+
+  const pendingKrits = new Map();
+  function fallbackKritParts(kind, title = "") {
+    const label = `Kraken ${title || (kind === "fumble" ? "Fumble" : "Critical")}`;
+    return kind === "fumble"
+      ? [{ effect: `${label} (fallback); AC: -1`, dur: 1, who: "a" }]
+      : [{ dmg: "1d4", title: `${title || "Critical"} (fallback)`, who: "v" }];
+  }
+
+  function describeKritParts(parts, kind, source, target, context = {}) {
+    const nameOf = (entry) => entry?.name ?? "?";
+    const list = [];
+    for (const fx of parts ?? []) {
+      const who = fx.who === "a" ? source : fx.who === "v" ? target : kind === "fumble" ? source : target;
+      if (fx.friendlyFire) { list.push(`DM ruling (friendly fire): ${fx.note ?? "ally adjacent check"}`); continue; }
+      if (fx.save) list.push(`${nameOf(who)} saves vs. ${fx.save} or ${fx.fail?.effect ?? "worse"}`);
+      if (fx.effect) {
+        const scoped = fx.weaponScoped && context.weapon ? ` [${context.weapon}]` : "";
+        const req = fx.requires && who && !hasWornGear(who, fx.requires) ? ` (no ${fx.requires} -> fallback)` : "";
+        list.push(`${fx.effect}${scoped} -> ${nameOf(who)}${req}`);
+      }
+      if (fx.dmg) list.push(`${nameOf(who)} takes ${fx.dmg} damage`);
+      if (fx.mark !== undefined) list.push(`${krits.markLabel(fx.mark)}${context.weapon ? ` (${context.weapon})` : ""}`);
+      if (fx.death) list.push(`INSTANT DEATH check for ${nameOf(who)}`);
+      if (fx.note) list.push(`GM: ${fx.note}`);
+    }
+    return list;
+  }
+
+  // Queue a pending critical/fumble proposal for GM approval ("Ask DM first") and post a GM-only chat card.
+  function queueKritApproval({ kind, title, lines, parts, source, target, context = {}, settings, opts }) {
+    const id = newId("krit");
+    const proposal = {
+      id,
+      kind,
+      title: String(title || (kind === "fumble" ? "Fumble" : "Critical Hit")),
+      lines: Array.isArray(lines) ? lines.slice() : [String(lines ?? "")].filter(Boolean),
+      parts: Array.isArray(parts) ? parts : [],
+      sourceId: source?.id ?? null,
+      sourceName: source?.name ?? "?",
+      targetId: target?.id ?? null,
+      targetName: target?.name ?? null,
+      weapon: String(context.weapon ?? ""),
+      attackType: String(context.attackType ?? ""),
+      show: settings.show,
+      opts,
+      status: "pending",
+      revealed: false,
+      proposed: describeKritParts(parts, kind, source, target, context),
+    };
+    pendingKrits.set(id, proposal);
+    if (pendingKrits.size > 40) pendingKrits.delete(pendingKrits.keys().next().value);
+    const tag = kind === "fumble" ? "[KRAKEN FUMBLE · APPROVAL]" : "[KRAKEN CRITICAL · APPROVAL]";
+    const summary = `${tag} ${proposal.sourceName}${proposal.targetName && kind === "crit" ? ` -> ${proposal.targetName}` : ""}: ${proposal.lines.join(" ")}`;
+    table().say(summary, "Combat", true, {
+      kritApproval: {
+        id: proposal.id,
+        kind: proposal.kind,
+        title: proposal.title,
+        attacker: proposal.sourceName,
+        target: proposal.targetName,
+        weapon: proposal.weapon,
+        lines: proposal.lines,
+        proposed: proposal.proposed,
+        status: "pending",
+        revealed: false,
+      },
+    });
+    changed();
+    return { kind, title: proposal.title, pendingId: id, pending: true, applied: [] };
+  }
+
+  async function kritDecide(id, decision, seat) {
+    mustGM(seat);
+    const proposal = pendingKrits.get(String(id ?? ""));
+    if (!proposal) throw new Error("That critical/fumble approval is no longer pending.");
+    const actionName = ["apply", "substitute", "reveal", "skip"].includes(decision) ? decision : "";
+    if (!actionName) throw new Error("Choose apply, substitute, reveal, or skip.");
+    const source = proposal.sourceId ? state.entries.find((e) => e.id === proposal.sourceId) ?? null : null;
+    const target = proposal.targetId ? state.entries.find((e) => e.id === proposal.targetId) ?? null : null;
+    const settings = krits.cleanSettings(state.krits);
+    const context = { weapon: proposal.weapon, attackType: proposal.attackType };
+    const tag = proposal.kind === "fumble" ? "[KRAKEN FUMBLE]" : "[KRAKEN CRITICAL]";
+    let applied = [];
+    if (actionName === "apply") {
+      if (proposal.status !== "pending") throw new Error("That critical/fumble was already decided.");
+      applied = await applyKrit(proposal.parts, proposal.kind, source, target, { ...settings, auto: "yes" }, proposal.opts ?? {}, context);
+      proposal.status = "applied";
+      const secret = settings.show === "gm";
+      if (!secret) proposal.revealed = true;
+      table().say(`${tag} ${proposal.sourceName}${proposal.targetName && proposal.kind === "crit" ? ` -> ${proposal.targetName}` : ""}: ${proposal.lines.join(" ")}${applied.length ? `\n[APPLIED] ${applied.join("; ")}` : ""}`, "Combat", secret);
+    } else if (actionName === "substitute") {
+      if (proposal.status !== "pending") throw new Error("That critical/fumble was already decided.");
+      const fallback = fallbackKritParts(proposal.kind, proposal.title);
+      applied = await applyKrit(fallback, proposal.kind, source, target, { ...settings, auto: "yes" }, proposal.opts ?? {}, context);
+      proposal.status = "substituted";
+      const secret = settings.show === "gm";
+      if (!secret) proposal.revealed = true;
+      table().say(`${tag} ${proposal.sourceName}${proposal.targetName && proposal.kind === "crit" ? ` -> ${proposal.targetName}` : ""}: ${proposal.title} (DM fallback).${applied.length ? `\n[APPLIED] ${applied.join("; ")}` : ""}`, "Combat", secret);
+    } else if (actionName === "reveal") {
+      if (!proposal.revealed) {
+        proposal.revealed = true;
+        table().say(`${tag} ${proposal.sourceName}${proposal.targetName && proposal.kind === "crit" ? ` -> ${proposal.targetName}` : ""}: ${proposal.lines.join(" ")}`, "Combat", false);
+      }
+    } else if (actionName === "skip") {
+      if (proposal.status !== "pending") throw new Error("That critical/fumble was already decided.");
+      proposal.status = "skipped";
+    }
+    table().kritApprovalUpdate?.(proposal.id, { status: proposal.status, revealed: proposal.revealed, applied });
+    changed();
+    return { id: proposal.id, status: proposal.status, revealed: proposal.revealed, applied };
+  }
+
   // KrakenKrits.onAttackResult / resolve: on a natural 20 or 1, roll the CK's
   // table and apply its result (effects on the tracker, real damage rolls,
   // a mark on the attacker's next damage roll); what cannot be kept is told
   // to the GM. forced: { table, roll } for tests.
-  async function resolveKrit(kind, source, target, ranged, opts, forced) {
+  async function resolveKrit(kind, source, target, ranged, opts, forced, context = {}) {
     const settings = krits.cleanSettings(state.krits);
+    const extra = krits.cleanExtra(state.kritsExtra);
     const isPC = source && record(source)?.type === "character";
     if (!forced) {
+      if (extra.enabled === "off") return null;
       if (source && !isPC && settings.npc === "no") return null;
       const chance = settings[kind === "crit" ? "crit" : "fumble"];
       if (chance === "off" || (chance === "half" && table().dice.roll("1d2").total !== 1) || (chance === "third" && table().dice.roll("1d3").total !== 1)) return null;
@@ -364,11 +525,15 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
     const roll = Number(forced?.roll) || (chart.die > 1 ? table().dice.roll(`1d${chart.die}`).total : 1);
     const row = krits.findRow(chart, roll);
     if (!row) return null;
-    const out = await applyKrit(row[4], kind, source, target, settings, opts);
+    const extraText = row[3] && row[3] !== row[2] ? ` ${row[3]}` : "";
+    const lineText = `${chart.name} d${chart.die} = ${roll}: ${row[2]}.${extraText}`;
+    if (settings.auto === "ask" && row[4]?.length) {
+      return { table: key, roll, ...queueKritApproval({ kind, title: row[2], lines: [lineText], parts: row[4], source, target, context, settings, opts }) };
+    }
+    const out = await applyKrit(row[4], kind, source, target, settings, opts, context);
     const nameOf = (entry) => entry?.name ?? "?";
     const tag = kind === "fumble" ? "[KRAKEN FUMBLE]" : "[KRAKEN CRITICAL]";
-    const extra = row[3] && row[3] !== row[2] ? ` ${row[3]}` : "";
-    table().say(`${tag} ${nameOf(source)}: ${chart.name} d${chart.die} = ${roll}: ${row[2]}.${extra}${out.length ? `\n[APPLIED] ${out.join("; ")}` : ""}`, "Combat", settings.show === "gm");
+    table().say(`${tag} ${nameOf(source)}: ${lineText}${out.length ? `\n[APPLIED] ${out.join("; ")}` : ""}`, "Combat", settings.show === "gm");
     changed();
     return { kind, table: key, roll, title: row[2], applied: out };
   }
@@ -376,43 +541,73 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
   // A krit's parts put on the tracker (or, with Apply results off, only said):
   // effects, damage rolls, a mark on the attacker's next damage roll, instant
   // death, a save or else (2E), notes for the GM.
-  async function applyKrit(parts, kind, source, target, settings, opts) {
+  async function applyKrit(parts, kind, source, target, settings, opts, context = {}) {
     const auto = settings.auto !== "no";
+    const secret = settings.show === "gm";
+    const extra = krits.cleanExtra(state.kritsExtra);
     const out = [];
     const nameOf = (entry) => entry?.name ?? "?";
     for (const fx of parts) {
       const who = fx.who === "a" ? source : fx.who === "v" ? target : kind === "fumble" ? source : target;
+      if (fx.friendlyFire) {
+        if (extra.friendlyFire === "off" && fx.fallback) {
+          out.push(...(await applyKrit([fx.fallback], kind, source, target, settings, opts, context)));
+        } else {
+          out.push(`GM: ${fx.note ?? "friendly fire check"}`);
+        }
+        continue;
+      }
+      if (fx.requires && who && !hasWornGear(who, fx.requires)) {
+        out.push(`${nameOf(who)} has no ${fx.requires}`);
+        if (fx.fallback) {
+          out.push(...(await applyKrit([fx.fallback], kind, source, target, settings, opts, context)));
+        }
+        continue;
+      }
       if (fx.save && who) {
         if (auto && plays().criticalSave) {
-          const saved = await plays().criticalSave(who, fx.save);
+          const saved = await plays().criticalSave(who, fx.save, secret);
           if (saved.success) out.push(`${nameOf(who)} saves`);
-          else out.push(...(await applyKrit([{ ...fx.fail, who: fx.who }], kind, source, target, settings, opts)));
+          else out.push(...(await applyKrit([{ ...fx.fail, who: fx.who }], kind, source, target, settings, opts, context)));
         } else out.push(`(${nameOf(who)} saves vs. ${fx.save} or ${fx.fail?.effect ?? "worse"})`);
       }
       if (fx.effect) {
+        const effectExtra = {
+          ...(fx.apply ? { apply: fx.apply } : {}),
+          ...(fx.attackType ? { attackType: fx.attackType } : {}),
+          ...(fx.weaponScoped && context.weapon ? { weapon: context.weapon } : {}),
+        };
+        const label =
+          fx.weaponScoped && context.weapon && !fx.effect.toLowerCase().includes(context.weapon.toLowerCase())
+            ? fx.effect.replace(/^([^;]+)/, `$1 (${context.weapon})`)
+            : fx.effect;
         if (auto && who) {
-          putEffect(who, fx.effect, fx.dur ?? 0);
-          out.push(`${fx.effect} -> ${nameOf(who)}`);
-        } else out.push(`(${nameOf(who)}: ${fx.effect})`);
+          putEffect(who, label, fx.dur ?? 0, Boolean(secret), [], null, effectExtra);
+          out.push(`${label} -> ${nameOf(who)}`);
+        } else out.push(`(${nameOf(who)}: ${label})`);
       }
       if (fx.dmg) {
         if (auto && who) {
-          const rolled = table().roll(String(fx.dmg), `[DAMAGE] Kraken Krit: ${fx.title ?? "extra damage"}`, source?.name ?? "Combat", Boolean(who.hidden));
-          await applyWounds(who, Math.max(1, rolled.total), `[DAMAGE] Kraken Krit: ${fx.title ?? "extra damage"}`, opts);
+          const rolled = table().roll(String(fx.dmg), `[DAMAGE] Kraken Krit: ${fx.title ?? "extra damage"}`, source?.name ?? "Combat", Boolean(who.hidden || secret));
+          await applyWounds(who, Math.max(1, rolled.total), `[DAMAGE] Kraken Krit: ${fx.title ?? "extra damage"}`, opts, secret);
         } else out.push(`(${nameOf(who)} takes ${fx.dmg} damage)`);
       }
       if (fx.mark !== undefined && source) {
         const label = krits.markLabel(fx.mark);
+        const markMeta = {
+          ...(context.weapon ? { weapon: context.weapon } : {}),
+          ...(target?.id ? { targetId: target.id } : {}),
+        };
         if (auto) {
-          putEffect(source, label, 1);
-          out.push(`${label} (next damage roll)`);
+          putEffect(source, label, 1, Boolean(secret), [], null, markMeta);
+          out.push(`${label}${context.weapon ? ` (${context.weapon})` : ""} (next damage roll)`);
         } else out.push(`(${label})`);
       }
       if (fx.death) {
         if (settings.death === "apply" && auto && who) {
           // Down to the dead threshold (C&C: -10 hit points), not a heap of wounds.
           const now = vitals(who);
-          await applyWounds(who, Math.max(1, now.hp - thresholds(opts).dead - now.wounds), "[DAMAGE] Kraken Krit: instant death", opts);
+          await applyWounds(who, Math.max(1, now.hp - thresholds(opts).dead - now.wounds), "[DAMAGE] Kraken Krit: instant death", opts, secret);
           out.push(`INSTANT DEATH -> ${nameOf(who)}`);
         } else out.push(`GM: INSTANT DEATH for ${nameOf(who)} if you allow it (Settings: instant death results)`);
       }
@@ -866,9 +1061,9 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
     entry.effects = entry.effects.filter((effect) => !gone.includes(effect));
     table().say(`${entry.name} takes damage: ${gone.map((effect) => effect.label.split(";")[0].trim()).join(", ")} ends.`, "Combat", Boolean(entry.hidden));
   }
-  async function applyWounds(entry, delta, why, opts) {
+  async function applyWounds(entry, delta, why, opts, secret = false) {
     if (delta > 0) wakeOnDamage(entry);
-    if (plays().applyWounds) return plays().applyWounds(entry, delta, why, opts);
+    if (plays().applyWounds) return plays().applyWounds(entry, delta, why, opts, secret);
     const linked = record(entry);
     const wasDead = health(entry).status === "Dead";
     let before = vitals(entry);
@@ -899,7 +1094,7 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
     cachedThresholds = thresholds(opts);
     const status = health(entry).status;
     const current = before.hp - wounds;
-    table().say(`${why} -> ${entry.name}: ${delta >= 0 ? delta : -delta} (${status}${entry.faction === "friend" ? `, HP ${current}/${before.hp}` : ""})`, "Combat", entry.hidden);
+    table().say(`${why} -> ${entry.name}: ${delta >= 0 ? delta : -delta} (${status}${entry.faction === "friend" ? `, HP ${current}/${before.hp}` : ""})`, "Combat", Boolean(entry.hidden || secret));
     changed();
     if (!wasDead && status === "Dead" && entry.faction === "foe" && linked?.type !== "character" && !entry.xpClaimed) {
       const xpField = registry?.rulesetFor?.(table().ruleset?.() ?? "")?.encounter?.xp ?? "xp";
@@ -2501,46 +2696,76 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
     async krits(changes, seat) {
       if (changes && Object.keys(changes).length) {
         mustGM(seat);
-        state.krits = krits.cleanSettings({ ...krits.cleanSettings(state.krits), ...changes });
+        const nextSettings = { ...krits.cleanSettings(state.krits) };
+        const nextExtra = { ...krits.cleanExtra(state.kritsExtra) };
+        const presetKey = typeof changes.preset === "string" && krits.PRESETS?.[changes.preset] ? changes.preset : "";
+        if (presetKey) {
+          Object.assign(nextSettings, krits.PRESETS[presetKey].settings);
+          Object.assign(nextExtra, krits.PRESETS[presetKey].extra);
+        }
+        let manualTweak = false;
+        for (const [k, v] of Object.entries(changes)) {
+          if (k === "preset") continue;
+          if (k in krits.OPTIONS) {
+            nextSettings[k] = v;
+            if (["crit", "fumble", "auto", "death"].includes(k)) manualTweak = true;
+          } else if (k in krits.EXTRA_OPTIONS) {
+            nextExtra[k] = v;
+            if (["multiFumble", "friendlyFire", "breakage", "magicBreakage", "injuries"].includes(k)) manualTweak = true;
+          }
+        }
+        if (manualTweak && !presetKey) nextExtra.preset = "custom";
+        state.krits = krits.cleanSettings(nextSettings);
+        state.kritsExtra = krits.cleanExtra(nextExtra);
         changed();
       }
-      const k2e = require("../shared/adnd2e/krits.mjs");
       const rs = String(table().ruleset?.() ?? "");
       const bookTables = table().bookTables?.() ?? [];
-      const foundBook = k2e.findTables(bookTables);
-      let source;
-      if (k2e.hasTables(foundBook)) {
-        const matched = Object.values(foundBook).filter(Boolean);
-        const books = [...new Set(matched.map((r) => String(r?.source ?? "").trim()).filter(Boolean))];
-        source = {
-          kind: "module",
-          ruleset: rs,
-          book: books[0] || "Active Crits & Fumbles module",
-          books,
-          tableCount: matched.length,
-          tables: matched.map((r) => String(r?.name ?? "")).filter(Boolean),
-        };
-      } else if (!rs || /^castles\s*&\s*crusades$/i.test(rs)) {
-        const books = [...new Set(bookTables.map((r) => String(r?.source ?? "").trim()).filter(Boolean))];
-        const ckg = books.find((b) => /castle keeper/i.test(b)) || "";
-        source = {
-          kind: "ckg",
-          ruleset: rs || "Castles & Crusades",
-          book: ckg || "Castle Keeper's Guide (Chapter 17)",
-          books: ckg ? [ckg] : [],
-          tableCount: Object.keys(krits.TABLES).length,
-          tables: Object.values(krits.TABLES).map((t) => t.name),
-        };
-      } else {
-        source = { kind: "none", ruleset: rs, book: "", books: [], tableCount: 0, tables: [] };
+      const rulesetSource = plays().kritSource?.(bookTables, rs) ?? null;
+      let source = rulesetSource;
+      if (!source) {
+        const genericMatched = bookTables.filter((r) => {
+          const n = String(r?.name ?? r?.data?.name ?? "").trim().toLowerCase();
+          return r?.data?.tablerows && /^(critical hit|fumble)(\s*-\s*.+)?$/i.test(n);
+        });
+        const hasCrit = genericMatched.some((r) => /^critical hit/i.test(String(r?.name ?? "")));
+        const hasFumble = genericMatched.some((r) => /^fumble/i.test(String(r?.name ?? "")));
+        if (hasCrit && hasFumble) {
+          const books = [...new Set(genericMatched.map((r) => String(r?.source ?? "").trim()).filter(Boolean))];
+          source = {
+            kind: "module",
+            ruleset: rs,
+            book: books[0] || "Active Crits & Fumbles module",
+            books,
+            tableCount: genericMatched.length,
+            tables: genericMatched.map((r) => String(r?.name ?? "")).filter(Boolean),
+          };
+        } else if (!rs || /^castles\s*&\s*crusades$/i.test(rs)) {
+          const books = [...new Set(bookTables.map((r) => String(r?.source ?? "").trim()).filter(Boolean))];
+          const ckg = books.find((b) => /castle keeper/i.test(b)) || "";
+          source = {
+            kind: "ckg",
+            ruleset: rs || "Castles & Crusades",
+            book: ckg || "Castle Keeper's Guide (Chapter 17)",
+            books: ckg ? [ckg] : [],
+            tableCount: Object.keys(krits.TABLES).length,
+            tables: Object.values(krits.TABLES).map((t) => t.name),
+          };
+        } else {
+          source = { kind: "none", ruleset: rs, book: "", books: [], tableCount: 0, tables: [] };
+        }
       }
       return {
         settings: krits.cleanSettings(state.krits),
+        extra: krits.cleanExtra(state.kritsExtra),
         options: krits.OPTIONS,
+        extraOptions: krits.EXTRA_OPTIONS,
+        presets: krits.PRESETS,
         tables: Object.fromEntries(Object.entries(krits.TABLES).map(([key, chart]) => [key, chart.name])),
         source,
       };
     },
+    kritDecide,
     // /krakenkrits crit|fumble: a result for one tracker entry against another.
     async kritTest(kind, sourceId, targetId, seat, forced) {
       mustGM(seat);
@@ -2548,7 +2773,7 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
       cachedThresholds = thresholds(opts);
       // 2E: the GM's Krits & Fumbles book's tables (forced: { entryRoll, kind, roll }).
       if (plays().critical) return plays().critical(kind === "fumble" ? "fumble" : "crit", find(sourceId), targetId ? find(targetId) : null, { name: forced?.weapon ?? "", type: forced?.ranged ? "ranged" : "melee" }, forced ?? {});
-      return resolveKrit(kind === "fumble" ? "fumble" : "crit", find(sourceId), targetId ? find(targetId) : null, false, opts, forced);
+      return resolveKrit(kind === "fumble" ? "fumble" : "crit", find(sourceId), targetId ? find(targetId) : null, false, opts, forced, { weapon: forced?.weapon ?? "", attackType: forced?.ranged ? "ranged" : "melee" });
     },
     round: () => state.round,
     active: () => state.active,
@@ -2634,9 +2859,9 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
     get effectsLib() { return effectsLib; },
     FACTIONS, FROZEN, SHORT_TYPE, STATS, applyKrit, applyWounds, bleeds, changed, cleanEffect,
     cleanEntry, deathSaves, downStatus, drawCard, dropHeld, dropMissed, effectAppliesTo, effectBonus, effectiveAc,
-    effectDice, find, frozen, gmSecret, hasCondition, healBy, health, hostile, krits, landOn, landMany,
+    effectDice, find, frozen, gmSecret, hasCondition, hasWornGear, healBy, health, hostile, krits, landOn, landMany,
     livePartsOf, markUsed, mustGM, natural, newCard, num, options, owner, pickTargets, postResult,
-    publish, putEffect, record, reshuffleDeck, resolveKrit, resultsShown, rollD20, rulesetActions, sayTurning,
+    publish, putEffect, queueKritApproval, record, reshuffleDeck, resolveKrit, resultsShown, rollD20, rulesetActions, sayTurning,
     setDeathSaves, shipDistance, signedNum, spellResistance, spendApplied, spending, state, table,
     targetsOf, thresholds, vitals, withoutImmune,
   };

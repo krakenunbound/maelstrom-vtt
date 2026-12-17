@@ -162,6 +162,85 @@ export function Line({ line, gmIcon, session }: { line: ChatLine; gmIcon: string
       {line.link ? <ChatLinkChip link={line.link} session={session} /> : null}
       {line.share ? <SharedRecord share={line.share} session={session} /> : null}
       {line.prompt ? <PromptCard line={line} session={session} /> : null}
+      {line.kritApproval && session.role === "dm" ? (
+        <div
+          className="chat-krit-approval"
+          data-krit-status={line.kritApproval.status}
+          style={{
+            marginTop: 6,
+            padding: "8px 10px",
+            borderRadius: 6,
+            border: "1px solid var(--panel-edge)",
+            background: "var(--raise)",
+            display: "flex",
+            flexDirection: "column",
+            gap: 6,
+            fontSize: "0.84rem",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+            <strong>
+              {line.kritApproval.kind === "fumble" ? "Fumble" : "Critical"} · {line.kritApproval.title}
+              {line.kritApproval.weapon ? ` (${line.kritApproval.weapon})` : ""}
+            </strong>
+            <span className="chat-tag" style={{ textTransform: "uppercase", fontSize: "0.72rem" }}>
+              {line.kritApproval.status}
+            </span>
+          </div>
+          {line.kritApproval.proposed.length ? (
+            <div className="hint" style={{ margin: 0 }}>
+              Proposed: {line.kritApproval.proposed.join("; ")}
+            </div>
+          ) : null}
+          {line.kritApproval.status === "pending" ? (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+              <button
+                type="button"
+                className="accent"
+                data-action="krit-apply"
+                onClick={() => session.ct("krit-decide", { id: line.kritApproval!.id, decision: "apply" })}
+              >
+                Apply
+              </button>
+              <button
+                type="button"
+                data-action="krit-substitute"
+                title={line.kritApproval.kind === "fumble" ? "Apply safe fallback (-1 AC until next turn)" : "Apply safe fallback (+1d4 damage)"}
+                onClick={() => session.ct("krit-decide", { id: line.kritApproval!.id, decision: "substitute" })}
+              >
+                Substitute
+              </button>
+              <button
+                type="button"
+                data-action="krit-reveal"
+                disabled={line.kritApproval.revealed}
+                onClick={() => session.ct("krit-decide", { id: line.kritApproval!.id, decision: "reveal" })}
+              >
+                {line.kritApproval.revealed ? "Revealed" : "Reveal"}
+              </button>
+              <button
+                type="button"
+                className="ghost"
+                data-action="krit-skip"
+                onClick={() => session.ct("krit-decide", { id: line.kritApproval!.id, decision: "skip" })}
+              >
+                Skip
+              </button>
+            </div>
+          ) : !line.kritApproval.revealed ? (
+            <div>
+              <button
+                type="button"
+                className="ghost"
+                data-action="krit-reveal"
+                onClick={() => session.ct("krit-decide", { id: line.kritApproval!.id, decision: "reveal" })}
+              >
+                Reveal to Table
+              </button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
       {line.ready ? (
         <span className="chat-vote chat-ready" data-ready={line.ready.open ? "open" : "closed"}>
           {line.ready.open && line.ready.waiting.includes(me) && session.role !== "dm" ? (

@@ -120,20 +120,62 @@ export const TABLES = {
   ]),
 };
 
-// The CK's choices (FG's Options > Kraken Krits & Fumbles), with FG's defaults.
+// The CK's choices (Options > Kraken Krits & Fumbles), with defaults.
 export const OPTIONS = {
   mode: { label: "Critical and fumble rules", values: ["opt5", "opt6", "opt1", "opt4"], labels: ["CKG Option 5: tables 17.1A and 17.1B", "CKG Option 6: tables 17.1C and 17.1D", "CKG Option 1: maximum damage +1d4; drop or break", "CKG Option 4: roadhouse (double dice and bonus)"], default: "opt5" },
   crit: { label: "Roll on the critical table", values: ["always", "half", "third", "off"], labels: ["Every time", "1 in 2", "1 in 3", "Off"], default: "always" },
   fumble: { label: "Roll on the fumble table", values: ["always", "half", "third", "off"], labels: ["Every time", "1 in 2", "1 in 3", "Off"], default: "always" },
-  auto: { label: "Apply results", values: ["yes", "no"], labels: ["Automatically", "Chat only"], default: "yes" },
+  auto: { label: "Apply results", values: ["yes", "ask", "no"], labels: ["Automatically", "Ask DM first", "Chat only"], default: "yes" },
   npc: { label: "Tables for", values: ["yes", "no"], labels: ["PCs and NPCs", "PCs only"], default: "yes" },
   show: { label: "Results seen by", values: ["all", "gm"], labels: ["Everyone", "GM only"], default: "all" },
   death: { label: "Instant death results", values: ["gm", "apply"], labels: ["GM decides", "Apply"], default: "gm" },
 };
 
+// Extended per-campaign guardrails & optional module toggles, stored separately so core settings stay backward-compatible.
+export const EXTRA_OPTIONS = {
+  enabled: { label: "Enable Crits & Fumbles", values: ["on", "off"], labels: ["On", "Off"], default: "on" },
+  preset: { label: "Rules preset", values: ["classic", "cinematic", "brutal", "custom"], labels: ["Classic", "Cinematic", "Brutal", "Custom"], default: "classic" },
+  multiFumble: { label: "Multi-attack fumble check", values: ["first", "all"], labels: ["First attack per round only", "Every attack"], default: "all" },
+  friendlyFire: { label: "Friendly fire on fumbles", values: ["ask", "auto", "off"], labels: ["Ask DM first", "Allow", "Off (use safe fallback)"], default: "ask" },
+  breakage: { label: "Weapon & armor breakage", values: ["normal", "ask", "off"], labels: ["Damage before break", "Ask DM first", "Off (penalties only)"], default: "normal" },
+  magicBreakage: { label: "Magical item breakage", values: ["off", "ask", "normal"], labels: ["Protected (never break)", "Ask DM first", "Allow"], default: "off" },
+  injuries: { label: "Lingering injuries", values: ["off", "ask", "on"], labels: ["Off", "Ask DM first", "On"], default: "off" },
+  arcane: { label: "Arcane spell complications", values: ["on", "off"], labels: ["On", "Off"], default: "on" },
+  divine: { label: "Divine signs & omens", values: ["on", "off"], labels: ["On", "Off"], default: "on" },
+  wildSurge: { label: "Wild surge tables", values: ["on", "off"], labels: ["On", "Off"], default: "on" },
+  discovery: { label: "Discovery & exploration tables", values: ["on", "off"], labels: ["On", "Off"], default: "on" },
+};
+
+export const PRESETS = {
+  classic: {
+    label: "Classic",
+    note: "Balanced AD&D-style crits and fumbles: first-attack fumble cap, DM reviews edge cases, magical gear protected.",
+    settings: { crit: "always", fumble: "always", auto: "ask", npc: "yes", death: "gm" },
+    extra: { enabled: "on", preset: "classic", multiFumble: "first", friendlyFire: "ask", breakage: "normal", magicBreakage: "off", injuries: "off" },
+  },
+  cinematic: {
+    label: "Cinematic",
+    note: "Fast, heroic combat: automatic crits, halved fumbles, no friendly fire or gear breakage.",
+    settings: { crit: "always", fumble: "half", auto: "yes", npc: "yes", death: "gm" },
+    extra: { enabled: "on", preset: "cinematic", multiFumble: "first", friendlyFire: "off", breakage: "off", magicBreakage: "off", injuries: "off" },
+  },
+  brutal: {
+    label: "Brutal",
+    note: "High-stakes old-school lethality: every attack can fumble, breakage and lingering injuries enabled.",
+    settings: { crit: "always", fumble: "always", auto: "yes", npc: "yes", death: "gm" },
+    extra: { enabled: "on", preset: "brutal", multiFumble: "all", friendlyFire: "auto", breakage: "normal", magicBreakage: "ask", injuries: "on" },
+  },
+};
+
 export function cleanSettings(raw) {
   const out = {};
   for (const [key, spec] of Object.entries(OPTIONS)) out[key] = spec.values.includes(raw?.[key]) ? raw[key] : spec.default;
+  return out;
+}
+
+export function cleanExtra(raw) {
+  const out = {};
+  for (const [key, spec] of Object.entries(EXTRA_OPTIONS)) out[key] = spec.values.includes(raw?.[key]) ? raw[key] : spec.default;
   return out;
 }
 
