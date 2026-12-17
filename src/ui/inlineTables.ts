@@ -41,13 +41,22 @@ export function parseInlineHtmlTable(tableEl: HTMLTableElement): ParsedHtmlTable
       if (!td) return { result: "" };
       const text = (td.textContent ?? "").replace(/\s+/g, " ").trim();
       const linkEl = td.querySelector("a.book-link[data-record]") as HTMLAnchorElement | null;
+      const linkText = (linkEl?.textContent ?? "").replace(/\s+/g, " ").trim();
       const recPath = linkEl?.dataset.record ?? "";
       const recBook = linkEl?.dataset.book ?? "";
       const kind = linkEl?.dataset.kind ?? "record";
       const recordname = recPath ? (recPath.includes("@") ? recPath : recBook ? `${recPath}@${recBook}` : recPath) : "";
+      // Only attach a record link when the link is the primary subject of the cell (e.g. a monster or item entry,
+      // optionally prefixed by a dice/count like "2d4 Ogres"), not an incidental word linked inside prose such as a rumor.
+      const isPrimaryLink = Boolean(
+        recordname &&
+          linkText &&
+          (linkText.length >= text.length * 0.45 ||
+            (text.length <= 60 && /^(?:\d+d\d+(?:\s*[+-]\s*\d+)?|\d+(?:\s*[-–—]\s*\d+)?)\s+/i.test(text))),
+      );
       return {
         result: text,
-        ...(recordname ? { resultlink: { class: kind, recordname } } : {}),
+        ...(isPrimaryLink ? { resultlink: { class: kind, recordname } } : {}),
       };
     });
     rows.push({ from, to, results });
@@ -112,7 +121,12 @@ export function enhanceInlineTables(
         return;
       }
       btn.disabled = true;
-      const isEnc = /encounter/i.test(tableName) || parsed.rows.some((r) => r.results.some((c) => c.resultlink?.class === "npc" || c.resultlink?.class === "battle"));
+      const isProseTable = /\b(rumor|rumour|gossip|legend|lore|hook|news|tale|trinket|quirk|trait|flaw|bond|ideal|name|weather|event|omen|clue|secret)\b/i.test(tableName);
+      const npcRowCount = parsed.rows.filter((r) => r.results.some((c) => c.resultlink?.class === "npc" || c.resultlink?.class === "battle")).length;
+      const itemRowCount = parsed.rows.filter((r) => r.results.some((c) => c.resultlink?.class === "item" || c.resultlink?.class === "treasureparcel")).length;
+      const isEnc = !isProseTable && (/\b(encounter|wandering|monster)\b/i.test(tableName) || (parsed.rows.length > 0 && npcRowCount >= Math.ceil(parsed.rows.length * 0.5)));
+      const isParcel = !isProseTable && !isEnc && (/\b(treasure|hoard|loot|parcel)\b/i.test(tableName) || (parsed.rows.length > 0 && itemRowCount >= Math.ceil(parsed.rows.length * 0.5)));
+      const output = isEnc ? "encounter" : isParcel ? "parcel" : "";
       const tablerows: Record<string, unknown> = {};
       parsed.rows.forEach((row, idx) => {
         const resObj: Record<string, unknown> = {};
@@ -131,9 +145,10 @@ export function enhanceInlineTables(
           name: tableName,
           dice: parsed.dice,
           data: {
+            hiderollresults: 1,
             resultscols: parsed.labels.length,
             ...labelFields,
-            ...(isEnc ? { output: "encounter" } : {}),
+            ...(output ? { output } : {}),
             tablerows,
           },
         })

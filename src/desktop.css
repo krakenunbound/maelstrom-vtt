@@ -619,7 +619,8 @@ nav.sidebar {
 .chat-from { margin-right: 6px; color: var(--brass); font-weight: 650; }
 .chat-line.system { color: #c9c2b3; font-family: var(--serif); font-style: italic; }
 .chat-line.secret { padding: 4px 6px; border-left: 3px solid #a612d4; border-radius: 4px; background: rgba(166, 18, 212, 0.08); }
-.chat-tag { margin-right: 6px; padding: 0 5px; border-radius: 4px; background: rgba(166, 18, 212, 0.25); color: #e0b8f2; font-size: 0.7rem; }
+.chat-tag { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; margin-right: 6px; padding: 1px 6px; border-radius: 4px; background: rgba(166, 18, 212, 0.25); color: #e0b8f2; font-size: 0.72rem; font-weight: 650; }
+.chat-tag.chat-tag-public { background: rgba(66, 133, 91, 0.2); color: #9be0b3; }
 .chat-entry { display: flex; gap: 6px; padding: 8px 10px 6px; border-top: 1px solid var(--line); }
 .chat-entry input { flex: 1; }
 .chat-macro-grip { display: flex; align-items: center; padding: 0 4px; color: var(--brass); cursor: grab; border: 1px solid var(--panel-edge); border-radius: 6px; }
@@ -1042,7 +1043,9 @@ span.ct-init { display: inline-block; }
 .roll-result { padding: 1px 8px; border-radius: 6px; font-weight: 800; letter-spacing: 0.06em; font-size: 0.78rem; }
 .roll-result.hit { background: #2f5f2a; color: #c9f2b8; }
 .roll-result.miss { background: #5a2a26; color: #f5c1b8; }
-.roll-result.none { background: #2a2f38; color: var(--muted); }
+.roll-result.none { background: var(--panel-2); color: var(--text); border: 1px solid var(--panel-edge); font-weight: 600; letter-spacing: 0.02em; }
+.roll-card .roll-table-result { flex-basis: 100%; margin-top: 4px; padding: 7px 10px; border-radius: 6px; border: 1px solid var(--panel-edge); background: var(--panel-2); color: var(--text); font-family: var(--sans); font-size: 0.86rem; font-weight: 450; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; display: flex; flex-direction: column; gap: 4px; }
+.roll-card .roll-table-col strong { color: var(--brass); font-weight: 700; margin-right: 5px; }
 .ct-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 2px 8px 7px 70px; }
 .ct-actions-label { display: inline-flex; align-items: center; gap: 4px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--brass); margin-right: 2px; }
 .ct-attack { display: inline-flex; }
@@ -5717,11 +5720,13 @@ label.set-row { cursor: pointer; }
 :root:is([data-theme="parchment"], [data-theme="modern-light"]) .ct-faction-chip.foe { color: #95231b; background: rgba(149, 35, 27, 0.08); }
 :root:is([data-theme="parchment"], [data-theme="modern-light"]) .popout-bar { background: linear-gradient(180deg, var(--bar), var(--panel-2)); color: var(--text); border-color: var(--panel-edge); }
 :root:is([data-theme="parchment"], [data-theme="modern-light"]) .chat-dock.popped { background: var(--panel); color: var(--text); }
-:root:is([data-theme="parchment"], [data-theme="modern-light"]) .secret,
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .secret:not(.chat-line),
 :root:is([data-theme="parchment"], [data-theme="modern-light"]) .share-addresses .secret { background: var(--field); color: var(--text); border-color: var(--panel-edge); }
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .chat-line.secret { border-left: 3px solid #7d24a6; background: rgba(125, 36, 166, 0.08); }
 :root:is([data-theme="parchment"], [data-theme="modern-light"]) .cal-day.today { color: var(--brass); background: var(--brass-soft); }
 :root:is([data-theme="parchment"], [data-theme="modern-light"]) .chat-tag,
 :root:is([data-theme="parchment"], [data-theme="modern-light"]) .tower.on { color: #6a1b8c; background: rgba(106, 27, 140, 0.12); }
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .chat-tag.chat-tag-public { color: #1f6331; background: rgba(34, 102, 54, 0.12); }
 :root:is([data-theme="parchment"], [data-theme="modern-light"]) .notes-new,
 :root:is([data-theme="parchment"], [data-theme="modern-light"]) .sound-trigger .has,
 :root:is([data-theme="parchment"], [data-theme="modern-light"]) .packs-row.done .packs-title small { color: #1f6323; }

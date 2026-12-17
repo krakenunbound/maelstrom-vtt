@@ -142,7 +142,7 @@ function rollOne(data, name, options, budget, depth, dice, column) {
   const single = /^1?d1([+-]\d+)?$/i.exec(formula.replace(/\s+/g, ""));
   const rolled = single ? { total: 1 + (Number(single[1]) || 0), formula, terms: [], dice: [] } : options.roll(formula);
   const total = rolled.total;
-  const secret = Boolean(options.secret) || Number(data.hiderollresults) === 1;
+  const secret = typeof options.secret === "boolean" ? options.secret : Number(data.hiderollresults) === 1;
   const found = resultsAt(data, total, column) ?? [];
   /** @type {TableRoll[]} */
   const nested = [];

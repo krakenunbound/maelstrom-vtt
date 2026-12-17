@@ -56,9 +56,17 @@ export function TableRollBar({ session, record, book }: { session: Session; reco
   const windows = useWindows();
   const gm = session.role === "dm";
   const isCampaign = gm && !book && Boolean(session.records[record.id]) && !record.source;
+  const isBookTable = Boolean(book || record.source);
+  const initialHide = gm
+    ? isBookTable
+      ? true
+      : record.data.hiderollresults === undefined || record.data.hiderollresults === ""
+        ? true
+        : Number(record.data.hiderollresults) === 1
+    : false;
   const labels = labelsOf(record.data);
   const [column, setColumn] = useState("");
-  const [hide, setHide] = useState(Number(record.data.hiderollresults) === 1);
+  const [hide, setHide] = useState(initialHide);
   const [customDice, setCustomDice] = useState(String(record.data.dice ?? ""));
   const [customMod, setCustomMod] = useState(String(Number(record.data.mod) || 0));
   // Table output: chat alone, or also generate and open a new story, parcel, or encounter window.
@@ -66,11 +74,11 @@ export function TableRollBar({ session, record, book }: { session: Session; reco
   const [last, setLast] = useState("");
 
   useEffect(() => {
-    setHide(Number(record.data.hiderollresults) === 1);
+    setHide(initialHide);
     setCustomDice(String(record.data.dice ?? ""));
     setCustomMod(String(Number(record.data.mod) || 0));
     setOutput(String(record.data.output ?? ""));
-  }, [record.id, record.data.hiderollresults, record.data.dice, record.data.mod, record.data.output]);
+  }, [record.id, initialHide, record.data.dice, record.data.mod, record.data.output]);
 
   const persist = (patch: Record<string, unknown>) => {
     if (!isCampaign) return;
@@ -117,7 +125,7 @@ export function TableRollBar({ session, record, book }: { session: Session; reco
             persist({ hiderollresults: next ? 1 : 0 });
           }}
         >
-          <Icon name={hide ? "eyeOff" : "eye"} size={14} /> {hide ? "GM" : "Vis"}
+          <Icon name={hide ? "eye-off" : "eye"} size={14} /> {hide ? GM("GM only") : "Visible"}
         </button>
       ) : null}
       <label className="table-roll-custom" title="Custom dice expression (leave blank to auto-fit table rows)">

@@ -44,8 +44,12 @@ function iconOf(line: ChatLine): { icon: string; tone: string } | null {
 
 // A chat line in words (for a note): who said it, and what, or the roll and its total.
 function chatWords(line: ChatLine) {
-  const roll = line.roll as { label?: string; total?: number | string; formula?: string } | undefined;
-  const said = roll ? `${roll.label ?? ""} ${roll.formula ? `(${roll.formula}) ` : ""}= ${roll.total ?? ""}`.trim() : (line.text ?? "");
+  const roll = line.roll as { label?: string; total?: number | string; formula?: string; tableName?: string; tableText?: string } | undefined;
+  const said = roll
+    ? roll.tableText
+      ? `[TABLE] ${roll.tableName ?? "Table"} (${roll.formula ?? ""}) = ${roll.total ?? ""}: ${roll.tableText}`.trim()
+      : `${roll.label ?? ""} ${roll.formula ? `(${roll.formula}) ` : ""}= ${roll.total ?? ""}`.trim()
+    : (line.text ?? "");
   return line.from && !line.local && line.from !== "Combat" ? `${line.from}: ${said}` : said;
 }
 const chatLineIds = new WeakMap<ChatLine, number>();
@@ -112,9 +116,26 @@ export function Line({ line, gmIcon, session }: { line: ChatLine; gmIcon: string
       {line.to ? <span className="chat-tag whisper-tag">to {line.to.join(", ")}</span> : null}
       {line.kind === "ooc" ? <span className="chat-tag">OOC</span> : null}
       {line.lang ? <span className={`chat-tag chat-lang${line.garbled ? " unknown" : ""}`} title={line.garbled ? `Spoken in ${line.lang}, which none of your characters know` : `Spoken in ${line.lang}`}>{line.lang}</span> : null}
-      {line.secret ? <span className="chat-tag">{line.shownTo ? GM("GM and you") : GM("GM only")}</span> : null}
-      {line.self ? <span className="chat-tag">Only you</span> : null}
-      {line.tower ? <span className="chat-tag">{GM("To the GM")}</span> : null}
+      {line.secret ? (
+        <span className="chat-tag chat-tag-secret" title={line.shownTo ? GM("Hidden from other players — visible to GM and roller only") : GM("Hidden from players — visible to GM only")}>
+          <Icon name="eye-off" size={12} /> {line.shownTo ? GM("GM and you") : GM("GM only")}
+        </span>
+      ) : null}
+      {line.self ? (
+        <span className="chat-tag chat-tag-secret" title="Hidden from everyone else — visible to you only">
+          <Icon name="eye-off" size={12} /> Only you
+        </span>
+      ) : null}
+      {line.tower ? (
+        <span className="chat-tag chat-tag-secret" title={GM("Dice tower roll — hidden from players, visible to GM only")}>
+          <Icon name="eye-off" size={12} /> {GM("To the GM")}
+        </span>
+      ) : null}
+      {!line.secret && !line.self && !line.tower && !line.to && session.role === "dm" && (line.roll?.tableText || line.roll?.tableColumns?.length) ? (
+        <span className="chat-tag chat-tag-public" title="Visible to all players in chat">
+          <Icon name="eye" size={12} /> Visible
+        </span>
+      ) : null}
       {line.roll ? (
         <>
           <RollCard roll={line.roll} pending={isRolling} />

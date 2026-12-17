@@ -25,8 +25,10 @@ export function RollCard({ roll: given, pending = false }: { roll: RollResult; p
   // as its total alone, never a broken card that takes the window with it.
   const roll = Array.isArray(given.terms) ? given : { ...given, terms: [] };
   const look = (roll as { look?: DiceLook }).look;
+  const hasTableBody = Boolean(roll.tableText || roll.tableColumns?.length);
+  const tableHeader = roll.tableName ? `[TABLE] ${roll.tableName}` : roll.label;
   if (pending) {
-    const cleanLabel = roll.label ? pendingRollLabel(roll.label) : "";
+    const cleanLabel = hasTableBody ? tableHeader : roll.label ? pendingRollLabel(roll.label) : "";
     return (
       <span className="roll-card rolling" data-rolling="true">
         {cleanLabel ? <span className="roll-label">{cleanLabel}</span> : null}
@@ -57,9 +59,10 @@ export function RollCard({ roll: given, pending = false }: { roll: RollResult; p
         ? "miss"
         : "none");
   const toneClass = badgeTone === "success" ? "hit" : badgeTone === "fail" ? "miss" : badgeTone;
+  const displayLabel = hasTableBody ? tableHeader : roll.label;
   return (
     <span className="roll-card" data-total={shownTotal}>
-      {roll.label ? <span className="roll-label">{roll.label}</span> : null}
+      {displayLabel ? <span className="roll-label">{displayLabel}</span> : null}
       <span className="roll-dice">
         {roll.terms.map((term, index) =>
           term.kind === "number" ? (
@@ -106,6 +109,20 @@ export function RollCard({ roll: given, pending = false }: { roll: RollResult; p
       ) : (
         <b className="roll-total">{shownTotal}</b>
       )}
+      {hasTableBody ? (
+        <div className="roll-table-result">
+          {roll.tableColumns && roll.tableColumns.length > 1 ? (
+            roll.tableColumns.map((col, idx) => (
+              <div key={idx} className="roll-table-col">
+                {col.label ? <strong>{col.label}:</strong> : null}
+                <span>{col.text}</span>
+              </div>
+            ))
+          ) : (
+            <div className="roll-table-col">{roll.tableColumns?.[0]?.text || roll.tableText}</div>
+          )}
+        </div>
+      ) : null}
     </span>
   );
 }

@@ -260,11 +260,20 @@ function rollOn(table, args, seat = table.seat, from = "GM") {
   if (customDice && customMod !== null && customMod !== 0 && !/[+-]\s*\d+\s*$/.test(customDice)) {
     customDice = `${customDice}${customMod > 0 ? "+" : ""}${customMod}`;
   }
-  const roll = rollTable(rollData, { name: target.name, roll: (formula) => table.dice.roll(formula), find: (link) => findTable(table, link, seat), column: args.column, dice: customDice, secret: args.hide === true });
+  const secretOverride = !player && typeof args.hide === "boolean" ? args.hide : args.hide === true ? true : undefined;
+  const roll = rollTable(rollData, { name: target.name, roll: (formula) => table.dice.roll(formula), find: (link) => findTable(table, link, seat), column: args.column, dice: customDice, secret: secretOverride });
   const post = (one) => {
     const links = one.results.filter((result) => result.link).map((result) => ({ class: result.link.class, recordname: result.link.recordname, name: plainOf(result.text) }));
     const words = plainOf(resultWords(one));
-    table.postRoll(one.rolled, `[TABLE] ${one.name} = ${one.total}: ${words}`, from, one.secret, { result: words.slice(0, 120), ...(links.length ? { links } : {}) });
+    const tableColumns = one.results
+      .map((result) => ({ label: String(result.label ?? "").trim(), text: plainOf(result.text) }))
+      .filter((item) => item.text);
+    table.postRoll(one.rolled, `[TABLE] ${one.name} = ${one.total}: ${words}`, from, one.secret, {
+      tableName: one.name,
+      tableText: words.slice(0, 2000),
+      ...(tableColumns.length ? { tableColumns } : {}),
+      ...(links.length ? { links } : {}),
+    });
     one.nested.forEach(post);
   };
   post(roll);
@@ -290,7 +299,7 @@ function tableAction(table, args, seat = table.seat, from = "GM") {
   if (action === "roll") return rollOn(table, args, seat, from);
   if (seat.role !== "dm") throw new Error("Only the GM makes and changes tables.");
   if (action === "create") {
-    const data = { dice: text(args.dice, 40), mod: Number(args.mod) || 0, resultscols: 1, labelcol1: "Result", tablerows: {}, ...(args.data && typeof args.data === "object" ? args.data : {}) };
+    const data = { dice: text(args.dice, 40), mod: Number(args.mod) || 0, hiderollresults: 1, resultscols: 1, labelcol1: "Result", tablerows: {}, ...(args.data && typeof args.data === "object" ? args.data : {}) };
     return table.records.create({ type: "table", name: text(args.name) || "New table", visibility: args.visibility ?? "gm", data }, table.seat);
   }
   if (action === "import") {
