@@ -250,11 +250,11 @@ function classifySinglePath(targetPath, installedSet = null) {
   return null;
 }
 
-function classifyPath(targetPath, { maxDepth = 4, maxItems = 2000 } = {}) {
+function classifyPath(targetPath, { maxDepth = 4, maxItems = 2000, installedSet = null } = {}) {
   const full = path.resolve(String(targetPath ?? "").trim());
   if (!fs.existsSync(full)) return { exists: false, path: full, kind: "missing" };
-  const installedSet = installedPackIndex();
-  const direct = classifySinglePath(full, installedSet);
+  const installed = installedSet ?? installedPackIndex();
+  const direct = classifySinglePath(full, installed);
   if (direct) return direct;
 
   // Generic folder: smart recursive scan (stops descending into self-contained modules/campaigns/worlds/rulesets)
@@ -279,7 +279,7 @@ function classifyPath(targetPath, { maxDepth = 4, maxItems = 2000 } = {}) {
       const child = path.join(dir, entry.name);
       if (entry.isDirectory()) {
         if (SKIP_DIRS.has(entry.name.toLowerCase())) continue;
-        const found = classifySinglePath(child, installedSet);
+        const found = classifySinglePath(child, installed);
         if (found) {
           if (!found.skipInFolder && !seen.has(found.path)) {
             seen.add(found.path);
@@ -289,7 +289,7 @@ function classifyPath(targetPath, { maxDepth = 4, maxItems = 2000 } = {}) {
         }
         walk(child, depth + 1);
       } else if (/\.(mod|zip|kpack|dd2vtt|df2vtt|uvtt|dungeondraft_pack|pdf|xml|json)$/i.test(entry.name)) {
-        const found = classifySinglePath(child, installedSet);
+        const found = classifySinglePath(child, installed);
         if (found && RECOGNIZED_FILE_KINDS.has(found.kind) && !seen.has(found.path)) {
           seen.add(found.path);
           items.push({ ...found, relPath: path.relative(full, found.path).replaceAll("\\", "/") });
@@ -311,21 +311,22 @@ function classifyPath(targetPath, { maxDepth = 4, maxItems = 2000 } = {}) {
 }
 
 function scanEnvironment({ targetPath = "", fgDataDir = fgModule.fgDataFolder(), foundryDataDir = foundryData.foundryDataFolder().folder } = {}) {
+  const installedSet = installedPackIndex();
   if (targetPath && String(targetPath).trim()) {
-    const classified = classifyPath(targetPath);
+    const classified = classifyPath(targetPath, { installedSet });
     if (classified.kind === "fg-campaign") return { ...classified, details: fgCampaign.inspectFgCampaign(classified.path) };
     if (classified.kind === "foundry-world") return { ...classified, details: foundryWorld.inspectFoundryWorld(classified.path) };
     return classified;
   }
   const fgModulesDir = path.join(fgDataDir, "modules");
   const fgMods = fs.existsSync(fgModulesDir)
-    ? fs.readdirSync(fgModulesDir).filter((n) => /\.mod$/i.test(n) || (fs.statSync(path.join(fgModulesDir, n)).isDirectory() && hasInsensitiveFile(path.join(fgModulesDir, n), "definition.xml"))).map((n) => classifyPath(path.join(fgModulesDir, n)))
+    ? fs.readdirSync(fgModulesDir).filter((n) => /\.mod$/i.test(n) || (fs.statSync(path.join(fgModulesDir, n)).isDirectory() && hasInsensitiveFile(path.join(fgModulesDir, n), "definition.xml"))).map((n) => classifyPath(path.join(fgModulesDir, n), { installedSet }))
     : [];
   const fgCamps = fgCampaign.listFgCampaigns(fgDataDir);
   const fWorlds = foundryWorld.listFoundryWorlds(foundryDataDir);
   const foundryModulesDir = path.join(foundryDataDir, "modules");
   const foundryMods = fs.existsSync(foundryModulesDir)
-    ? fs.readdirSync(foundryModulesDir, { withFileTypes: true }).filter((e) => e.isDirectory() && hasInsensitiveFile(path.join(foundryModulesDir, e.name), "module.json")).map((e) => classifyPath(path.join(foundryModulesDir, e.name)))
+    ? fs.readdirSync(foundryModulesDir, { withFileTypes: true }).filter((e) => e.isDirectory() && hasInsensitiveFile(path.join(foundryModulesDir, e.name), "module.json")).map((e) => classifyPath(path.join(foundryModulesDir, e.name), { installedSet }))
     : [];
   return {
     kind: "environment-scan",

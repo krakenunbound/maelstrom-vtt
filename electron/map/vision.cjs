@@ -348,6 +348,13 @@ function createMapVision(ctx) {
     // players only see what their placed tokens see. Without a token on the map, vision is [] (solid black)
     // until the GM places their token or actively reveals the whole map (setSight(false)).
     const vision = sightOn() || seat.looking ? seers.map(polygonFor) : null;
+    const ownVision =
+      vision && !seat.tokenId && !seat.everyone && tableOptions().partyVision
+        ? seers.reduce((acc, token, idx) => {
+            if (token.owner === seat.name) acc.push(vision[idx]);
+            return acc;
+          }, [])
+        : vision;
     const sharedExplored = Boolean(seat.everyone || tableOptions().partyVision);
     const exploredOwner = seat.tokenId ? (mine[0]?.owner || "") : seat.name;
     const exploredCount = sharedExplored
@@ -469,7 +476,7 @@ function createMapVision(ctx) {
         [0.85, 0.85],
       ].map(([u, v]) => [tile.x + tile.width * u, tile.y + tile.height * v]);
     const visibleTokenIds = new Set(tokens.map((t) => t.id));
-    return {
+    const result = {
       // A token felt by tremorsense alone is marked so (a shape, not a sight of it).
       tokens: tokens.map((token) => (sensedOnly.has(token.id) ? { ...publicToken(token, seat, assetToken), name: "", health: null, art: undefined, video: undefined, light: null, sensed: true } : publicToken(token, seat, assetToken))),
       ...shared,
@@ -534,6 +541,8 @@ function createMapVision(ctx) {
             })
             .map(({ locked: _locked, ...tile }) => tileOut(tile, assetToken)),
     };
+    Object.defineProperty(result, "ownVision", { value: ownVision, enumerable: false });
+    return result;
   }
 
   // Fog of war on the host: a player's view now added to what they have seen
@@ -555,11 +564,47 @@ function createMapVision(ctx) {
     return true;
   }
 
-  // What a player has seen of this scene; "*" every player's together (the GM's vision preview).
+  // Deduplicated, version-cached union of every player's explored areas for Party Vision and GM preview.
+  // Preserves prior polygon order when the same scene grows so sendExplored can stream append-only deltas.
+  let partyExploredCache = { sceneId: "", key: "", sigs: new Set(), polygons: [] };
   function exploredFor(player) {
     const scene = getScene();
-    const row = scene ? state.explored[scene.id] ?? {} : {};
-    if (player === "*") return Object.values(row).flat();
+    const sceneId = scene?.id ?? "";
+    const row = scene ? state.explored[sceneId] ?? {} : {};
+    if (player === "*") {
+      const cacheKey = `${sceneId}|${exploredVersion("*")}`;
+      if (partyExploredCache.key === cacheKey) return partyExploredCache.polygons;
+      // Collect current exact set of signatures present in row.
+      const present = new Map();
+      for (const list of Object.values(row)) {
+        if (!Array.isArray(list)) continue;
+        for (const poly of list) {
+          if (!Array.isArray(poly) || poly.length < 6) continue;
+          const sig = poly.join(",");
+          if (!present.has(sig)) present.set(sig, poly);
+        }
+      }
+      // If every previously cached polygon on this scene is still present, append only the new ones in stable order.
+      if (
+        partyExploredCache.sceneId === sceneId &&
+        partyExploredCache.polygons.length > 0 &&
+        partyExploredCache.polygons.length <= present.size &&
+        [...partyExploredCache.sigs].every((sig) => present.has(sig))
+      ) {
+        const nextPolys = partyExploredCache.polygons.slice();
+        const nextSigs = new Set(partyExploredCache.sigs);
+        for (const [sig, poly] of present) {
+          if (nextSigs.has(sig)) continue;
+          nextSigs.add(sig);
+          nextPolys.push(poly);
+        }
+        partyExploredCache = { sceneId, key: cacheKey, sigs: nextSigs, polygons: nextPolys };
+        return nextPolys;
+      }
+      const unique = [...present.values()];
+      partyExploredCache = { sceneId, key: cacheKey, sigs: new Set(present.keys()), polygons: unique };
+      return unique;
+    }
     return row[player] ?? [];
   }
 

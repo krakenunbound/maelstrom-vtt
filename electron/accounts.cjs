@@ -22,6 +22,14 @@ const sha = (text) => crypto.createHash("sha256").update(String(text)).digest("h
 function hash(password, salt = crypto.randomBytes(16).toString("hex")) {
   return { salt, hash: crypto.scryptSync(String(password), salt, 32).toString("hex") };
 }
+function hashAsync(password, salt = crypto.randomBytes(16).toString("hex")) {
+  return new Promise((resolve, reject) => {
+    crypto.scrypt(String(password), salt, 32, (err, derived) => {
+      if (err) reject(err);
+      else resolve({ salt, hash: derived.toString("hex") });
+    });
+  });
+}
 function same(a, b) {
   const left = Buffer.from(String(a), "hex");
   const right = Buffer.from(String(b), "hex");
@@ -188,6 +196,41 @@ function createAccountStore(file, { recoverFromBackup = false } = {}) {
         return { name: account.name, token };
       }
       if (password && same(hash(password, account.salt).hash, account.hash)) return { name: account.name, token: issue(account) };
+      return null;
+    },
+    // Non-blocking equivalents for live WebSocket joins so password scrypt never stalls the table event loop.
+    async createAsync(name, password, { signIn = true } = {}) {
+      const wanted = clean(name, 24);
+      if (!wanted) throw new Error("Give the player's name.");
+      if (require("./records.cjs").RESERVED_NAMES.has(wanted.toLowerCase())) throw new Error(`${wanted} is a name the table keeps for itself: choose another.`);
+      if (accounts.has(key(wanted))) throw new Error(`${wanted} already has an account.`);
+      if (accounts.size >= MAX_ACCOUNTS) throw new Error("There are too many accounts.");
+      checkPassword(password);
+      const hashed = await hashAsync(password);
+      // Re-check uniqueness after yielding to libuv threadpool.
+      if (accounts.has(key(wanted))) throw new Error(`${wanted} already has an account.`);
+      if (accounts.size >= MAX_ACCOUNTS) throw new Error("There are too many accounts.");
+      const account = { name: wanted, ...hashed, tokens: [], createdAt: Date.now(), seenAt: null };
+      saved(
+        () => accounts.set(key(wanted), account),
+        () => accounts.delete(key(wanted)),
+      );
+      if (!signIn) return { name: account.name, token: "" };
+      return { name: account.name, token: issue(account) };
+    },
+    async signInAsync(name, { password = "", token = "" } = {}) {
+      const account = accounts.get(key(name));
+      if (!account) return null;
+      if (token && account.tokens.some((item) => same(item.hash, sha(token)))) {
+        account.seenAt = Date.now();
+        scheduleSeenSave();
+        return { name: account.name, token };
+      }
+      if (!password) return null;
+      const derived = await hashAsync(password, account.salt);
+      const latest = accounts.get(key(name));
+      if (!latest || latest.salt !== account.salt) return null;
+      if (same(derived.hash, latest.hash)) return { name: latest.name, token: issue(latest) };
       return null;
     },
     // A browser signs out: its token is forgotten.

@@ -415,7 +415,11 @@ export function useSession(requireTable: () => Promise<void>) {
             setSelfId(you.id);
             setPlayers((msg.players as Seat[]) ?? []);
             setRoster(Array.isArray(msg.roster) ? (msg.roster as RosterEntry[]) : []);
-            applyMap(msg.map as TableMap);
+            if (msg.map && typeof (msg.map as Record<string, unknown>).mapSerial === "number") {
+              updates.map({ type: "map", ...(msg.map as Record<string, unknown>) });
+            } else {
+              applyMap(msg.map as TableMap);
+            }
             if (msg.combat) setCombat(withClock(msg.combat as CombatView));
             if (msg.calendar) setCalendar(msg.calendar as CalendarView);
             if (msg.clocks) setClocks(msg.clocks as ClocksView);
@@ -585,6 +589,14 @@ export function useSession(requireTable: () => Promise<void>) {
           if (msg.type === "chat") return updates.chat(msg as unknown as ChatLine);
           // Every record this seat may see, again (the GM shared a book with the players, or stopped).
           if (msg.type === "records" && Array.isArray(msg.records)) setRecords(Object.fromEntries((msg.records as TableRecord[]).map((record) => [record.id, record])));
+          if (msg.type === "records-page" && Array.isArray(msg.records)) {
+            const page = msg.records as TableRecord[];
+            setRecords((current) => {
+              const next = { ...current };
+              for (const record of page) next[record.id] = record;
+              return next;
+            });
+          }
           if (msg.type === "record" && msg.record) {
             const record = msg.record as TableRecord;
             setRecords((current) => ({ ...current, [record.id]: record }));

@@ -164,6 +164,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     recordFor: (record, seat) => recordFor(record, seat),
     addChat: (entry) => addChat(entry),
     sendMaps: (only) => sendMaps(only),
+    syncSeatExplored: (ws, client, view) => syncSeatExplored(ws, client, view),
     onChange,
   });
   const {
@@ -205,6 +206,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     seatOf,
     ownMapFile: (file) => ownMapFile(file),
     applyGameStores: () => applyGameStores(),
+    batchRecords: (fn) => batchRecords(fn),
     send,
     onChange,
   });
@@ -694,19 +696,21 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       combatIndex = buildCombatIndex();
       const mapTickCache = new Map();
       const prepTickCache = new Map();
+      const pendingExplored = [];
+      const opts = getOptions();
+      const remembers = opts.tokenFog !== "off";
       try {
+        // Pass 1: send map views and finish merging every player's own newly seen polygons
+        // BEFORE sending explored fog, so every seat in Party Vision sees the exact same snapshot.
         for (const [ws, client] of clients) {
           if (targets && !targets.has(ws)) continue;
           if (client.role !== "dm") {
             const hidden = hiddenFor(client);
             const view = hidden ? emptyView() : map.viewFor(seatOf(client), client.assetToken, mapTickCache);
             sendMapView(ws, client, view);
-            // Fog of war: what this player sees now joins what they have seen (kept here, sent to them alone,
-            // or the shared party union when Party Vision is enabled so late joiners see previously explored rooms).
-            const opts = getOptions();
-            const remembers = opts.tokenFog !== "off";
-            if (!hidden && remembers && view.vision && map.explore(client.name, view.vision)) explored = true;
-            if (!hidden) sendExplored(ws, client, map, remembers ? (opts.partyVision ? "*" : client.name) : null);
+            const ownVision = view.ownVision ?? view.vision;
+            if (!hidden && remembers && ownVision && map.explore(client.name, ownVision)) explored = true;
+            if (!hidden) pendingExplored.push([ws, client, map, remembers ? (opts.partyVision ? "*" : client.name) : null]);
             continue;
           }
           const working = testing && testRun ? testRun.map : gmMap();
@@ -724,7 +728,11 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           });
           // The GM's player vision preview shows every player's explored areas together (or that token/player's alone).
           const exploredKey = previewing ? (previewTokenId ? (working.tokens().find((t) => t.id === previewTokenId)?.owner || "") : previewAs || "*") : null;
-          sendExplored(ws, client, working, exploredKey);
+          pendingExplored.push([ws, client, working, exploredKey]);
+        }
+        // Pass 2: deliver deduplicated (and incremental where possible) explored fog updates.
+        for (const [ws, client, working, who] of pendingExplored) {
+          sendExplored(ws, client, working, who);
         }
       } finally {
         combatIndex = null;
@@ -732,13 +740,40 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       if (explored) onChange("table");
     });
   }
+  // Initialize a joining player's explored fog without sending a duplicate full map frame.
+  function syncSeatExplored(ws, client, view) {
+    if (!client || client.role === "dm" || hiddenFor(client)) return;
+    const opts = getOptions();
+    const remembers = opts.tokenFog !== "off";
+    const ownVision = view?.ownVision ?? view?.vision;
+    if (remembers && ownVision && map.explore(client.name, ownVision)) onChange("table");
+    sendExplored(ws, client, map, remembers ? (opts.partyVision ? "*" : client.name) : null);
+  }
   // A seat's explored areas of the scene, sent when they change (not with every map).
+  // Uses incremental append frames when only new polygons were added to the same scene/target.
   function sendExplored(ws, client, working, who) {
     const sceneId = working.scene()?.id ?? null;
+    const target = who === null ? `${sceneId}|none` : `${sceneId}|${who}`;
     const key = who === null ? `${sceneId}|none` : `${sceneId}|${who}|${working.exploredVersion(who)}`;
     if (client.exploredKey === key) return;
     client.exploredKey = key;
-    send(ws, { type: "explored", sceneId, polygons: who === null ? [] : working.exploredFor(who) });
+    if (who === null) {
+      client.exploredTarget = target;
+      client.exploredSnapshot = [];
+      send(ws, { type: "explored", sceneId, polygons: [] });
+      return;
+    }
+    const allPolys = working.exploredFor(who);
+    const prev = client.exploredTarget === target && Array.isArray(client.exploredSnapshot) ? client.exploredSnapshot : null;
+    if (prev && prev.length > 0 && allPolys.length > prev.length && prev.every((poly, idx) => allPolys[idx] === poly)) {
+      const added = allPolys.slice(prev.length);
+      client.exploredSnapshot = allPolys.slice();
+      send(ws, { type: "explored", sceneId, append: true, polygons: added });
+      return;
+    }
+    client.exploredTarget = target;
+    client.exploredSnapshot = allPolys.slice();
+    send(ws, { type: "explored", sceneId, polygons: allPolys });
   }
 
   function seatOf(client) {
@@ -775,14 +810,27 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   });
   startBookLoader();
 
+  // Suppress per-record WebSocket fan-out during bulk book activation/deactivation so records are sent once.
+  let recordBatchDepth = 0;
+  function batchRecords(fn) {
+    recordBatchDepth += 1;
+    try {
+      return fn();
+    } finally {
+      recordBatchDepth -= 1;
+    }
+  }
+
   // Each seat hears only about records it may see. A record that stops being
   // visible to a seat is removed from that seat.
   records.subscribe(({ kind, record, before }) => {
-    for (const [ws, client] of clients) {
-      const seat = seatOf(client);
-      const sees = kind === "upsert" && records.seenBy(record, seat);
-      if (sees) send(ws, { type: "record", record: recordFor(record, seat) });
-      else if ((before && records.seenBy(before, seat)) || kind === "delete") send(ws, { type: "record-gone", id: record.id });
+    if (recordBatchDepth === 0) {
+      for (const [ws, client] of clients) {
+        const seat = seatOf(client);
+        const sees = kind === "upsert" && records.seenBy(record, seat);
+        if (sees) send(ws, { type: "record", record: recordFor(record, seat) });
+        else if ((before && records.seenBy(before, seat)) || kind === "delete") send(ws, { type: "record-gone", id: record.id });
+      }
     }
     // A token's health dot follows its record.
     if (map.tokens().some((token) => token.recordId === record.id)) sendMaps();

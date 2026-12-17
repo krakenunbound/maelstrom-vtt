@@ -11,8 +11,15 @@ export const exploredStore = {
     return () => listeners.delete(listener);
   },
   get: () => explored,
-  put(message: { sceneId?: unknown; polygons?: unknown }) {
-    explored = { sceneId: typeof message.sceneId === "string" ? message.sceneId : null, polygons: Array.isArray(message.polygons) ? (message.polygons as unknown[]).filter((item): item is number[] => Array.isArray(item)) : [] };
+  put(message: { sceneId?: unknown; polygons?: unknown; append?: unknown }) {
+    const nextScene = typeof message.sceneId === "string" ? message.sceneId : null;
+    const incoming = Array.isArray(message.polygons) ? (message.polygons as unknown[]).filter((item): item is number[] => Array.isArray(item)) : [];
+    if (message.append === true && nextScene && explored.sceneId === nextScene) {
+      if (!incoming.length) return;
+      explored = { sceneId: nextScene, polygons: [...explored.polygons, ...incoming] };
+    } else {
+      explored = { sceneId: nextScene, polygons: incoming };
+    }
     for (const listener of listeners) listener();
   },
   clear() {

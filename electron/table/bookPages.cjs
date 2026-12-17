@@ -55,6 +55,20 @@ function createBookPages({ saved, onChange, books, clients, shelf, canRead, clea
       .map(([book, chapters]) => [book, cleanChapters(chapters)]),
   );
   const pagesIn = (chapters) => chapters.flatMap((chapter) => chapter.sections.flatMap((section) => section.pages));
+  // O(1) page lookup by book -> Map<pageId, pageRef> so pageFor() and searchBook() never re-flatten contents in O(N^2).
+  const pageIndexByBook = new Map();
+  const rebuildPageIndex = (book, chapters) => {
+    const map = new Map();
+    for (const chapter of chapters ?? []) {
+      for (const section of chapter.sections ?? []) {
+        for (const p of section.pages ?? []) map.set(p.id, p);
+      }
+    }
+    pageIndexByBook.set(book, map);
+    return map;
+  };
+  for (const [book, chapters] of bookContents) rebuildPageIndex(book, chapters);
+  const listedPageOf = (book, pageId) => pageIndexByBook.get(book)?.get(pageId) ?? null;
   // Never silently discard persisted edited pages on reload.
   const bookEdits = new Map(
     Object.entries(saved.bookEdits && typeof saved.bookEdits === "object" ? saved.bookEdits : {})
@@ -66,7 +80,7 @@ function createBookPages({ saved, onChange, books, clients, shelf, canRead, clea
     const page = text(change?.page, "").slice(0, 120);
     if (!book || !page) throw new Error("Which book and page?");
     const key = `${book}|${page}`;
-    const listed = pagesIn(bookContents.get(book) ?? []).find((item) => item.id === page);
+    const listed = listedPageOf(book, page);
     // A page the GM added has no book's own page to go back to: it goes back to empty.
     if (change?.action === "revert" && NEW_PAGE.test(page)) bookEdits.set(key, { name: listed?.name ?? bookEdits.get(key)?.name ?? "", blocks: [] });
     else if (change?.action === "revert") bookEdits.delete(key);
@@ -108,7 +122,7 @@ function createBookPages({ saved, onChange, books, clients, shelf, canRead, clea
   };
   // A page as a seat reads it: the GM's change, else the book's own; named as the contents name it.
   const pageFor = (client, book, page) => {
-    const listed = pagesIn(bookContents.get(book) ?? []).find((item) => item.id === page);
+    const listed = listedPageOf(book, page);
     if (book === CAMPAIGN_BOOK) {
       const found = editedPageFor(client, book, page) ?? { book, id: page, name: listed?.name ?? "New Page", edited: true, blocks: [] };
       return listed?.name ? { ...found, name: listed.name } : found;
@@ -126,13 +140,29 @@ function createBookPages({ saved, onChange, books, clients, shelf, canRead, clea
     const plain = (html) => String(html ?? "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ");
     const results = [];
     for (const ref of pagesIn(contentsFor(book).chapters ?? [])) {
-      let page;
-      try {
-        page = pageFor(client, book, ref.id);
-      } catch {
-        continue;
+      const kept = bookEdits.get(`${book}|${ref.id}`);
+      let blocks = null;
+      if (kept) {
+        blocks = kept.blocks;
+      } else if (book === CAMPAIGN_BOOK) {
+        blocks = [];
+      } else {
+        try {
+          blocks = books.page(book, ref.id)?.blocks ?? [];
+        } catch {
+          continue;
+        }
       }
-      const words = [ref.name, ...(page?.blocks ?? []).flatMap((block) => [block.text, block.html, block.html2, block.text2, block.caption])].map(plain).join(" ");
+      if (!blocks.length && !ref.name.toLowerCase().includes(wanted)) continue;
+      const parts = [ref.name];
+      for (const block of blocks) {
+        if (block.text) parts.push(block.text);
+        if (block.html) parts.push(block.html);
+        if (block.html2) parts.push(block.html2);
+        if (block.text2) parts.push(block.text2);
+        if (block.caption) parts.push(block.caption);
+      }
+      const words = parts.map(plain).join(" ");
       const at = words.toLowerCase().indexOf(wanted);
       if (at < 0) continue;
       results.push({ page: ref.id, name: ref.name, snippet: `${at > 40 ? "…" : ""}${words.slice(Math.max(0, at - 40), at + wanted.length + 60).trim()}…` });
@@ -225,13 +255,16 @@ function createBookPages({ saved, onChange, books, clients, shelf, canRead, clea
     };
     const namesBefore = new Map((before.length ? before : own()).map((page) => [page.id, page.name]));
     let after = [];
-    if (change?.action === "revert") bookContents.delete(book);
-    else if (change?.action === "set") {
+    if (change?.action === "revert") {
+      bookContents.delete(book);
+      pageIndexByBook.delete(book);
+    } else if (change?.action === "set") {
       const chapters = cleanChapters(change.chapters, true);
       const seen = new Set();
       for (const chapter of chapters) for (const section of chapter.sections) section.pages = section.pages.filter((page) => !seen.has(page.id) && seen.add(page.id));
       if (JSON.stringify(chapters).length > 900000) throw new Error("Those contents are too long to keep.");
       bookContents.set(book, chapters);
+      rebuildPageIndex(book, chapters);
       after = pagesIn(chapters);
       // A page added here starts empty; one renamed here has its new name on the page too.
       for (const page of after) {

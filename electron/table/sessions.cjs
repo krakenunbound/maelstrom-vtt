@@ -57,8 +57,31 @@ function createTableSessions(ctx) {
     recordFor,
     addChat,
     sendMaps,
+    syncSeatExplored,
     onChange,
   } = ctx;
+
+  // Partition large visible record lists into bounded <= 1 MiB pages so welcome frames
+  // never exceed Cloudflare Relay's 16 MiB reconstructed WebSocket message cap.
+  const WELCOME_RECORD_PAGE_BYTES = 1024 * 1024;
+  function paginateRecords(list) {
+    if (!Array.isArray(list) || list.length === 0) return [[]];
+    const pages = [];
+    let current = [];
+    let currentBytes = 2;
+    for (const rec of list) {
+      const len = Buffer.byteLength(JSON.stringify(rec)) + 1;
+      if (current.length > 0 && currentBytes + len > WELCOME_RECORD_PAGE_BYTES) {
+        pages.push(current);
+        current = [];
+        currentBytes = 2;
+      }
+      current.push(rec);
+      currentBytes += len;
+    }
+    if (current.length > 0) pages.push(current);
+    return pages;
+  }
 
   const EPHEMERAL_BACKPRESSURE_BYTES = 256 * 1024;
   function send(ws, message) {
@@ -429,7 +452,7 @@ function createTableSessions(ctx) {
       }, 10000);
 
       // Each request runs as its seat's (the modifier stack it reads, electron/modifiers.cjs).
-      const onMessage = (raw) => {
+      const onMessage = async (raw) => {
         let msg;
         try {
           msg = JSON.parse(raw.toString());
@@ -457,10 +480,12 @@ function createTableSessions(ctx) {
         }
 
         if (!client.joined) {
+          if (client.joining) return;
           if (msg.type !== "join") {
             ws.close();
             return;
           }
+          client.joining = true;
           const hostToken = getHostToken();
           const password = getPassword();
           // The GM's own window (its host token, from this computer, never via relay) is never refused, and takes back its seat.
@@ -562,10 +587,13 @@ function createTableSessions(ctx) {
             if (accounts?.has(client.name)) {
               let signed = null;
               try {
-                signed = accounts.signIn(client.name, { password: accountPassword, token: accountToken });
+                signed = accounts.signInAsync
+                  ? await accounts.signInAsync(client.name, { password: accountPassword, token: accountToken })
+                  : accounts.signIn(client.name, { password: accountPassword, token: accountToken });
               } catch (error) {
                 return refuse(error instanceof Error ? error.message : "Signing in failed.", { retry: true });
               }
+              if (ws.readyState !== 1) return;
               if (!signed && accountPassword) missed(remote);
               if (signed) misses.delete(plainAddress(remote));
               if (!signed)
@@ -590,7 +618,10 @@ function createTableSessions(ctx) {
               }
             } else if (accounts && accountPassword && !replaced) {
               try {
-                const made = accounts.create(client.name, accountPassword);
+                const made = accounts.createAsync
+                  ? await accounts.createAsync(client.name, accountPassword)
+                  : accounts.create(client.name, accountPassword);
+                if (ws.readyState !== 1) return;
                 client.name = made.name;
                 client.accountToken = made.token;
               } catch (error) {
@@ -619,9 +650,6 @@ function createTableSessions(ctx) {
           if (msg.mapProtocol === 1) client.mapStream = createMapStream();
           clients.set(ws, client);
           syncTorches?.(false);
-          // Their explored areas (and the rest of the map) follow the welcome — target only this seat
-          // instead of broadcasting to all 12+ other connected players on every join/reconnect.
-          sendMaps(ws);
           const records = getRecords();
           const map = getMap();
           const calendar = getCalendar();
@@ -630,6 +658,10 @@ function createTableSessions(ctx) {
           const audio = getAudio();
           const modifiers = getModifiers();
           const preloaded = getPreloaded?.() ?? null;
+          const welcomeMapRaw = client.mapStream ? null : (hiddenFor(client) ? emptyView() : map.viewFor(seatOf(client), client.assetToken));
+          const visibleRecords = records.list({ seat: seatOf(client) }).map((record) => recordFor(record, seatOf(client)));
+          const recordPages = paginateRecords(visibleRecords);
+          const chunked = recordPages.length > 1;
           send(ws, {
             type: "ok",
             ruleset,
@@ -638,7 +670,7 @@ function createTableSessions(ctx) {
             games: packGamesNow(),
             you: { id: client.id, name: client.name, role: client.role, assetToken: client.assetToken, reconnectToken: client.reconnectToken, ...(client.accountToken ? { accountToken: client.accountToken } : {}), account: Boolean(accounts?.has(client.name)) },
             players: playerList(),
-            map: hiddenFor(client) ? emptyView() : map.viewFor(seatOf(client), client.assetToken),
+            map: welcomeMapRaw,
             combat: combatFor(client),
             calendar: calendar.view(seatOf(client)),
             clocks: clocks.view(seatOf(client)),
@@ -652,12 +684,20 @@ function createTableSessions(ctx) {
             modifiers: modifiers.view(clearKey(client)),
             prefs: prefs.get(prefsKey(client)),
             ...(client.role === "dm" ? { bookSounds: Object.fromEntries(getBookSounds()), sceneSound: audio.sceneSoundView() } : {}),
-            records: records.list({ seat: seatOf(client) }).map((record) => recordFor(record, seatOf(client))),
+            records: recordPages[0],
+            ...(chunked ? { recordsTotal: visibleRecords.length, recordsChunked: true } : {}),
             scene: client.role === "player" ? sceneFor(client) : null,
             ...(client.role === "player" && preloaded?.hash ? { preloaded: `/table/image?token=${client.assetToken}&v=${preloaded.hash}` } : {}),
             roster: rosterView(client.role !== "dm"),
             ...(client.role === "dm" ? { bans } : {}),
           });
+          // Stream remaining bounded record pages right after the authenticated welcome.
+          for (let pageIdx = 1; pageIdx < recordPages.length; pageIdx++) {
+            send(ws, { type: "records-page", records: recordPages[pageIdx], page: pageIdx, pages: recordPages.length, total: visibleRecords.length });
+          }
+          // Deliver the map baseline once via the map stream (never duplicated inside `ok` for mapProtocol=1 clients).
+          if (client.mapStream || client.role === "dm") sendMaps(ws);
+          else syncSeatExplored?.(ws, client, welcomeMapRaw);
           broadcast({ type: "players", players: playerList() }, ws);
           if (client.role === "player") sendRoster(ws);
           party

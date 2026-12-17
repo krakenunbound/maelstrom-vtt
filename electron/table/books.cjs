@@ -23,6 +23,7 @@ function createTableBooks(ctx) {
     seatOf,
     ownMapFile,
     applyGameStores,
+    batchRecords = (fn) => fn(),
     send,
     onChange,
   } = ctx;
@@ -150,13 +151,13 @@ function createTableBooks(ctx) {
   };
 
   let sharedSent = "";
-  function shelfChanged() {
+  function shelfChanged({ forceRecords = false } = {}) {
     const records = getRecords();
     bumpShelf();
     for (const [ws, client] of clients) send(ws, { type: "books", ...shelfView(client) });
-    // A book shared with the players, or no longer: their records follow (its classes, species, equipment).
+    // A book shared with the players, or activated/deactivated in batch: send each seat ONE complete snapshot.
     const sharedNow = [...shelf.shared].filter((id) => shelf.active.has(id)).sort().join("|");
-    if (sharedNow !== sharedSent) {
+    if (forceRecords || sharedNow !== sharedSent) {
       sharedSent = sharedNow;
       for (const [ws, client] of clients) if (client.joined) send(ws, { type: "records", records: records.list({ seat: seatOf(client) }).map((record) => recordFor(record, seatOf(client))) });
     }
@@ -273,6 +274,7 @@ function createTableBooks(ctx) {
     const info = bookFor(book);
     const records = getRecords();
     const calendar = getCalendar();
+    let recordsMutated = false;
     if (on && !shelf.active.has(info.id)) {
       const file = books?.file?.(info.id);
       if (file) await prepareModule(file);
@@ -281,8 +283,11 @@ function createTableBooks(ctx) {
       shelf.active.add(info.id);
       if (info.forPlayers || info.players) shelf.shared.add(info.id);
       bumpShelf();
-      loadRecords(info);
-      applyGameStores();
+      batchRecords(() => {
+        loadRecords(info);
+        applyGameStores();
+      });
+      recordsMutated = true;
       keepBookSounds(info);
       // A world's book brings its calendar: Mystara the Thyatian, a Greyhawk book the Common Year.
       const world = settingCalendar(info);
@@ -292,10 +297,13 @@ function createTableBooks(ctx) {
       shelf.shared.delete(info.id);
       if (info.autoLoad) shelf.dismissed.add(info.id);
       bumpShelf();
-      for (const record of records.list({ source: info.name })) records.remove(record.id, GM_SEAT);
-      applyGameStores();
+      batchRecords(() => {
+        for (const record of records.list({ source: info.name })) records.remove(record.id, GM_SEAT);
+        applyGameStores();
+      });
+      recordsMutated = true;
     }
-    shelfChanged();
+    shelfChanged({ forceRecords: recordsMutated });
     return shelfView();
   }
 

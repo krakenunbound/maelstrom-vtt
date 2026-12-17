@@ -566,8 +566,44 @@ function backupsFolder(file, id) {
   return path.join(folder(file, id), "backups");
 }
 
+// Stat-keyed verification cache so listing backups never synchronously re-hashes 100+ MiB of unchanged bundles.
+// Explicit verifyBackup() and pre-restore checks pass { force: true } to re-read and re-hash from disk.
+const backupVerifyCache = new Map();
+function backupDirFingerprint(dir) {
+  const parts = [];
+  const statTag = (name) => {
+    const target = path.join(dir, name);
+    try {
+      const s = fs.statSync(target);
+      return `${name}:${s.size}:${Math.round(s.mtimeMs)}:${s.ino}`;
+    } catch {
+      return `${name}:missing`;
+    }
+  };
+  parts.push(statTag("manifest.json"));
+  const manifestPath = path.join(dir, "manifest.json");
+  if (fs.existsSync(manifestPath)) {
+    try {
+      const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+      if (isPlainObject(manifest?.files)) {
+        for (const name of Object.keys(manifest.files)) parts.push(statTag(name));
+      }
+    } catch {
+      parts.push("manifest:invalid");
+    }
+  }
+  for (const name of BACKUP_FILES) parts.push(statTag(name));
+  return parts.join("|");
+}
+
 // Verify a single backup folder's integrity (manifest SHA-256 checksums for core + media + JSON structure + records hash + journal).
-function verifyBackupDir(dir, id = path.basename(dir)) {
+function verifyBackupDir(dir, id = path.basename(dir), { force = false } = {}) {
+  const resolvedDir = path.resolve(dir);
+  const fp = backupDirFingerprint(resolvedDir);
+  if (!force) {
+    const cached = backupVerifyCache.get(resolvedDir);
+    if (cached && cached.fp === fp) return { ...cached.result, id };
+  }
   const issues = [];
   let hasManifest = false;
   let appVersion = "";
@@ -575,7 +611,6 @@ function verifyBackupDir(dir, id = path.basename(dir)) {
   let stateReadable = false;
   let recordsReadable = false;
   const manifestPath = path.join(dir, "manifest.json");
-  const resolvedDir = path.resolve(dir);
   if (fs.existsSync(manifestPath)) {
     try {
       const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
@@ -653,7 +688,7 @@ function verifyBackupDir(dir, id = path.basename(dir)) {
     }
   }
   const salvageable = stateReadable && recordsReadable;
-  return {
+  const result = {
     id,
     ok: issues.length === 0,
     integrity: issues.length === 0 ? "ok" : "corrupted",
@@ -663,6 +698,9 @@ function verifyBackupDir(dir, id = path.basename(dir)) {
     appVersion,
     issues,
   };
+  if (backupVerifyCache.size > 500) backupVerifyCache.clear();
+  backupVerifyCache.set(resolvedDir, { fp, result });
+  return result;
 }
 
 function verifyBackup(file, id, backupId) {
@@ -670,7 +708,7 @@ function verifyBackup(file, id, backupId) {
   const safeId = path.basename(String(backupId ?? ""));
   const dir = path.join(backupsFolder(file, found.id), safeId);
   if (!safeId || !fs.existsSync(dir)) throw new Error("No such backup.");
-  return verifyBackupDir(dir, safeId);
+  return verifyBackupDir(dir, safeId, { force: true });
 }
 
 function backups(file, input) {
@@ -797,16 +835,48 @@ function backup(file, input) {
     throw error;
   }
   // Only a scheduled or starting backup applies the hosted campaign's
-  // retention policy. An offline manual copy or restore must never prune
-  // a campaign configured to keep more than the default number of copies.
+  // retention policy. Prune by directory timestamp metadata without re-verifying every sibling bundle.
   if (reason === "play" || reason === "hourly") {
     const count = Number.isInteger(input?.retention) && input.retention >= 1 ? input.retention : KEEP_BACKUPS;
-    const automatic = backups(file, { id: found.id }).filter(item => item.reason !== "manual" && item.reason !== "pre-upgrade");
+    const bRoot = backupsFolder(file, found.id);
+    const automatic = fs
+      .readdirSync(bRoot, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && /^\d{13}-[a-z-]+$/.test(entry.name))
+      .map((entry) => {
+        const [stamp, ...why] = entry.name.split("-");
+        return { id: entry.name, at: Number(stamp), reason: why.join("-") };
+      })
+      .filter((item) => item.reason !== "manual" && item.reason !== "pre-upgrade")
+      .sort((a, b) => b.at - a.at);
     for (const old of automatic.slice(count)) {
-      fs.rmSync(path.join(backupsFolder(file, found.id), old.id), { recursive: true, force: true });
+      const oldPath = path.join(bRoot, old.id);
+      backupVerifyCache.delete(path.resolve(oldPath));
+      fs.rmSync(oldPath, { recursive: true, force: true });
     }
   }
-  return backups(file, { id: found.id }).find((item) => item.id === `${at}-${reason}`) ?? null;
+  const createdId = `${at}-${reason}`;
+  const files = BACKUP_FILES.filter((name) => fs.existsSync(path.join(dir, name)));
+  const bytes = files.reduce((sum, name) => sum + fs.statSync(path.join(dir, name)).size, 0);
+  let label = "";
+  try {
+    label = fs.readFileSync(path.join(dir, "label.txt"), "utf8").trim().slice(0, 80);
+  } catch {
+    /* none */
+  }
+  const check = verifyBackupDir(dir, createdId);
+  return {
+    id: createdId,
+    at,
+    reason,
+    files,
+    bytes,
+    integrity: check.integrity,
+    verified: check.verified,
+    salvageable: check.salvageable,
+    ...(check.appVersion ? { appVersion: check.appVersion } : {}),
+    ...(check.issues.length ? { issues: check.issues } : {}),
+    ...(label ? { label } : {}),
+  };
 }
 
 // Quarantine damaged live files into <campaign>/damaged-<ts>/ so nothing is ever lost during disaster recovery.
@@ -886,7 +956,7 @@ function restore(file, input) {
   const chosen = backups(file, { id: found.id }).find((item) => item.id === safeId);
   if (!chosen) throw new Error("No such backup.");
   const dir = path.join(backupsFolder(file, found.id), chosen.id);
-  const recheck = verifyBackupDir(dir, chosen.id);
+  const recheck = verifyBackupDir(dir, chosen.id, { force: true });
   if (!recheck.ok) {
     const label = chosen.label || chosen.id;
     throw new Error(`Cannot restore backup "${label}" because it failed integrity verification (${(recheck.issues || []).join("; ")}). Your current campaign files were left untouched.`);
