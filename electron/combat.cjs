@@ -198,7 +198,7 @@ function effectDice(entry, tag, against) {
 // The number an effect's components add for a tag: "Bless; ATK: 1; AC: -2"
 // gives ATK 1, AC -2 (effect components, numeric ones only).
 
-function effectBonus(entry, tag, against) {
+function effectBonus(entry, tag, against, { peek = false } = {}) {
   let total = 0;
   for (const effect of entry?.effects ?? []) {
     if (!effectAppliesTo(effect, against)) continue;
@@ -206,7 +206,7 @@ function effectBonus(entry, tag, against) {
       const match = /^\s*([A-Z]+)\s*:\s*([+-]?\d+)(?:\s+[a-z][a-z ,]*)?\s*$/i.exec(part);
       if (match && match[1].toUpperCase() === tag && Number(match[2])) {
         total += Number(match[2]);
-        markUsed(entry, effect);
+        if (!peek) markUsed(entry, effect);
       }
     }
   }
@@ -453,6 +453,41 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
       return { hp: Number(data.hp?.total) || 0, wounds: Number(data.hp?.wounds) || 0, temp: Math.max(0, Number(data.hp?.temp) || 0), ac: data.ac?.total !== undefined && data.ac?.total !== null && data.ac?.total !== "" && Number.isFinite(Number(data.ac.total)) ? Number(data.ac.total) : entry.ac };
     }
     return { hp: entry.hp, wounds: entry.wounds, temp: Math.max(0, num(entry.temp, 0)), ac: entry.ac };
+  }
+
+  function effectiveAc(entry, against = null, { peek = false } = {}) {
+    const base = vitals(entry).ac;
+    let ac = base;
+    let minAc = 0;
+    const linked = record(entry);
+    for (const effect of entry?.effects ?? []) {
+      if (!effectAppliesTo(effect, against)) continue;
+      for (const part of livePartsOf(effect)) {
+        const m = /^\s*(BASEAC|MINAC)\s*:\s*(\d+)\s*$/i.exec(part);
+        if (!m) continue;
+        const tag = m[1].toUpperCase();
+        const val = Number(m[2]);
+        if (tag === "BASEAC" && val > 0) {
+          const armorName = String(linked?.data?.ac?.armor ?? "");
+          const armored = Boolean(armorName && armorName !== "Unarmored Defense");
+          if (!armored) {
+            const dexScore = Number(linked?.data?.abilities?.dexterity?.score ?? 10);
+            const dexMod = Number.isFinite(Number(linked?.data?.abilities?.dexterity?.bonus))
+              ? Number(linked.data.abilities.dexterity.bonus)
+              : Math.floor((dexScore - 10) / 2);
+            const shield = Number(linked?.data?.ac?.shield ?? 0) || 0;
+            const misc = Number(linked?.data?.ac?.misc ?? 0) || 0;
+            ac = Math.max(ac, val + dexMod + shield + misc);
+            if (!peek) markUsed(entry, effect);
+          }
+        } else if (tag === "MINAC" && val > 0) {
+          minAc = Math.max(minAc, val);
+          if (!peek) markUsed(entry, effect);
+        }
+      }
+    }
+    const bonus = effectBonus(entry, "AC", against, { peek });
+    return Math.max(minAc, ac + bonus);
   }
 
   function thresholds(opts) {
@@ -1466,7 +1501,8 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
           const rec = record(entry);
           const isChar = rec?.type === "character";
           const isNpc = rec?.type === "npc";
-          const { hp, wounds, temp, ac } = vitals(entry);
+          const { hp, wounds, temp } = vitals(entry);
+          const ac = effectiveAc(entry, null, { peek: true });
           // What players see of a creature's health follows the token option (Settings > Tokens): off
           // none, a dot its status words, a bar the share left too, numbers the hit points.
           // FG's tracker health for players (SHPC for allies, default detailed; SHNPC for the rest, default status):
@@ -2179,7 +2215,7 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
         if (!plays().attackVsAC) throw new Error("A dropped attack is compared with AC in the games that roll d20 + bonus against it: here, attack from the tracker or the sheet.");
         const total = Math.round(num(roll.total, 0));
         const die = Math.round(num(roll.natural, 0));
-        const ac = vitals(target).ac + effectBonus(target, "AC");
+        const ac = effectiveAc(target);
         const crit = die === 20;
         const hit = crit || (die !== 1 && total >= ac);
         table().say(`[ATTACK] ${name} -> ${target.name}: ${crit ? "CRITICAL HIT" : hit ? "HIT" : "MISS"} (${total} vs AC ${ac})`, "Combat", Boolean(target.hidden));
@@ -2537,7 +2573,7 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
     get spellParse() { return spellParse; },
     get effectsLib() { return effectsLib; },
     FACTIONS, FROZEN, SHORT_TYPE, STATS, applyKrit, applyWounds, bleeds, changed, cleanEffect,
-    cleanEntry, deathSaves, downStatus, drawCard, dropHeld, dropMissed, effectAppliesTo, effectBonus,
+    cleanEntry, deathSaves, downStatus, drawCard, dropHeld, dropMissed, effectAppliesTo, effectBonus, effectiveAc,
     effectDice, find, frozen, gmSecret, hasCondition, healBy, health, hostile, krits, landOn, landMany,
     livePartsOf, markUsed, mustGM, natural, newCard, num, options, owner, pickTargets, postResult,
     publish, putEffect, record, reshuffleDeck, resolveKrit, resultsShown, rollD20, rulesetActions, sayTurning,

@@ -338,6 +338,7 @@ export default {
       "inspiration",
       "hitdice.used",
       "dread",
+      "exhaustion",
       "coins.*.amount",
       "inventorylist.*.(count|carried|attune)",
       "attunement.(class|misc)",

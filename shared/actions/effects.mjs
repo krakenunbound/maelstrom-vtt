@@ -130,7 +130,7 @@ export function componentsOf(label) {
 }
 
 // Tags that help when positive (FG 5E's bonus components) and the harmful ones.
-const BONUS_TAGS = new Set(["ATK", "AC", "SAVE", "DMG", "HEAL", "INIT", "CHECK", "SKILL", "STR", "DEX", "CON", "INT", "WIS", "CHA", "ABIL", "TEMP", "REGEN", "RESIST", "IMMUNE", "ADVATK", "ADVSAV", "ADVCHK", "ADVSKILL", "ADVINIT", "GRANTDISATK", "SPEED"]);
+const BONUS_TAGS = new Set(["ATK", "AC", "BASEAC", "MINAC", "SAVE", "DMG", "HEAL", "INIT", "CHECK", "SKILL", "STR", "DEX", "CON", "INT", "WIS", "CHA", "ABIL", "TEMP", "REGEN", "RESIST", "IMMUNE", "ADVATK", "ADVSAV", "ADVCHK", "ADVSKILL", "ADVINIT", "GRANTDISATK", "SPEED"]);
 const HARM_TAGS = new Set(["VULN", "DMGO", "DISATK", "DISSAV", "DISCHK", "DISSKILL", "DISINIT", "GRANTADVATK"]);
 
 // good: helps its bearer (Bless, Shield of Faith, a torch); bad: harms
@@ -255,6 +255,8 @@ export const BUFFS = [
   { id: "bless", kind: "buff", label: "Bless; ATK: 1d4; SAVE: 1d4", icon: "buff", text: "Adds 1d4 to attack rolls and saving throws.", duration: 10 },
   { id: "bane", kind: "debuff", label: "Bane; ATK: -1d4; SAVE: -1d4", icon: "debuff", text: "Subtracts 1d4 from attack rolls and saving throws.", duration: 10 },
   { id: "shield-of-faith", kind: "buff", label: "Shield of Faith; AC: 2", icon: "buff", text: "+2 to AC.", duration: 100 },
+  { id: "mage-armor", kind: "buff", label: "Mage Armor; BASEAC: 13", icon: "buff", text: "Unarmored base AC becomes 13 + DEX.", duration: 4800 },
+  { id: "barkskin", kind: "buff", label: "Barkskin; MINAC: 17", icon: "buff", text: "AC cannot be less than 17.", duration: 600 },
   { id: "haste", kind: "buff", label: "Haste; Hasted; AC: 2", icon: "haste", text: "Speed doubled, +2 AC, an extra action.", duration: 10 },
   { id: "slow", kind: "debuff", label: "Slow; Slowed; AC: -2", icon: "slow", text: "Half speed, -2 AC, fewer actions.", duration: 10 },
   { id: "cover-half", kind: "buff", label: "Half cover; AC: 2", icon: "buff", text: "Half cover: +2 AC.", duration: 0 },

@@ -100,7 +100,13 @@ export function slotsFor(className, level, { legacy = false } = {}) {
   if (!caster) return {};
   if (caster.kind === "pact") {
     const [count, slotLevel] = PACT[at - 1];
-    return { [`l${slotLevel}`]: { max: count, used: 0 } };
+    const out = { [`l${slotLevel}`]: { max: count, used: 0 } };
+    // Warlock Mystic Arcanum (SRD 5.2.1): one 6th/7th/8th/9th-level spell at levels 11/13/15/17 (1/Long Rest).
+    if (at >= 11) out.l6 = { max: 1, used: 0 };
+    if (at >= 13) out.l7 = { max: 1, used: 0 };
+    if (at >= 15) out.l8 = { max: 1, used: 0 };
+    if (at >= 17) out.l9 = { max: 1, used: 0 };
+    return out;
   }
   if (caster.kind === "half" && legacy && at < 2) return {};
   const effective = caster.kind === "half" ? (legacy ? Math.floor(at / 2) : Math.ceil(at / 2)) : at;
@@ -125,6 +131,7 @@ export function weaponInfo(item) {
     ranged: /ranged/i.test(subtype),
     finesse: /finesse/i.test(properties),
     thrown: /thrown/i.test(properties),
+    twoHanded: /two[- ]handed/i.test(properties),
     damage,
     versatile: /versatile\s*\((\d*d\d+)\)/i.exec(properties)?.[1] ?? null,
     martial: /martial/i.test(subtype),
@@ -194,7 +201,17 @@ export function armorClass(data) {
       wearing = "Unarmored Defense";
     }
   }
-  return { total: base + shield + second + num(data.ac?.misc, 0), armor: wearing, shield, ...(cap ? { dexcap: cap } : {}), ...(stat2 ? { stat2, stat2bonus: second } : {}) };
+  // Fighting Style: Defense (+1 bonus to AC while wearing armor — SRD 5.2.1).
+  let styleBonus = 0;
+  if (wearing && wearing !== "Unarmored Defense") {
+    const featList = Array.isArray(data.feats) ? data.feats : data.feats && typeof data.feats === "object" ? Object.values(data.feats).map((row) => row?.name ?? row) : [];
+    const featNames = featList.map((f) => String(f ?? "").trim().toLowerCase());
+    const featureStr = (Array.isArray(data.features) ? data.features : data.features && typeof data.features === "object" ? Object.values(data.features).map((row) => row?.name ?? row) : data.features ? [data.features] : []).map(String).join(" | ");
+    if (featNames.some((n) => n === "defense" || /^fighting style\s*[:(]\s*defense\b/.test(n)) || /fighting style\s*[:(]\s*defense\b/i.test(featureStr)) {
+      styleBonus = 1;
+    }
+  }
+  return { total: base + shield + second + styleBonus + num(data.ac?.misc, 0), armor: wearing, shield, ...(styleBonus ? { styleBonus } : {}), ...(cap ? { dexcap: cap } : {}), ...(stat2 ? { stat2, stat2bonus: second } : {}) };
 }
 
 // An equipment pack opened into what it holds (FG adds a pack's included items): FG's subitems list,
@@ -245,8 +262,8 @@ export function weaponAttack(data, item, { hands = 1, thrown = false } = {}) {
   // FG's hands: a versatile weapon in two hands rolls its larger die.
   const twoHanded = Boolean(info.versatile) && !thrown && num(hands, 1) === 2;
   // FG's off-hand attack (two-weapon fighting): its damage adds no positive ability modifier, unless the character
-  // has the Two-Weapon Fighting style.
-  const offHand = !thrown && num(hands, 1) === 3;
+  // has the Two-Weapon Fighting style. Two-Handed weapons cannot be wielded off-hand.
+  const offHand = !thrown && !info.twoHanded && num(hands, 1) === 3;
   const dice = twoHanded ? info.versatile : info.damage.dice;
   const str = mod(data.abilities?.strength?.score ?? 10);
   const dex = mod(data.abilities?.dexterity?.score ?? 10);
@@ -263,7 +280,7 @@ export function weaponAttack(data, item, { hands = 1, thrown = false } = {}) {
     damageBonus: dmg,
     dmgtype: info.damage.type,
     type: info.ranged || thrown ? "ranged" : "melee",
-    ...(dropped ? { hands: 0 } : info.versatile && !thrown ? { versatile: info.versatile, hands: offHand ? 3 : twoHanded ? 2 : 1 } : offHand ? { hands: 3 } : !thrown ? { hands: num(hands, 1) === 2 ? 2 : 1 } : {}),
+    ...(dropped ? { hands: 0 } : info.twoHanded && !thrown ? { hands: 2 } : info.versatile && !thrown ? { versatile: info.versatile, hands: offHand ? 3 : twoHanded ? 2 : 1 } : offHand ? { hands: 3 } : !thrown ? { hands: num(hands, 1) === 2 ? 2 : 1 } : {}),
     ...(thrown ? { thrown: true } : {}),
   };
 }

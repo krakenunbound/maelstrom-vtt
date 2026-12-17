@@ -14,7 +14,7 @@
  * @typedef {{ value: number, unit: "round"|"minute"|"hour"|"day"|"turn"|"instant"|"permanent", perLevel?: boolean }} Duration
  * @typedef {{ kind: string, effect: "half"|"negates"|"partial"|"none", text: string, harmless?: boolean }} Save
  * @typedef {{ label: string, conditions: string[], duration: Duration | null }} Effect
- * @typedef {{ count: number | null, who: "self"|"ally"|"enemy"|"any", choice: boolean, upcast: boolean, willing: boolean }} Targets
+ * @typedef {{ count: number | null, who: "self"|"ally"|"enemy"|"any", choice: boolean, upcast: boolean, willing: boolean, multihit?: number }} Targets
  * @typedef {{ name: string, level: number, area: Area | null, attack: { kind: "melee"|"ranged" } | null, save: Save | null, damage: Damage[], heal: Heal | null, effect: Effect | null, endsOnDamage: boolean, targets: Targets, concentration: boolean, beneficial: boolean }} ParsedSpell
  */
 
@@ -248,9 +248,12 @@ function saveOf(data, body, actionRows) {
     if (/^neg/i.test(field)) return make("spell", "negates", field);
     if (/^partial|^special/i.test(field)) return make("spell", "partial", field);
   }
-  // 5E and C&C: "a Dexterity saving throw", "a dexterity save".
-  const ability = body.match(new RegExp(String.raw`\b(${ABILITIES})\s+(?:saving throw|save)\b`, "i"));
-  if (ability) return make(ability[1].toLowerCase(), words, ability[0]);
+  // 5E and C&C: "a Dexterity saving throw", "a dexterity save" (skip buff phrases like "Advantage on Dexterity saving throws").
+  for (const ability of body.matchAll(new RegExp(String.raw`\b(${ABILITIES})\s+(?:saving throws?|saves?)\b`, "gi"))) {
+    const before = body.slice(Math.max(0, (ability.index ?? 0) - 36), ability.index ?? 0);
+    if (/\b(?:advantage|disadvantage|bonus|proficiency|proficient)\s+(?:on|to|in)\s*$/i.test(before)) continue;
+    return make(ability[1].toLowerCase(), words, ability[0]);
+  }
   // Basic Fantasy: "save vs. Spells", "save vs. Death Ray".
   // Only the five saves count: "a save vs. the fireball spell" (Resist Fire) names none.
   for (const bf of body.matchAll(/\bsav(?:e|ing throw)\s+vs\.?\s+([a-z]+(?:\s+(?:ray|weapon|wand|breath))?)/gi)) {
@@ -413,6 +416,12 @@ function componentsOf(body) {
     add(match.index ?? 0, String(n), match[3]);
   }
   for (const match of body.matchAll(/([+-]\d+)\s+(?:to|on)\s+((?:attack rolls?|to-hit rolls?|hit|saving throws?|AC|armou?r class|damage)[^.;]*)/gi)) add(match.index ?? 0, String(Number(match[1])), match[2]);
+  // Mage Armor: "the target's base AC becomes 13 plus its Dexterity modifier".
+  const baseAc = /\bbase\s+(?:AC|armou?r class)\s+becomes\s+(\d+)\s*(?:\+|plus)\s*its\s+dexterity\s+modifier/i.exec(body);
+  if (baseAc) out.push({ key: "BASEAC", value: baseAc[1], index: baseAc.index ?? 0 });
+  // Barkskin (2024 & 2014): "has an Armor Class of 17 if its AC is lower" / "AC can't be less than 16".
+  const minAc = /\b(?:has\s+an\s+armou?r\s+class\s+of\s+(\d+)\s+if\s+its\s+AC\s+is\s+lower|(?:AC|armou?r\s+class)\s+can['’]?t\s+be\s+less\s+than\s+(\d+))/i.exec(body);
+  if (minAc) out.push({ key: "MINAC", value: minAc[1] || minAc[2], index: minAc.index ?? 0 });
   return out.sort((a, b) => a.index - b.index);
 }
 
@@ -516,7 +525,11 @@ export function parseSpell(data, opts = {}) {
 
   // Targets.
   const choice = /\bof your choice\b|\bdesignate creatures to be unaffected\b/i.test(body);
-  const upcast = /\b(?:one|an|1)\s+additional\s+(?:[\w-]+\s+){0,2}?(?:creatures?|targets?|humanoids?|beasts?|undead|allies|ally|willing creatures?)\b/i.test(tail);
+  // Multi-dart spells like Magic Missile ("create three glowing darts of magical force").
+  const dartMatch = /\bcreate\s+(one|two|three|four|five|six|\d+)\s+(?:[\w-]+\s+)?darts?\b/i.exec(body);
+  const multihit = dartMatch && damage.length && !attack && !save ? countOf(dartMatch[1]) : 0;
+  const multihitUpcast = multihit > 0 && /\b(?:one|1|an)\s+(?:more|additional)\s+dart\b/i.test(tail);
+  const upcast = multihitUpcast || /\b(?:one|an|1)\s+additional\s+(?:[\w-]+\s+){0,2}?(?:creatures?|targets?|humanoids?|beasts?|undead|allies|ally|willing creatures?)\b/i.test(tail);
   const willing = /\bwilling\b/i.test(body) || !!save?.harmless;
   const countRe = /\b(up to\s+)?(one|two|three|four|five|six|seven|eight|nine|ten|twelve|\d+|a|an)\s+(?:(?:willing|other|living|hostile|dead|large|small|medium|tiny|huge|corporeal)\s+)*(creatures?|targets?|humanoids?|beasts?|allies|ally|undead|persons?|subjects?|monsters?|celestials?|fiends?|corpses?)\b/i;
   const targetField = plain(data.target ?? data.targets);
@@ -557,7 +570,7 @@ export function parseSpell(data, opts = {}) {
     heal,
     effect,
     endsOnDamage,
-    targets: { count, who, choice, upcast, willing },
+    targets: { count, who, choice, upcast, willing, ...(multihit ? { multihit } : {}) },
     concentration,
     beneficial,
   };
@@ -579,6 +592,8 @@ export function toFg5eActions(parsed) {
   if (area) {
     const targeting = area.shape === "circle" ? (area.attach ? "emanation" : "sphere") : area.shape === "square" ? "cube" : area.shape;
     out.push({ type: "cast", targeting, targetingval: area.size, ...(area.shape === "line" && area.width && area.width !== 5 ? { targetingval2: area.width } : {}), ...(parsed.targets.upcast ? { allowupcast: 1 } : {}) });
+  } else if (parsed.targets.multihit) {
+    out.push({ type: "cast", targeting: "multihit", targetingval: parsed.targets.multihit, ...(parsed.targets.upcast ? { allowupcast: 1 } : {}) });
   } else if (parsed.targets.who === "self") out.push({ type: "cast", targeting: "self", targetingval: 1 });
   else out.push({ type: "cast", targeting: "targets", targetingval: parsed.targets.count ?? 1, ...(parsed.targets.upcast ? { allowupcast: 1 } : {}) });
   if (parsed.attack) out.push({ type: "attack", atktype: parsed.attack.kind });

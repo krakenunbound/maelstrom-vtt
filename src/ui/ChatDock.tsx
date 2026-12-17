@@ -245,37 +245,64 @@ export function ChatDock({ session }: { session: Session }) {
   // changes (a line, a roll card filling in once its dice land, the window
   // resized), unless the reader has scrolled up to read back.
   const stuck = useRef(true);
+  const lastScrollTop = useRef(0);
   useEffect(() => {
     const element = log.current;
     if (!element) return;
     let raf = 0;
+    const snapToBottom = () => {
+      element.scrollTop = element.scrollHeight;
+      lastScrollTop.current = element.scrollTop;
+    };
     const toBottom = () => {
-      if (!stuck.current || raf) return;
+      if (!stuck.current) return;
+      snapToBottom();
+      if (raf) return;
       raf = requestAnimationFrame(() => {
         raf = 0;
-        if (stuck.current) element.scrollTop = element.scrollHeight;
+        if (stuck.current) snapToBottom();
       });
     };
     const onScroll = () => {
-      stuck.current = element.scrollHeight - element.scrollTop - element.clientHeight < 40;
+      const top = element.scrollTop;
+      const nearBottom = element.scrollHeight - top - element.clientHeight < 48;
+      // Only unstick when the reader actually scrolled upward away from the bottom —
+      // never because incoming messages/cards increased scrollHeight before layout settled.
+      if (nearBottom) stuck.current = true;
+      else if (top < lastScrollTop.current - 2) stuck.current = false;
+      lastScrollTop.current = top;
+    };
+    const onWheel = (event: WheelEvent) => {
+      if (event.deltaY < 0) stuck.current = false;
     };
     element.addEventListener("scroll", onScroll, { passive: true });
+    element.addEventListener("wheel", onWheel, { passive: true });
     const changes = new MutationObserver(toBottom);
     changes.observe(element, { childList: true, subtree: true, characterData: true });
     const sizes = new ResizeObserver(toBottom);
     sizes.observe(element);
     stuck.current = true;
-    element.scrollTop = element.scrollHeight;
+    snapToBottom();
     return () => {
       if (raf) cancelAnimationFrame(raf);
       element.removeEventListener("scroll", onScroll);
+      element.removeEventListener("wheel", onWheel);
       changes.disconnect();
       sizes.disconnect();
     };
   }, [out]);
   useEffect(() => {
     const element = log.current;
-    if (element && stuck.current) element.scrollTop = element.scrollHeight;
+    if (!element || !stuck.current) return;
+    element.scrollTop = element.scrollHeight;
+    lastScrollTop.current = element.scrollTop;
+    const id = requestAnimationFrame(() => {
+      if (stuck.current && log.current) {
+        log.current.scrollTop = log.current.scrollHeight;
+        lastScrollTop.current = log.current.scrollTop;
+      }
+    });
+    return () => cancelAnimationFrame(id);
   }, [session.chat]);
   // Left out last time: out again (the app allows it; a browser may not).
   useEffect(() => {

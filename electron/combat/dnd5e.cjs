@@ -2,7 +2,7 @@
 function create(services) {
   const {
     FROZEN, SHORT_TYPE, STATS, applyWounds, bleeds, changed, deathSaves, downStatus, dropHeld,
-    dropMissed, effectAppliesTo, effectBonus, effectDice, find, frozen, gmSecret, hasCondition,
+    dropMissed, effectAppliesTo, effectBonus, effectiveAc, effectDice, find, frozen, gmSecret, hasCondition,
     healBy, health, hostile, landOn, landMany, livePartsOf, markUsed, mustGM, natural, newCard, num, owner,
     pickTargets, postResult, publish, putEffect, record, resultsShown, rollD20, setDeathSaves,
     shipDistance, spendApplied, state, table, targetsOf, vitals,
@@ -131,6 +131,7 @@ function create(services) {
   }
 
   function mustAct(entry) {
+    if (!entry) return;
     const status = health(entry).status;
     const why = ["Dying", "Unconscious", "Dead"].includes(status) ? status : [...FROZEN, "incapacitated"].find((name) => hasCondition(entry, name));
     if (why) throw new Error(`${entry.name} is ${why.toLowerCase()} and cannot act.`);
@@ -153,7 +154,7 @@ function create(services) {
       results.push({ total: roll.total, hit: null, natural: natural(roll) });
     }
     for (const target of targets) {
-      const ac = vitals(target).ac + effectBonus(target, "AC");
+      const ac = effectiveAc(target);
       // FG's advantage and disadvantage on this attack (effects, conditions, range, house rules).
       const edge = attackEdge(source, target, plan);
       const advantage = edge.advantage;
@@ -351,7 +352,20 @@ function create(services) {
       // FG's upcast: the slot chosen (its level or higher), else the lowest free one.
       const wanted = Math.round(num(castOpts.slot, 0));
       if (wanted && wanted < level) throw new Error(`${spell.name} needs a level ${level} slot or higher.`);
-      const freeIn = (key) => Object.entries(data[key] ?? {}).map(([at, slot]) => [Number(at.slice(1)), slot]).filter(([at, slot]) => (wanted ? at === wanted : at >= level) && num(slot.used, 0) < num(slot.max, 0)).sort((a, b) => a[0] - b[0])[0];
+      const isPurePact = data.spellcasting?.pact === true;
+      const freeIn = (key) =>
+        Object.entries(data[key] ?? {})
+          .map(([at, slot]) => [Number(at.slice(1)), slot])
+          .filter(([at, slot]) => {
+            if (num(slot.used, 0) >= num(slot.max, 0)) return false;
+            if (isPurePact && key === "slots") {
+              // Pact Magic (l1..l5) casts 1st-5th level spells; Mystic Arcanum (l6..l9) only casts its own level.
+              if (level <= 5) return (wanted ? at === wanted : at >= level) && at <= 5;
+              return at === level;
+            }
+            return wanted ? at === wanted : at >= level;
+          })
+          .sort((a, b) => a[0] - b[0])[0];
       const freeRegular = freeIn("slots");
       const freePact = freeIn("pactslots");
       // Prefer whichever pool has the lower free slot level (regular slots win ties).
@@ -416,7 +430,42 @@ function create(services) {
         throw new Error(`${spell.name}'s dice (${formula}) cannot be rolled: ${error instanceof Error ? error.message : error}`);
       }
     }
+    // Material component check (SRD 5.2.1): costly M components ("worth 50+ GP") cannot be replaced by a focus.
+    let consumedComponent = null;
+    if (isCharacter && spell.data?.components) {
+      const mMatch = /\bM\s*\(([^)]+)\)/i.exec(String(spell.data.components));
+      if (mMatch) {
+        const mText = mMatch[1].trim();
+        const isCostly = /\bworth\s+\d|(?:\d+\+?\s*(?:gp|sp|cp|pp))\b/i.test(mText);
+        const isConsumed = /\bconsumes?\b/i.test(mText);
+        const inv = Object.entries(data.inventorylist ?? {}).filter(([, item]) => item && typeof item === "object" && num(item.count, 1) > 0 && num(item.carried, 1) > 0);
+        if (isCostly) {
+          const noun = mText.replace(/^(?:a|an|the|some|one)\s+/i, "").replace(/\s+worth\b.*$/i, "").replace(/s$/i, "").trim().toLowerCase();
+          const matchRow = inv.find(([, item]) => noun && String(item.name ?? "").toLowerCase().includes(noun));
+          if (!matchRow) {
+            if (seat.role !== "dm") {
+              throw new Error(`${caster.name} lacks the costly material component for ${spell.name} (${mText}).`);
+            }
+            table().say(`[COMPONENTS] ${caster.name} casts ${spell.name} without ${mText} in pack (GM override).`, "Combat", Boolean(casterEntry?.hidden));
+          } else if (isConsumed) {
+            consumedComponent = { key: matchRow[0], name: String(matchRow[1].name ?? mText) };
+          }
+        }
+      }
+    }
     spendSlot();
+    if (consumedComponent) {
+      const fresh = table().records.get(caster.id);
+      const item = fresh?.data?.inventorylist?.[consumedComponent.key];
+      if (item) {
+        const left = Math.max(0, num(item.count, 1) - 1);
+        const nextInv = { ...(fresh.data.inventorylist ?? {}) };
+        if (left > 0) nextInv[consumedComponent.key] = { ...item, count: left };
+        else delete nextInv[consumedComponent.key];
+        table().records.update(caster.id, { data: { inventorylist: nextInv } }, table().seat);
+        table().say(`[COMPONENTS] ${caster.name} consumes ${consumedComponent.name} (${left} left).`, "Combat", Boolean(casterEntry?.hidden));
+      }
+    }
     // A concentration spell: the caster holds it (one at a time; the new one ends the
     // last, and the effects the last one put on the tracker go with it).
     const held = holds ? { by: caster.id, conc: spell.name } : null;
@@ -475,7 +524,7 @@ function create(services) {
           const d20 = advantage ? "2d20kh1" : disadvantage ? "2d20kl1" : "1d20";
           const rolled = table().act(`${d20}${atk >= 0 ? "+" : ""}${atk}${casterEntry ? effectDice(casterEntry, "ATK", target) : ""}`, "attack");
           const die = natural(rolled);
-          const ac = vitals(target).ac + effectBonus(target, "AC");
+          const ac = effectiveAc(target);
           landed = die === 20 || (die !== 1 && rolled.total >= ac);
           crit = die === 20;
           const converted = landed && !crit && atkType === "melee" && (downStatus(target) || hasCondition(target, "unconscious") || hasCondition(target, "paralyzed"));
@@ -515,13 +564,23 @@ function create(services) {
       // An effect on the caster's allies with no save and no targets (Bless with none picked): the caster.
       // An effect on the caster (FG's self targeting: Silver Brand), aimed at the
       // caster's targets where the row says so (Hunter's Quarry on its quarry).
+      const alreadyAppliedSelf = casterEntry && out.some((o) => o.target === casterEntry.name && o.effect);
       if (effectRow && effectRow.targeting === "self" && casterEntry) {
-        const aimed = effectRow.targeted ? targets.map((target) => target.id) : [];
-        putEffect(casterEntry, String(effectRow.label ?? spell.name), minutes(effectRow), false, aimed, held);
-        out.push({ target: casterEntry.name, effect: effectRow.label, ...(aimed.length ? { against: targets.map((target) => target.name) } : {}) });
-      } else if (effectRow && !saveRow && picked.length === 0 && casterEntry) {
+        if (!alreadyAppliedSelf) {
+          const aimed = effectRow.targeted ? targets.map((target) => target.id) : [];
+          putEffect(casterEntry, String(effectRow.label ?? spell.name), minutes(effectRow), false, aimed, held);
+          out.push({ target: casterEntry.name, effect: effectRow.label, ...(aimed.length ? { against: targets.map((target) => target.name) } : {}) });
+        }
+      } else if (effectRow && !saveRow && picked.length === 0 && casterEntry && !alreadyAppliedSelf) {
         putEffect(casterEntry, String(effectRow.label ?? spell.name), minutes(effectRow), false, [], held);
         out.push({ target: casterEntry.name, effect: effectRow.label });
+      } else if (effectRow && !saveRow && !casterEntry && parsed.beneficial) {
+        const mapApi = table().map;
+        const tok = mapApi?.scene?.() ? mapApi.tokens().find((t) => t.recordId === caster.id) : null;
+        if (tok && table().effects?.apply) {
+          table().effects.apply({ to: { tokenId: tok.id }, effect: { label: String(effectRow.label ?? spell.name), duration: minutes(effectRow) } }, seat);
+          out.push({ target: caster.name, effect: effectRow.label, rounds: minutes(effectRow) });
+        }
       }
     }
     // The effects that counted on the cast (the caster's attack, the targets' saves and AC) are spent.

@@ -16,6 +16,7 @@ const featureLine = (feature, className) => `${feature.name} (${feature.subclass
  * @param {string} [packageKey] a class package's key or a class's name (a new one: multiclass)
  */
 export function levelUpPlan(data, lib, packageKey = "") {
+  if (Math.round(num(data?.level, 1)) >= 20) return null;
   const classes = rows(data?.packages).filter(([, item]) => same(item.packagetype, "class"));
   const wanted = String(packageKey ?? "").trim();
   const owned = classes.find(([key, item]) => key === wanted || same(item.name, wanted)) ?? (wanted ? null : classes[0] ?? null);

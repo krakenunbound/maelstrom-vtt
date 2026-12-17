@@ -56,9 +56,18 @@ function DerivedBox({ box }: { box: BoxSpec }) {
   const sheet = useSheet();
   const scope: Scope = { data: sheet.data };
   const value = num(at(sheet.data, box.path)) + (box.sum ?? []).reduce((total, path) => total + num(at(sheet.data, path)), 0);
-  const shown = box.show === "remaining" ? value + (box.plus ? num(at(sheet.data, box.plus)) : 0) - num(at(sheet.data, box.minus ?? "")) : value;
+  const baseShown = box.show === "remaining" ? value + (box.plus ? num(at(sheet.data, box.plus)) : 0) - num(at(sheet.data, box.minus ?? "")) : value;
+  // Reflect active Combat Tracker AC effects (e.g., Mage Armor, Shield, Shield of Faith, Barkskin) directly on the AC shield.
+  const ctAc = box.hook === "ac" ? sheet.session.combat?.entries?.find((e) => e.recordId === sheet.record.id)?.ac : undefined;
+  const acBuffed = typeof ctAc === "number" && Number.isFinite(ctAc) && ctAc !== baseShown;
+  const shown = acBuffed ? ctAc : baseShown;
   const warn = box.warn && (box.warn.atZero ? shown <= 0 : holds(box.warn.when, scope, sheet));
-  const hook = box.hook ? { "data-stat": box.hook } : {};
+  const hook = box.hook ? { "data-stat": box.hook, ...(acBuffed ? { "data-base-ac": baseShown } : {}) } : {};
+  const boxTitle = acBuffed
+    ? `Effective AC ${shown} (base ${baseShown}, modified by active effects)`
+    : box.title
+      ? textOf(box.title, scope, sheet.modifiers)
+      : undefined;
   // The first state the shown number is in (Dead, Dying, Stable, Disabled).
   const state = box.states?.find((item) => (item.atMost === undefined || shown <= item.atMost) && (item.under === undefined || shown < item.under) && (item.equals === undefined || shown === item.equals) && holds(item.when, scope, sheet));
   const lines = (box.lines ?? []).map((line, index) => (
@@ -72,7 +81,7 @@ function DerivedBox({ box }: { box: BoxSpec }) {
     </span>
   ));
   return (
-    <div className="five-big" title={box.title ? textOf(box.title, scope, sheet.modifiers) : undefined} {...(box.attr ? { [`data-${box.attr.name}`]: box.attr.value } : {})}>
+    <div className="five-big" title={boxTitle} {...(box.attr ? { [`data-${box.attr.name}`]: box.attr.value } : {})}>
       <small>{Array.isArray(box.label) ? box.label.map((word, index) => <Fragment key={index}>{word}</Fragment>) : box.label}</small>
       {box.show === "shield" ? (
         <span className="cc-shield" {...hook}>

@@ -223,9 +223,20 @@ export function useWizard5e({ session, onDone }: { session: Session; onDone: (id
   }, [items, itemFilter]);
 
   // The badges (updateAlerts) and the warnings Commit lists (and the sheet's notes keep).
+  const pickedCantrips = spells.filter((spell) => !(Number(spellsAll.find((item) => item.name === spell)?.data.level) || 0)).length;
+  const pickedLeveled = spells.filter((spell) => (Number(spellsAll.find((item) => item.name === spell)?.data.level) || 0) > 0).length;
+  const spellWarnings: string[] = [];
+  if (hasSpellcasting && available.length > 0) {
+    if (counts.cantrips > 0 && pickedCantrips < counts.cantrips) {
+      spellWarnings.push(`Select ${counts.cantrips - pickedCantrips} more Cantrip${counts.cantrips - pickedCantrips === 1 ? "" : "s"}`);
+    }
+    if (counts.prepared > 0 && pickedLeveled < counts.prepared) {
+      spellWarnings.push(`Select ${counts.prepared - pickedLeveled} more Spell${counts.prepared - pickedLeveled === 1 ? "" : "s"}`);
+    }
+  }
   const alerts: Record<Tab, string[]> = {
     species: !kin ? ["Select Race"] : [...(ancestries.length && !ancestryRecord ? ["Select Ancestry"] : []), ...decisions.species.filter((item) => !choices[item.id]).map((item) => item.label)],
-    class: !klass ? ["Select Class"] : decisions.class.filter((item) => !choices[item.id]).map((item) => `Select ${item.feature ?? "Proficiencies"} Choice`),
+    class: !klass ? ["Select Class"] : [...decisions.class.filter((item) => !choices[item.id]).map((item) => `Select ${item.feature ?? "Proficiencies"} Choice`), ...spellWarnings],
     abilities: !method ? ["Select Ability Scores"] : method === "Point Buy" && spent !== POINT_BUY_MAX ? ["Select Ability Scores - Not all points used"] : method === "Dice Roll" && STATS.every((stat) => !base[stat]) ? ["Select Ability Scores"] : [],
     background: !bg
       ? ["Select Background"]

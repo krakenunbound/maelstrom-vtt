@@ -640,13 +640,27 @@ export function CombatRow({ entry, session, active }: { entry: CombatEntry; sess
                 </button>
               ) : null}
               <span title={item.label} data-effect-text>{effectText(item)}</span>
-              {/* Its time in its own units (8 h, 10 min), rounds counted underneath using the game's round length. */}
+              {/* Human-readable duration (8h, 1h, 10m, 5 rds), with exact rounds in the hover tooltip. */}
               {item.duration ? (() => {
-                if (!item.units) return <small>{item.duration}</small>;
                 const secs = Math.max(1, Number((rulesetFor(session.ruleset).actions as { roundSeconds?: number } | undefined)?.roundSeconds) || 6);
-                const unitSecs = ({ minute: 60, hour: 3600, day: 86400 } as const)[item.units];
-                const factor = Math.max(1, Math.round(unitSecs / secs));
-                return <small>{Math.ceil(item.duration / factor)} {({ minute: "min", hour: "h", day: "d" } as const)[item.units]}</small>;
+                const totalSecs = item.duration * secs;
+                if (item.units) {
+                  const unitSecs = ({ minute: 60, hour: 3600, day: 86400 } as const)[item.units];
+                  const factor = Math.max(1, Math.round(unitSecs / secs));
+                  if (totalSecs >= unitSecs) return <small>{Math.ceil(item.duration / factor)}{({ minute: "m", hour: "h", day: "d" } as const)[item.units]}</small>;
+                }
+                if (totalSecs >= 86400) {
+                  const d = Math.floor(totalSecs / 86400);
+                  const h = Math.floor((totalSecs % 86400) / 3600);
+                  return <small>{h ? `${d}d ${h}h` : `${d}d`}</small>;
+                }
+                if (totalSecs >= 3600) {
+                  const h = Math.floor(totalSecs / 3600);
+                  const m = Math.floor((totalSecs % 3600) / 60);
+                  return <small>{m ? `${h}h ${m}m` : `${h}h`}</small>;
+                }
+                if (totalSecs >= 60) return <small>{Math.ceil(totalSecs / 60)}m</small>;
+                return <small>{item.duration} {item.duration === 1 ? "rd" : "rds"}</small>;
               })() : null}
               {gm ? (
                 <button type="button" aria-label={`Remove ${item.label}`} onClick={() => session.ct("effect-remove", { id: entry.id, effectId: item.id })}>

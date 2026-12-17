@@ -685,7 +685,7 @@ function createBookkeeping(table) {
       const wounds = num(at(data, "hp.wounds"), 0);
       const want = hitDice === undefined ? Math.min(left, Math.ceil(wounds / Math.max(1, die / 2 + 0.5 + mod))) : Math.min(left, Math.max(0, Math.round(num(hitDice, 0))));
       if (hitDice !== undefined && num(hitDice, 0) > left) throw new Error(`${record.name} has ${plural(left, "Hit Point Die")} left.`);
-      if (want > 0) {
+      if (want > 0 && wounds > 0) {
         if (pools && pools.length > 0) {
           // Allocate exact dice across available pools (largest die first) so multiclass rests roll each class's real die.
           let remaining = want;
@@ -722,7 +722,7 @@ function createBookkeeping(table) {
           setAt(data, spec.hitDice.used, num(at(data, spec.hitDice.used), 0) + want);
           words.push(`${plural(want, "Hit Point Die")} spent, ${healed} HP back`);
         }
-      } else words.push(left ? "no Hit Point Dice needed" : "no Hit Point Dice left");
+      } else words.push(wounds <= 0 ? "already at full HP" : left ? "no Hit Point Dice needed" : "no Hit Point Dice left");
     }
     // Hit Point Dice back on a short rest (FG's fast healing: a quarter of them).
     if (spec.hitDice && kind === "short" && spec.hitDiceBack === "quarter") {
@@ -756,8 +756,10 @@ function createBookkeeping(table) {
     if (spec.reset?.length) {
       const before = JSON.stringify(data);
       data = lib.bk.zeroPaths(data, spec.reset);
-      // 5E: a Warlock with no other casting class keeps its Pact Magic in slots; those are its pact slots.
-      if (data.spellcasting?.pact === true && spec.reset.includes("pactslots.*.used")) data = lib.bk.zeroPaths(data, ["slots.*.used"]);
+      // 5E: a Warlock with no other casting class keeps its Pact Magic (l1..l5) in slots; Mystic Arcanum (l6..l9) resets only on Long Rest.
+      if (data.spellcasting?.pact === true && spec.reset.includes("pactslots.*.used")) {
+        data = lib.bk.zeroPaths(data, ["slots.l1.used", "slots.l2.used", "slots.l3.used", "slots.l4.used", "slots.l5.used"]);
+      }
       if (spec.reset.some((glob) => /slots|spellcasting/.test(glob)) && (kind === "long" || JSON.stringify(data) !== before)) words.push("spells back");
     }
     if (spec.exhaustion && decl.exhaustion) {

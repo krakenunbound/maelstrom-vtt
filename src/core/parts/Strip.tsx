@@ -18,12 +18,22 @@ export function Strip({ spec }: { spec: Extract<Part, { part: "strip" }> }) {
           case "level": {
             const level = num(at(data, item.path)) || (item.atLeast ?? 0);
             const scope: Scope = { data };
+            const xpReady = ready(item.exp, item.next);
+            const canAdvance = editable && (xpReady || gm) && level < Number(item.max);
             return (
               <span key={index} className="cc-inline" title={item.hint ? fill(item.hint, scope) : undefined}>
                 <b>Level</b> <span className="cc-num" data-stat="level">{level}</span>
-                {editable && (ready(item.exp, item.next) || gm) && level < Number(item.max) ? (
-                  <button type="button" className="cc-levelup" data-action="level-up" aria-label="Level up" title={textOf(item.title, scope, modifiers)} onClick={() => levelUpWith(session, record.id)}>
-                    <Icon name="add" size={14} />
+                {canAdvance ? (
+                  <button
+                    type="button"
+                    className={xpReady ? "cc-levelup ready cc-levelup-ready" : "cc-levelup"}
+                    data-action="level-up"
+                    data-level-ready={xpReady ? "1" : undefined}
+                    aria-label={xpReady ? `Level up to ${level + 1}` : "Level up"}
+                    title={xpReady ? `Ready for Level ${level + 1}! Click to open the Level-Up Wizard.` : textOf(item.title, scope, modifiers)}
+                    onClick={() => levelUpWith(session, record.id)}
+                  >
+                    {xpReady ? <>↑ Level Up!</> : <Icon name="add" size={14} />}
                   </button>
                 ) : null}
               </span>
