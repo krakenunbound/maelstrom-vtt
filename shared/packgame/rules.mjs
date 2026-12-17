@@ -191,6 +191,7 @@ export function derive(input, lib) {
   data.class = slug(data.className);
   if (cls?.race) data.race = String(cls.race);
   const top = cls ? topLevel(cls, game) : game.maxLevel;
+  data.maxlevel = top;
   data.level = Math.max(1, Math.min(top, Math.round(num(data.level, 1))));
   const level = data.level;
   const row = levelRow(cls, level);

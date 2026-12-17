@@ -19,7 +19,9 @@ export function Strip({ spec }: { spec: Extract<Part, { part: "strip" }> }) {
             const level = num(at(data, item.path)) || (item.atLeast ?? 0);
             const scope: Scope = { data };
             const xpReady = ready(item.exp, item.next);
-            const canAdvance = editable && (xpReady || gm) && level < Number(item.max);
+            const classMax = num(at(data, "maxlevel"));
+            const cap = classMax > 0 ? Math.min(Number(item.max), classMax) : Number(item.max);
+            const canAdvance = editable && (xpReady || gm) && level < cap;
             return (
               <span key={index} className="cc-inline" title={item.hint ? fill(item.hint, scope) : undefined}>
                 <b>Level</b> <span className="cc-num" data-stat="level">{level}</span>
