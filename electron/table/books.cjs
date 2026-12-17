@@ -104,7 +104,7 @@ function createTableBooks(ctx) {
     for (const item of books.list()) {
       if (!item.autoLoad || !fits(item) || shelf.dismissed.has(item.id)) continue;
       if (!shelf.active.has(item.id)) shelf.active.add(item.id);
-      if (item.players && !shelf.shared.has(item.id)) shelf.shared.add(item.id);
+      if ((item.forPlayers || item.players) && !shelf.shared.has(item.id)) shelf.shared.add(item.id);
     }
   }
   // The GM reads the campaign's active books (plus the virtual Campaign Book "__campaign__");

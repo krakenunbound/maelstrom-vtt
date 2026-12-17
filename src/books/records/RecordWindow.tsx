@@ -8,7 +8,7 @@ import { useBookWindows } from "../reader/useBookWindows";
 import { useContextMenu } from "../reader/useContextMenu";
 import { usePictureActions } from "../reader/pictures";
 import { CORE_VIEWS, IdentifyBar, openUnlocked, RecordFields, ShareMenu, TableEditor, TableRollBar, useRecordActions } from "../RecordEditor";
-import { EmbeddedSkills } from "../EmbeddedDetails";
+import { PregenPreview } from "./PregenPreview";
 import { askVoice } from "../../ui/chat/voice";
 import { type OnLink, FormattedText } from "./FormattedText";
 import { EQUIPMENT_TABLES, TABLE_FIELDS, tableOf, groupsOf, listIcon, listOf, shortBookLabel, listLabel } from "./catalog";
@@ -207,8 +207,9 @@ export function RecordWindow({ session, id, record: given, book }: { session: Se
       {status ? <p className="hint" role="status">{status}</p> : null}
       {gm && record.type === "item" && !record.source ? <IdentifyBar session={session} record={record} /> : null}
       {table ? <TableRollBar session={session} record={record} book={book} /> : null}
-      {given && (record.type === "pregencharsheet" || String(data.fgPath ?? "").startsWith("pregencharsheet.")) ? <EmbeddedSkills skills={data.skills} /> : null}
-      {CoreView ? (
+      {record.type === "pregencharsheet" || String(data.fgPath ?? "").startsWith("pregencharsheet.") ? (
+        <PregenPreview session={session} record={record} book={book || linkBook} />
+      ) : CoreView ? (
         <CoreView session={session} record={record} editable={editing} />
       ) : editing && !Block ? (
         table ? <TableEditor session={session} record={record} /> : <RecordFields session={session} record={record} />

@@ -13,21 +13,40 @@ const RULESET_NAME = "AD&D 2E";
 const is2eRuleset = (name) => String(name ?? "") === RULESET_NAME;
 const is2e = (thing) => thing?.data?.ruleset === "adnd2e";
 
-// The wizard's spec, or a pregen: spec.pregen is a book's FG 2E character
+// The wizard's spec, or a pregen: spec.pregen is a book's 2E character
 // sheet record (type pregencharsheet) in the campaign.
 async function build2e(table, spec, owner, seat) {
   const rules = await rules2e();
   let built;
   if (spec?.pregen) {
-    // Its id or its name (as 5E takes it).
-    const wanted = String(spec.pregen).toLowerCase();
-    const sheet = table.records.get(String(spec.pregen)) ?? table.records.list({ type: "pregencharsheet" }).find((item) => String(item.name).toLowerCase() === wanted);
+    // Match by record id, fgPath, or case-insensitive name.
+    const rawKey = String(spec.pregen);
+    const wanted = rawKey.toLowerCase();
+    const list = table.records.list({ type: "pregencharsheet" });
+    const sheet =
+      table.records.get(rawKey) ??
+      list.find((item) => String(item.data?.fgPath ?? "").toLowerCase() === wanted) ??
+      list.find((item) => String(item.name).toLowerCase() === wanted);
     if (!sheet || sheet.type !== "pregencharsheet") throw new Error("No such pregenerated character: make its book active (Modules).");
-    built = { name: String(spec.name ?? "").trim() || sheet.name, data: rules.fromFG(sheet.data), problems: [] };
-    // (Its FG portrait path is the book's, not Kraken's art: the GM's art by race and class instead.)
+    const native = sheet.data?.ruleset === "adnd2e";
+    const baseData = native ? rules.derive(structuredClone(sheet.data)) : rules.fromFG(sheet.data);
+    // Preserve custom book/library portrait & token when the pregen carries them.
+    if (typeof sheet.data?.portrait === "string" && sheet.data.portrait) {
+      const p = sheet.data.portrait;
+      baseData.portrait = !p.includes("@") && !p.startsWith("characters/") && sheet.source ? `${p}@${sheet.source}` : p;
+    }
+    if (typeof sheet.data?.token === "string" && sheet.data.token) {
+      const t = sheet.data.token;
+      baseData.token = !t.includes("@") && !t.startsWith("characters/") && sheet.source ? `${t}@${sheet.source}` : t;
+    } else if (baseData.portrait && !baseData.token) {
+      baseData.token = baseData.portrait;
+    }
+    const cleanName = String(spec.name ?? "").trim() || sheet.name.replace(/\s*\(Level\s+\d+\)\s*$/i, "");
+    built = { name: cleanName, data: baseData, problems: [] };
   } else built = rules.buildFromSpec(spec ?? {}, { items: table.records.list({ type: "item" }) });
   const data = withFeatures(table, withProficiencies(rules, table, require("./characterArt.cjs").withArt(built.data, spec, table.art)));
-  const record = table.records.create({ type: "character", name: built.name, owner: owner ?? "", visibility: owner ? "owner" : "gm", data }, seat ?? table.seat);
+  const released = Boolean(spec?.released) && !owner;
+  const record = table.records.create({ type: "character", name: built.name, owner: owner ?? "", visibility: owner ? "owner" : released ? "all" : "gm", data }, seat ?? table.seat);
   return { record, problems: built.problems };
 }
 

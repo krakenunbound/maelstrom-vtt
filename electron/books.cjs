@@ -103,8 +103,9 @@ function fitsRuleset(info, ruleset) {
 // when made active; the GM's (monsters, the GM's guide) starts closed, and
 // the GM may open it.
 function isAdventure(info) {
+  if (info.players === true) return false;
   const words = `${info.title} ${info.category}`;
-  if (/player'?s'? (guide|handbook)/i.test(words)) return false;
+  if (/player'?s'? (guide|handbook)|\bpreg(?:en|enerated)\b/i.test(words)) return false;
   // Where the shelf files it (a pack says, else shared/packs/organize.mjs works it out from its category and
   // title, and only then from story entries): a rules book with story entries (2E's Complete handbooks, a
   // DM's guide) is still a book.
@@ -117,6 +118,7 @@ function forPlayers(info) {
   // A pack that says (one exported from a campaign): as it says.
   if (typeof info.players === "boolean") return info.players;
   const words = `${info.title} ${info.category}`;
+  if (/\bpreg(?:en|enerated)\b/i.test(words)) return true;
   const guide = /player'?s'? (guide|handbook|reference|core)/i.test(words);
   return guide || (PLAYERS.test(words) && !GM_ONLY.test(words));
 }
