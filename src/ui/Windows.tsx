@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import anchorMark from "../assets/maelstrom-mark.webp";
 import type { QuickSlot } from "../session/useSession";
+import { tellUser } from "./Ask";
 import { slotDrag } from "./linkDrag";
 import { BRAND } from "../../shared/brand.mjs";
 import { Icon } from "./icons";
@@ -548,11 +549,24 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
     slot.addEventListener("pointerdown", press);
     return () => slot.removeEventListener("pointerdown", press);
   }, [slot, item.popped]);
+  const pinHintAt = useRef(0);
   const begin = (mode: "move" | "size", dir: ResizeDir = "se") => (event: React.PointerEvent | PointerEvent) => {
     if (event.button !== 0) return;
     if (mode === "move" && (event.target as HTMLElement).closest("button")) return;
     if (live.current.item.pinned) {
       focus(item.key);
+      const now = Date.now();
+      if (now - pinHintAt.current > 2500) {
+        pinHintAt.current = now;
+        tellUser(`${live.current.item.title} is pinned in place — click the Pin icon in its title bar to unlock.`);
+      }
+      const header = event.currentTarget instanceof HTMLElement ? event.currentTarget.closest(".window") : null;
+      const pinBtn = header?.querySelector<HTMLElement>('[data-action="window-pin"]');
+      if (pinBtn) {
+        pinBtn.classList.remove("pin-nudge");
+        void pinBtn.offsetWidth;
+        pinBtn.classList.add("pin-nudge");
+      }
       return;
     }
     event.preventDefault();

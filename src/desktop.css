@@ -707,7 +707,18 @@ nav.sidebar {
   color: var(--text);
 }
 .window-close:hover { color: var(--text); border-color: var(--panel-edge); }
-.window-close.on { color: var(--brass); background: color-mix(in srgb, var(--brass) 16%, transparent); border-color: var(--brass-dim); }
+.window-close.on, :where(.window-title, .chat-bar) > .window-close.on {
+  color: #fff;
+  background: var(--brass);
+  border-color: var(--brass);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 0 0 1px color-mix(in srgb, var(--brass) 55%, transparent);
+}
+@keyframes pin-nudge {
+  0%, 100% { transform: scale(1); }
+  30% { transform: scale(1.24); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brass) 65%, transparent); }
+  65% { transform: scale(0.95); }
+}
+.window-close.pin-nudge { animation: pin-nudge 420ms ease-out; }
 .window.pinned > .window-title, .chat-dock.pinned > .chat-bar { cursor: default; }
 .chat-bar {
   display: flex;

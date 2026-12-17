@@ -2497,14 +2497,49 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
       return castPower(who, powerKey, actionKey, seat, from, castOpts, opts);
 
     },
-    // The CK's critical and fumble choices.
+    // The GM's critical and fumble choices, with active Crits & Fumbles module detection.
     async krits(changes, seat) {
       if (changes && Object.keys(changes).length) {
         mustGM(seat);
         state.krits = krits.cleanSettings({ ...krits.cleanSettings(state.krits), ...changes });
         changed();
       }
-      return { settings: krits.cleanSettings(state.krits), options: krits.OPTIONS, tables: Object.fromEntries(Object.entries(krits.TABLES).map(([key, chart]) => [key, chart.name])) };
+      const k2e = require("../shared/adnd2e/krits.mjs");
+      const rs = String(table().ruleset?.() ?? "");
+      const bookTables = table().bookTables?.() ?? [];
+      const foundBook = k2e.findTables(bookTables);
+      let source;
+      if (k2e.hasTables(foundBook)) {
+        const matched = Object.values(foundBook).filter(Boolean);
+        const books = [...new Set(matched.map((r) => String(r?.source ?? "").trim()).filter(Boolean))];
+        source = {
+          kind: "module",
+          ruleset: rs,
+          book: books[0] || "Active Crits & Fumbles module",
+          books,
+          tableCount: matched.length,
+          tables: matched.map((r) => String(r?.name ?? "")).filter(Boolean),
+        };
+      } else if (!rs || /^castles\s*&\s*crusades$/i.test(rs)) {
+        const books = [...new Set(bookTables.map((r) => String(r?.source ?? "").trim()).filter(Boolean))];
+        const ckg = books.find((b) => /castle keeper/i.test(b)) || "";
+        source = {
+          kind: "ckg",
+          ruleset: rs || "Castles & Crusades",
+          book: ckg || "Castle Keeper's Guide (Chapter 17)",
+          books: ckg ? [ckg] : [],
+          tableCount: Object.keys(krits.TABLES).length,
+          tables: Object.values(krits.TABLES).map((t) => t.name),
+        };
+      } else {
+        source = { kind: "none", ruleset: rs, book: "", books: [], tableCount: 0, tables: [] };
+      }
+      return {
+        settings: krits.cleanSettings(state.krits),
+        options: krits.OPTIONS,
+        tables: Object.fromEntries(Object.entries(krits.TABLES).map(([key, chart]) => [key, chart.name])),
+        source,
+      };
     },
     // /krakenkrits crit|fumble: a result for one tracker entry against another.
     async kritTest(kind, sourceId, targetId, seat, forced) {

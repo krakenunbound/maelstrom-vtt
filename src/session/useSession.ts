@@ -54,6 +54,7 @@ export function useSession(requireTable: () => Promise<void>) {
   const [map, setMap] = useState<TableMap>(EMPTY_MAP);
   const [party, setParty] = useState<PartyView | null>(null);
   const [krits, setKrits] = useState<Record<string, string> | null>(null);
+  const [kritsSource, setKritsSource] = useState<{ kind: "module" | "ckg" | "none"; ruleset: string; book: string; books: string[]; tableCount: number; tables: string[] } | null>(null);
   // FG's Library lists, as the host sends them (module|kind -> items).
   const [library, setLibrary] = useState<Record<string, LibraryItem[]>>({});
   const [combat, setCombat] = useState<CombatView>({ round: 0, active: null, entries: [] });
@@ -200,6 +201,7 @@ export function useSession(requireTable: () => Promise<void>) {
     // What the next table does not always send again on sitting down: nothing of this one's left over.
     setAccounts({ list: [], note: "", error: "" });
     setKrits(null);
+    setKritsSource(null);
     setLibrary({});
     setImageShown(null);
     setSoundTriggers([]);
@@ -494,7 +496,12 @@ export function useSession(requireTable: () => Promise<void>) {
           }
           if (msg.type === "library" && Array.isArray(msg.items)) setLibrary((current) => ({ ...current, [`${msg.module}|${msg.kind}`]: msg.items as LibraryItem[] }));
           if (msg.type === "dice-packs-updated") void dicePacks.refresh(false);
-          if (msg.type === "krits" && msg.settings) setKrits(msg.settings as Record<string, string>);
+          if (msg.type === "krits" && msg.settings) {
+            setKrits(msg.settings as Record<string, string>);
+            if (msg.source && typeof msg.source === "object") {
+              setKritsSource(msg.source as { kind: "module" | "ckg" | "none"; ruleset: string; book: string; books: string[]; tableCount: number; tables: string[] });
+            }
+          }
           if (msg.type === "party" && msg.party) return updates.party(msg.party as PartyView);
           if (msg.type === "combat" && msg.combat) return updates.combat(withClock(msg.combat as CombatView));
           if (msg.type === "calendar" && msg.calendar) setCalendar(msg.calendar as CalendarView);
@@ -945,6 +952,7 @@ export function useSession(requireTable: () => Promise<void>) {
     map,
     party,
     krits,
+    kritsSource,
     library,
     combat,
     calendar,
