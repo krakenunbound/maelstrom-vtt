@@ -2,7 +2,7 @@
 
 > **Single entry point for any new AI session or developer.** Read this file first and you will know the exact state, architecture, repos, live services, sister projects, verification commands, and release runbooks across the entire Maelstrom VTT ecosystem—zero re-explaining required.
 
-**Last updated:** 2026-12-16 · **Published Release:** **`v1.4.5`** (audit remediation in progress on `main`) · **License:** PolyForm Shield 1.0.0
+**Last updated:** 2026-12-16 · **Published Release:** **`v1.4.5`** (full audit remediation + 115/115 QUALIFIED on `main`) · **License:** PolyForm Shield 1.0.0
 
 ---
 
@@ -12,7 +12,7 @@
 | --- | --- |
 | **Desktop & Web VTT (`f:\Kraken VTT Web`)** | **`v1.4.5`** live on GitHub Releases (`Maelstrom-VTT-Setup.exe`, blockmap, `latest.yml`) |
 | **Runtime** | Electron `45.2.1` (`sandboxed: true`, hardware GPU) · Node `22+` (LTS CI target) · React + TypeScript + Vite |
-| **Headless Project Gate** | **93/93 checks PASS** via `npm run check:project` (separate `latest-fast/` vs `latest/` desktop qualification reports verified by `--verify-current`) |
+| **Release Qualification** | **QUALIFIED — 115/115 gates PASS** across all 10 pillars ([report.html](release-qualification/latest/report.html) · [report.md](release-qualification/latest/report.md)) — separate `latest-fast/` vs `latest/` desktop reports verified by `--verify-current` |
 | **Built-In MCP Agent Server** | **140 MCP tools** (`electron/agent/tools.cjs`), 100% UI-to-tool coverage enforced by `npm run coverage`, plus in-app GM Assistant |
 | **Shared Converter Package** | **`@maelstrom/kpack-tools` v0.1.5** (`packages/kpack-tools/`), hardened across **423 real FG modules + 5 FG campaigns** (0 crashes, 0 blocked, 0 missed XML record nodes, 362/423 clean pass) |
 | **Website & Cloud Relay** | **[maelstromvtt.com](https://maelstromvtt.com)** · Cloudflare Worker `maelstromvtt-web` (`TableRelay` Durable Object with `192 KB` WS chunking + `maelstrom-lobby` D1) |

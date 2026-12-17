@@ -291,13 +291,16 @@ const escHtml = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt
 
 export function generateQualificationReport({ results = [], env = {}, bundle = {}, baseline = null, logsFolder = "", mode = "desktop" }) {
   const generatedAt = new Date().toISOString();
-  const total = results.length;
-  const passed = results.filter((r) => r.ok).length;
+  // Strip local host temp directory prefixes so published reports never leak user profile paths.
+  const sanitizedResults = results.map((r) => ({ ...r, log: r.log ? path.basename(String(r.log)) : "" }));
+  const safeLogsFolder = logsFolder ? path.basename(String(logsFolder)) : "";
+  const total = sanitizedResults.length;
+  const passed = sanitizedResults.filter((r) => r.ok).length;
   const failed = total - passed;
-  const durationMs = results.reduce((sum, r) => sum + (Number(r.ms) || 0), 0);
+  const durationMs = sanitizedResults.reduce((sum, r) => sum + (Number(r.ms) || 0), 0);
 
   const byCategory = QUALIFICATION_CATEGORIES.map((cat) => {
-    const matched = results.filter((r) => (CHECK_CATEGORY_MAP[r.name] ?? []).includes(cat.id));
+    const matched = sanitizedResults.filter((r) => (CHECK_CATEGORY_MAP[r.name] ?? []).includes(cat.id));
     const catPassed = matched.filter((r) => r.ok).length;
     const catFailed = matched.length - catPassed;
     const catMs = matched.reduce((sum, r) => sum + (Number(r.ms) || 0), 0);
@@ -313,9 +316,9 @@ export function generateQualificationReport({ results = [], env = {}, bundle = {
     };
   });
 
-  const uncategorized = results.filter((r) => !(r.name in CHECK_CATEGORY_MAP)).map((r) => r.name);
-  const failedChecks = results.filter((r) => !r.ok);
-  const slowest = [...results].sort((a, b) => (b.ms || 0) - (a.ms || 0)).slice(0, 10);
+  const uncategorized = sanitizedResults.filter((r) => !(r.name in CHECK_CATEGORY_MAP)).map((r) => r.name);
+  const failedChecks = sanitizedResults.filter((r) => !r.ok);
+  const slowest = [...sanitizedResults].sort((a, b) => (b.ms || 0) - (a.ms || 0)).slice(0, 10);
 
   const report = {
     schemaVersion: 1,
@@ -324,13 +327,13 @@ export function generateQualificationReport({ results = [], env = {}, bundle = {
     verdict: failed === 0 && uncategorized.length === 0 ? "QUALIFIED" : "BLOCKED",
     env,
     bundle,
-    logsFolder,
+    logsFolder: safeLogsFolder,
     totals: { passed, failed, total, durationMs },
     uncategorized,
     categories: byCategory,
     failedChecks,
     slowest,
-    results,
+    results: sanitizedResults,
   };
   report.comparison = compareWithBaseline(report, baseline);
   if (report.comparison.blockers.length > 0) report.verdict = "BLOCKED";

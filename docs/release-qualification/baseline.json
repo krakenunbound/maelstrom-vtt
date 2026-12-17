@@ -1,15 +1,17 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-15T21:38:41.826Z",
+  "generatedAt": "2026-12-17T01:59:02.349Z",
   "mode": "desktop",
   "verdict": "QUALIFIED",
   "env": {
-    "version": "1.4.2",
+    "version": "1.4.5",
     "electronVersion": "45.2.1",
     "nodeVersion": "v25.2.1",
-    "gitCommit": "a6e8dad7",
+    "gitCommit": "71301f2e",
+    "gitCommitFull": "71301f2e806a725e69b368a0daa5e4a6a566024a",
     "gitBranch": "main",
     "gitDirty": true,
+    "workingTreeFingerprint": "4a122f9348e39e99",
     "platform": "win32 10.0.26300 (x64)",
     "cpu": "Intel(R) Core(TM) i7-14700K",
     "cores": 28,
@@ -17,22 +19,22 @@
   },
   "bundle": {
     "present": true,
-    "totalJsBytes": 4076107,
-    "totalJsGzipBytes": 1372387,
-    "totalCssBytes": 607687,
+    "totalJsBytes": 4187945,
+    "totalJsGzipBytes": 1410713,
+    "totalCssBytes": 652271,
     "largestJs": {
-      "name": "tabletop-D7LjiZCO.js",
-      "bytes": 1140993,
-      "gzipBytes": 343265
+      "name": "tabletop-Cja_sWLh.js",
+      "bytes": 594789,
+      "gzipBytes": 179330
     },
     "chunks": 60
   },
-  "logsFolder": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB",
+  "logsFolder": "mvtt-qualify-NEVEmD",
   "totals": {
     "passed": 115,
     "failed": 0,
     "total": 115,
-    "durationMs": 367598
+    "durationMs": 359925
   },
   "uncategorized": [],
   "failedChecks": [],
@@ -40,83 +42,83 @@
     {
       "name": "damage-scales-ui",
       "ok": true,
-      "ms": 49045,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\damage-scales-ui.log",
+      "ms": 49125,
+      "log": "damage-scales-ui.log",
       "code": 0
     },
     {
       "name": "wizard",
       "ok": true,
-      "ms": 35276,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\wizard.log",
+      "ms": 32476,
+      "log": "wizard.log",
       "code": 0
     },
     {
       "name": "turn-timer",
       "ok": true,
-      "ms": 17867,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\turn-timer.log",
+      "ms": 17806,
+      "log": "turn-timer.log",
       "code": 0
     },
     {
       "name": "sound",
       "ok": true,
-      "ms": 17348,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\sound.log",
+      "ms": 17353,
+      "log": "sound.log",
       "code": 0
     },
     {
       "name": "performance-ui",
       "ok": true,
-      "ms": 14809,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\performance-ui.log",
+      "ms": 15682,
+      "log": "performance-ui.log",
       "code": 0
     },
     {
       "name": "build",
       "ok": true,
-      "ms": 14649,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\build.log",
+      "ms": 15140,
+      "log": "build.log",
       "code": 0
     },
     {
       "name": "item-rejoin-ui",
       "ok": true,
-      "ms": 13922,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\item-rejoin-ui.log",
+      "ms": 13912,
+      "log": "item-rejoin-ui.log",
       "code": 0
     },
     {
       "name": "book-desktop",
       "ok": true,
-      "ms": 12689,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\book-desktop.log",
+      "ms": 12369,
+      "log": "book-desktop.log",
       "code": 0
     },
     {
       "name": "studio-tools",
       "ok": true,
-      "ms": 12488,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\studio-tools.log",
+      "ms": 11284,
+      "log": "studio-tools.log",
       "code": 0
     },
     {
-      "name": "startup-ui",
+      "name": "resilience-ui",
       "ok": true,
-      "ms": 10001,
-      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-nciueB\\startup-ui.log",
+      "ms": 8513,
+      "log": "resilience-ui.log",
       "code": 0
     }
   ],
   "comparison": {
     "hasBaseline": true,
-    "baselineCommit": "093c24c9",
-    "baselineAt": "2026-12-15T18:35:23.548Z",
+    "baselineCommit": "71301f2e",
+    "baselineAt": "2026-12-17T01:58:17.367Z",
     "blockers": [],
     "warnings": [],
     "notes": [
-      "Total JS gzipped delta vs baseline: +0.3% (1340.2 KB vs 1335.8 KB).",
-      "Total suite duration vs baseline: -9.1% (367.6s vs 404.3s)."
+      "Total JS gzipped delta vs baseline: +0% (1377.6 KB vs 1377.6 KB).",
+      "Total suite duration vs baseline: +0% (359.9s vs 359.9s)."
     ]
   },
   "categories": [
@@ -127,7 +129,7 @@
       "passed": 39,
       "failed": 0,
       "total": 39,
-      "durationMs": 96173
+      "durationMs": 94839
     },
     {
       "id": "performance",
@@ -136,7 +138,7 @@
       "passed": 3,
       "failed": 0,
       "total": 3,
-      "durationMs": 35063
+      "durationMs": 38513
     },
     {
       "id": "memory",
@@ -145,7 +147,7 @@
       "passed": 6,
       "failed": 0,
       "total": 6,
-      "durationMs": 11031
+      "durationMs": 10813
     },
     {
       "id": "visual",
@@ -154,7 +156,7 @@
       "passed": 10,
       "failed": 0,
       "total": 10,
-      "durationMs": 68735
+      "durationMs": 65734
     },
     {
       "id": "multiplayer",
@@ -163,7 +165,7 @@
       "passed": 10,
       "failed": 0,
       "total": 10,
-      "durationMs": 32759
+      "durationMs": 33608
     },
     {
       "id": "campaign",
@@ -172,7 +174,7 @@
       "passed": 17,
       "failed": 0,
       "total": 17,
-      "durationMs": 74332
+      "durationMs": 69296
     },
     {
       "id": "ruleset",
@@ -181,7 +183,7 @@
       "passed": 27,
       "failed": 0,
       "total": 27,
-      "durationMs": 65968
+      "durationMs": 64957
     },
     {
       "id": "install",
@@ -190,7 +192,7 @@
       "passed": 6,
       "failed": 0,
       "total": 6,
-      "durationMs": 30232
+      "durationMs": 27650
     },
     {
       "id": "recovery",
@@ -199,7 +201,7 @@
       "passed": 9,
       "failed": 0,
       "total": 9,
-      "durationMs": 9932
+      "durationMs": 8068
     },
     {
       "id": "agent",
@@ -208,7 +210,7 @@
       "passed": 6,
       "failed": 0,
       "total": 6,
-      "durationMs": 1887
+      "durationMs": 1524
     }
   ]
 }
