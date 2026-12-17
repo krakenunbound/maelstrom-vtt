@@ -1,12 +1,27 @@
-// A natural 20 and a natural 1, heard: made on the spot with Web Audio (no
-// sound files). A 1 is the sad trombone, wah wah wah-waaah, four notes
-// sliding down through a plunger mute, the last one wobbling as it droops. A
-// 20 is a bugle's "Charge!" (the old cavalry call), brassy and a little too
-// proud of itself, with a sparkle on top. They play where the die flares.
+// A natural 20 and a natural 1, heard.
+// A natural 1 plays the Web Audio sad trombone (wah wah wah-waaah).
+// A natural 20 plays a random custom crowd cheer/applause clip for player rolls
+// ("player") or a random monster cheer clip for monster/enemy rolls ("monster").
+// Plain DM rolls stay silent on natural 20.
 
 export type Note = { at: number; length: number; freq: number; slideTo?: number; wobble?: number; wah?: boolean; loud?: number };
+export type NaturalCheer = "player" | "monster";
 
-// The tunes, as notes (seconds, hertz): what the sound plays, and what the checks read.
+const PLAYER_NAT20_CLIPS = [
+  "sounds/nat20/nat20-player-1.mp3",
+  "sounds/nat20/nat20-player-2.mp3",
+  "sounds/nat20/nat20-player-3.mp3",
+  "sounds/nat20/nat20-player-4.mp3",
+];
+
+const MONSTER_NAT20_CLIPS = [
+  "sounds/nat20/nat20-monster-1.mp3",
+  "sounds/nat20/nat20-monster-2.mp3",
+  "sounds/nat20/nat20-monster-3.mp3",
+  "sounds/nat20/nat20-monster-4.mp3",
+];
+
+// The tunes, as notes (seconds, hertz): what the synthesized trombone (and fallback) plays.
 export function naturalTune(kind: "high" | "low"): Note[] {
   if (kind === "low") {
     // G3, F#3, F3, then E3 held, sagging a little, with a sorry vibrato.
@@ -17,7 +32,6 @@ export function naturalTune(kind: "high" | "low"): Note[] {
       { at: 1.26, length: 1.5, freq: 164.8, slideTo: 150, wobble: 6, wah: true, loud: 1.1 },
     ];
   }
-  // Charge! G4 C5 E5 G5, then E5 G5 held high.
   const g4 = 392;
   const c5 = 523.25;
   const e5 = 659.25;
@@ -34,6 +48,9 @@ export function naturalTune(kind: "high" | "low"): Note[] {
 
 let context: AudioContext | null = null;
 let lastAt = 0;
+const lastClipIndex: Record<NaturalCheer, number> = { player: -1, monster: -1 };
+const bufferCache = new Map<string, Promise<AudioBuffer | null>>();
+
 function audio() {
   if (!context) {
     const Context = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -42,6 +59,88 @@ function audio() {
   }
   if (context.state === "suspended") void context.resume();
   return context;
+}
+
+function clipUrl(relPath: string): string {
+  try {
+    return new URL(relPath, window.location.href).href;
+  } catch {
+    return relPath;
+  }
+}
+
+function pickClip(cheer: NaturalCheer): string {
+  const pool = cheer === "monster" ? MONSTER_NAT20_CLIPS : PLAYER_NAT20_CLIPS;
+  if (pool.length <= 1) return pool[0];
+  let idx = Math.floor(Math.random() * pool.length);
+  if (idx === lastClipIndex[cheer]) idx = (idx + 1) % pool.length;
+  lastClipIndex[cheer] = idx;
+  return pool[idx];
+}
+
+function loadBuffer(ctx: AudioContext, url: string): Promise<AudioBuffer | null> {
+  const cached = bufferCache.get(url);
+  if (cached) return cached;
+  const pending = fetch(url)
+    .then((res) => (res.ok ? res.arrayBuffer() : Promise.reject(new Error(`HTTP ${res.status}`))))
+    .then((bytes) => ctx.decodeAudioData(bytes))
+    .catch(() => {
+      bufferCache.delete(url);
+      return null;
+    });
+  bufferCache.set(url, pending);
+  return pending;
+}
+
+function playViaElement(ctx: AudioContext, master: GainNode, url: string, kind: "high" | "low" | "monster") {
+  const el = new Audio(url);
+  el.preload = "auto";
+  try {
+    const source = ctx.createMediaElementSource(el);
+    source.connect(master);
+    heard(ctx, master, kind);
+    el.addEventListener(
+      "ended",
+      () => {
+        try {
+          source.disconnect();
+        } catch {
+          // ignore
+        }
+      },
+      { once: true },
+    );
+  } catch {
+    el.volume = Math.min(1, master.gain.value);
+  }
+  void el.play().catch(() => {});
+}
+
+function playClip(ctx: AudioContext, volume: number, cheer: NaturalCheer) {
+  const rel = pickClip(cheer);
+  const url = clipUrl(rel);
+  const tag = cheer === "monster" ? "monster" : "high";
+  const master = ctx.createGain();
+  master.gain.value = Math.min(1, volume);
+  master.connect(ctx.destination);
+
+  // Electron's local renderer runs on file:// where fetch() is blocked by Chromium; use HTMLAudioElement there.
+  if (window.location.protocol === "file:") {
+    playViaElement(ctx, master, url, tag);
+    return;
+  }
+
+  void loadBuffer(ctx, url).then((buf) => {
+    if (buf) {
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(master);
+      src.start();
+      heard(ctx, master, tag);
+    } else {
+      playViaElement(ctx, master, url, tag);
+    }
+  });
 }
 
 // One brass note: two detuned saws and a square, through a lowpass that opens
@@ -78,7 +177,6 @@ function brass(ctx: AudioContext, out: AudioNode, start: number, note: Note, bri
     osc.frequency.setValueAtTime(note.freq, start);
     if (note.slideTo) osc.frequency.linearRampToValueAtTime(note.slideTo, end);
     if (note.wobble) {
-      // The wobble grows as the note goes on.
       const lfo = ctx.createOscillator();
       const depth = ctx.createGain();
       lfo.frequency.value = note.wobble;
@@ -96,52 +194,44 @@ function brass(ctx: AudioContext, out: AudioNode, start: number, note: Note, bri
   }
 }
 
-// A little sparkle: quick high bell notes, up the chord.
-function sparkle(ctx: AudioContext, out: AudioNode, start: number) {
-  [1568, 2093, 2637, 3136, 4186].forEach((freq, index) => {
-    const at = start + index * 0.06;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "triangle";
-    osc.frequency.value = freq;
-    gain.gain.setValueAtTime(0.0001, at);
-    gain.gain.exponentialRampToValueAtTime(0.07, at + 0.01);
-    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.35);
-    osc.connect(gain).connect(out);
-    osc.start(at);
-    osc.stop(at + 0.4);
-  });
-}
-
-// Play a natural 20 ("high") or 1 ("low") at this volume (0 to 1).
-export function playNatural(kind: "high" | "low", volume: number) {
+// Play a natural 20 ("high" with cheer: "player" | "monster") or natural 1 ("low") at this volume (0 to 1).
+export function playNatural(kind: "high" | "low", volume: number, cheer?: NaturalCheer) {
   if (volume <= 0) return;
-  // Several d20s landing on the same face play it once.
+  if (kind === "high" && !cheer) return;
   const now = performance.now();
   if (now - lastAt < 600) return;
   lastAt = now;
   const ctx = audio();
   if (!ctx) return;
+
+  if (kind === "high" && cheer) {
+    playClip(ctx, volume, cheer);
+    return;
+  }
+
   const master = ctx.createGain();
   master.gain.value = Math.min(1, volume) * 0.9;
-  // A touch of room: a short echo, quieter.
   const echo = ctx.createDelay(0.5);
   const echoGain = ctx.createGain();
-  echo.delayTime.value = kind === "high" ? 0.11 : 0.16;
+  echo.delayTime.value = 0.16;
   echoGain.gain.value = 0.22;
   master.connect(ctx.destination);
   master.connect(echo).connect(echoGain).connect(ctx.destination);
   const start = ctx.currentTime + 0.05;
-  for (const note of naturalTune(kind)) brass(ctx, master, start + note.at, note, kind === "high" ? 3200 : 1200);
-  if (kind === "high") sparkle(ctx, master, start + 0.95);
-  heard(ctx, master, kind);
+  for (const note of naturalTune("low")) brass(ctx, master, start + note.at, note, 1200);
+  heard(ctx, master, "low");
+}
+
+// Play a monster cheer when enemies win (e.g., dropping the last standing hero in combat).
+export function playEnemyVictory(volume: number) {
+  playNatural("high", volume, "monster");
 }
 
 // What this screen played, as it played: the loudest sample a meter on the
 // sound read (0 when the browser kept audio shut), on the page for the checks
-// (data-natural-sound = "high|low:running|suspended:peak:count").
+// (data-natural-sound = "high|low|monster:running|suspended:peak:count").
 let played = 0;
-function heard(ctx: AudioContext, master: AudioNode, kind: "high" | "low") {
+function heard(ctx: AudioContext, master: AudioNode, kind: "high" | "low" | "monster") {
   played += 1;
   const count = played;
   const meter = ctx.createAnalyser();

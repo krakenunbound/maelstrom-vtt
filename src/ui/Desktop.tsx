@@ -366,6 +366,19 @@ export function Desktop({
   // turn): a bell, and a banner across the screen, each as they chose
   // (Settings > You at the table; kept with their name).
   const alerts = useSyncExternalStore(diceStore.subscribe, diceStore.settings);
+  // Enemy victory cheer: when the last standing friendly combatant drops while foes remain standing.
+  const prevFriendsStanding = useRef(0);
+  useEffect(() => {
+    const entries = session.combat.entries;
+    const friendsTotal = entries.filter((e) => e.faction === "friend" && (e.hp ?? 0) > 0).length;
+    const friendsStanding = entries.filter((e) => e.faction === "friend" && (e.hp ?? 0) > 0 && (e.wounds ?? 0) < (e.hp ?? 0)).length;
+    const foesStanding = entries.filter((e) => e.faction === "foe" && ((e.hp ?? 0) <= 0 || (e.wounds ?? 0) < (e.hp ?? 0))).length;
+    if (prevFriendsStanding.current > 0 && friendsTotal > 0 && friendsStanding === 0 && foesStanding > 0) {
+      const vol = alerts.sound ? alerts.volume : 0;
+      if (vol > 0) void import("../dice/critSound").then((m) => m.playEnemyVictory(vol));
+    }
+    prevFriendsStanding.current = friendsStanding;
+  }, [session.combat.entries, alerts.sound, alerts.volume]);
   const anyMapShown = useAnyMapShown();
   const wallpaperStyle = useWallpaperStyle(session);
   // The table theme (Settings > Look), or this seat's own override (Settings > You at the table).

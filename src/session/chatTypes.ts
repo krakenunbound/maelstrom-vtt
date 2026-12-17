@@ -54,6 +54,8 @@ export type ChatLine = {
   iconRecord?: string;
   // Ask the players (a party roll): who rolls, and what each rolled.
   prompt?: ChatPrompt;
+  // Natural 20 cheer audio category: player roll ("player"), monster/enemy roll ("monster"), or omitted (plain DM roll, silent).
+  naturalCheer?: "player" | "monster";
 };
 
 // A party roll the GM asked the players for (FG's party sheet roll, as a card each owner clicks).

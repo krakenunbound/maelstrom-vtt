@@ -416,8 +416,13 @@ function createEngine(host: HTMLDivElement, light: boolean) {
             const shown = item.labels[die][topFace("d20", group.quaternion)];
             if (shown === "20" || shown === "1") {
               if (!reducedMotion()) effects.flare(shown === "20" ? "high" : "low", group.position.x, group.position.y, group.position.z);
-              // And heard: a fanfare for a 20, the sad trombone for a 1 (the dice sound's setting and volume).
-              playNatural(shown === "20" ? "high" : "low", volume);
+              // Natural 20 cheer clips play for player rolls ("player") or monster/enemy rolls ("monster") only — never plain DM rolls.
+              if (shown === "20") {
+                const cheer = item.line?.naturalCheer;
+                if (cheer) playNatural("high", volume, cheer);
+              } else {
+                playNatural("low", volume);
+              }
             }
           });
       }

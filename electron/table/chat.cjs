@@ -304,10 +304,11 @@ function createTableChat(ctx) {
     }
     // A roll goes out with the throw its roller just made, for the 3D dice.
     // (A tracker's roll is the agent's: it is thrown by the seat that just asked for it.)
+    let roller = null;
     if (entry.roll) {
       // An agent's roll (it acts as the GM) is thrown with the GM's dice: the characters' own, the creatures', the damage set.
       const agentRoll = entry.id === "agent" || /^(agent|combat)$/i.test(String(entry.from ?? ""));
-      const roller =
+      roller =
         [...clients.values()].find((client) => client.id === entry.id) ??
         (asking && Date.now() - asking.at < 1500 ? asking.client : null) ??
         (agentRoll ? [...clients.values()].find((client) => client.role === "dm") ?? null : null);
@@ -360,6 +361,22 @@ function createTableChat(ctx) {
       if (icon) {
         entry.iconRecord = icon.id;
         spokenArt.add(icon.id);
+      }
+    }
+    // Tag natural-20 cheer category: players get player cheer clips, monsters/foes get monster cheer clips,
+    // and plain DM/Agent rolls stay silent on natural 20.
+    if (entry.roll && !entry.naturalCheer) {
+      const actorRec = entry.recordId ? records.get(entry.recordId) : null;
+      const ctList = combat.entries?.() ?? [];
+      const combatActor =
+        (entry.recordId ? ctList.find((item) => item.recordId === entry.recordId) : null) ??
+        ctList.find((item) => item.name === entry.from) ??
+        null;
+      const isEnemy = actorRec?.type === "npc" || combatActor?.faction === "foe";
+      if (isEnemy) {
+        entry.naturalCheer = "monster";
+      } else if (roller?.role === "player" && !entry.gm) {
+        entry.naturalCheer = "player";
       }
     }
     chat.push(entry);

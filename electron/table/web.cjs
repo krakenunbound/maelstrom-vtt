@@ -13,6 +13,7 @@ const WEB_TYPES = {
   ".jpg": "image/jpeg",
   ".ico": "image/x-icon",
   ".woff2": "font/woff2",
+  ".mp3": "audio/mpeg",
 };
 
 // A file streamed to a seat; one that vanished or failed halfway ends that answer only.
