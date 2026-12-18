@@ -1,7 +1,7 @@
 // Combat rules for Basic Fantasy and book-defined games.
 function create(services, packHelpers) {
   const {
-    SHORT_TYPE, applyWounds, changed, drawCard, effectAppliesTo, effectBonus, effectiveAc, effectDice, find, hasCondition, health, landOn, livePartsOf, mustGM,
+    SHORT_TYPE, applyWounds, canFumbleSwing, changed, drawCard, effectAppliesTo, effectBonus, effectiveAc, effectDice, find, hasCondition, health, landOn, livePartsOf, mustGM,
     natural, newCard, num, options, publish, putEffect, record, resolveModuleKrit, rulesetActions, sayTurning, signedNum,
     spellResistance, spending, state, table, targetsOf, vitals,
   } = services;
@@ -138,7 +138,7 @@ function create(services, packHelpers) {
         livePartsOf(effect).some((part) => new RegExp(`^\\s*${tag}(?:\\s*:\\s*.*)?$`, "i").test(part)),
     );
   }
-  async function attackCustom(plan, from, attackOptions = {}) {
+  async function attackCustom(plan, from, attackOptions = {}, opts = {}) {
     mustAct(plan.entry);
     const game = pgGame();
     const lib = libOf(table(), game);
@@ -153,6 +153,7 @@ function create(services, packHelpers) {
       : (targets.length ? targets : [null]).map((target, idx) => ({ target, swing: plan.swing, index: idx }));
     const results = [];
     for (const { target, swing, index } of swings) {
+      const allowFumble = canFumbleSwing(plan.entry, index);
       const targetRec = target ? record(target) : null;
       const targetData = targetRec?.type === "character" ? ob().derive(targetRec.data) : targetRec?.data ?? {};
       const tVitals = target ? vitals(target) : { ac: 10, hp: 0, wounds: 0 };
@@ -197,7 +198,11 @@ function create(services, packHelpers) {
         const prev = plan.entry.hitOn[target.id];
         plan.entry.hitOn[target.id] = isFull ? [...(Array.isArray(prev) ? prev : []), entryHit] : entryHit;
       }
-      const krit = natHit ? await resolveModuleKrit("crit", plan.entry, target, swing ?? plan) : natMiss ? await resolveModuleKrit("fumble", plan.entry, target, swing ?? plan) : null;
+      const krit = natHit && target
+        ? await resolveModuleKrit("crit", plan.entry, target, swing ?? plan, opts)
+        : natMiss && allowFumble
+          ? await resolveModuleKrit("fumble", plan.entry, target, swing ?? plan, opts)
+          : null;
       results.push({ ...(target ? { target: target.name } : {}), total: out.total, targetNumber: out.target, margin: out.margin, hit: target ? hit : hit, verdict, natural: out.natural, ...(krit ? { krit } : {}) });
     }
     changed();
@@ -306,7 +311,7 @@ function create(services, packHelpers) {
   // One roll per target (a full round: each of a monster's attacks at the
   // first target): d20 + bonus + ATK effects at or above the target's AC +
   // its AC effects; a natural 20 hits, a natural 1 misses.
-  async function attackBf(plan, from, { full = false } = {}) {
+  async function attackBf(plan, from, { full = false } = {}, opts = {}) {
     const source = plan.entry;
     mustAct(source);
     const kind = SHORT_TYPE[plan.type] ? ` (${SHORT_TYPE[plan.type]})` : "";
@@ -319,15 +324,21 @@ function create(services, packHelpers) {
     const results = [];
     if (source) source.hitOn = targets.length ? {} : null;
     if (targets.length === 0) {
+      const game = pgGame();
+      const autoMiss = game ? game.attack.naturalMiss : 1;
       for (const [index, swing] of swingsFor.entries()) {
+        const allowFumble = canFumbleSwing(source, index);
         const roll = table().roll(formulaFor(swing, null), `[ATTACK]${kind} ${swing.name}${swingsFor.length > 1 ? ` #${index + 1}` : ""}`, from, false, { result: "NO TARGET", by: plan.actor });
-        results.push({ total: roll.total, hit: null, natural: natural(roll) });
+        const die = natural(roll);
+        const krit = die === autoMiss && allowFumble ? await resolveModuleKrit("fumble", source, null, swing ?? plan, opts) : null;
+        results.push({ total: roll.total, hit: null, natural: die, ...(krit ? { krit } : {}) });
       }
       changed();
       return results;
     }
     const rounds = full ? swingsFor.map((swing) => ({ swing, target: targets[0] })) : targets.map((target) => ({ swing: plan.swing, target }));
     for (const [index, { swing, target }] of rounds.entries()) {
+      const allowFumble = canFumbleSwing(source, index);
       // A game defined by its books: descending AC (an AC effect lowers it), the roll needed THAC0 - AC; its naturals.
       const game = pgGame();
       const ac = effectiveAc(target, source, { ranged: swing?.type === "ranged" });
@@ -342,7 +353,12 @@ function create(services, packHelpers) {
         const before = source.hitOn[target.id];
         source.hitOn[target.id] = [...(Array.isArray(before) ? before : []), hit ? { name: swing.name, damage: swing.damage } : "miss"];
       }
-      results.push({ target: target.name, total: rolled.total, ac, need, hit, natural: die });
+      const krit = die === autoHit && hit
+        ? await resolveModuleKrit("crit", source, target, swing ?? plan, opts)
+        : die === autoMiss && allowFumble
+          ? await resolveModuleKrit("fumble", source, target, swing ?? plan, opts)
+          : null;
+      results.push({ target: target.name, total: rolled.total, ac, need, hit, natural: die, ...(krit ? { krit } : {}) });
     }
     changed();
     return results;
@@ -831,9 +847,9 @@ function create(services, packHelpers) {
     },
     ownAmmo: () => investigator(),
     descendingAc: () => Boolean(pgGame()?.armorClass?.descending || pgGame()?.combat?.attack?.descending),
-    attack(plan, from, opts, rolledOn) {
-      if (investigator()) return attackInvestigator(plan, from, opts);
-      return spending(rolledOn, (customPg() ? attackCustom : attackBf)(plan, from, opts), false);
+    attack(plan, from, attackOptions, rolledOn, opts = {}) {
+      if (investigator()) return attackInvestigator(plan, from, attackOptions);
+      return spending(rolledOn, (customPg() ? attackCustom : attackBf)(plan, from, attackOptions, opts), false);
     },
     damage(plan, from, opts) {
       if (investigator()) return damageInvestigator(plan, from, opts);

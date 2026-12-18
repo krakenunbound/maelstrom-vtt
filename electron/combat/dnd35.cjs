@@ -1,7 +1,7 @@
 // Combat rules for D&D 3.5E.
 function create(services) {
   const {
-    SHORT_TYPE, applyWounds, changed, dropMissed, effectBonus, effectiveAc, effectDice, find, gmSecret, hasCondition,
+    SHORT_TYPE, applyWounds, canFumbleSwing, changed, dropMissed, effectBonus, effectiveAc, effectDice, find, gmSecret, hasCondition,
     health, landOn, mustGM, natural, newCard, num, postResult, publish, record, resolveModuleKrit, rollD20, spellResistance,
     spending, state, table, targetsOf, vitals,
   } = services;
@@ -36,7 +36,7 @@ function create(services) {
   // the first target): a natural 20 hits, a natural 1 misses; a threat (the
   // weapon's range) that hits is confirmed by a second roll against the same
   // AC; the damage roll that follows multiplies for a confirmed critical.
-  async function attack35(plan, from, { full = false } = {}) {
+  async function attack35(plan, from, { full = false } = {}, opts = {}) {
     const source = plan.entry;
     mustAct(source);
     const kind = SHORT_TYPE[plan.type] ? ` (${SHORT_TYPE[plan.type]})` : "";
@@ -52,8 +52,11 @@ function create(services) {
     if (source) source.hitOn = targets.length ? {} : null;
     if (targets.length === 0) {
       for (const [index, bonus] of bonuses.entries()) {
+        const allowFumble = canFumbleSwing(source, index);
         const roll = table().roll(formulaFor(bonus, null), `[ATTACK]${kind} ${plan.name}${bonuses.length > 1 ? ` #${index + 1}` : ""}`, from, false, { result: "NO TARGET", by: plan.actor });
-        results.push({ total: roll.total, hit: null, natural: natural(roll) });
+        const die = natural(roll);
+        const krit = die === 1 && allowFumble ? await resolveModuleKrit("fumble", source, null, plan, opts) : null;
+        results.push({ total: roll.total, hit: null, natural: die, ...(krit ? { krit } : {}) });
       }
       changed();
       return results;
@@ -61,6 +64,7 @@ function create(services) {
     // A full attack goes at the first target; a single attack at each target.
     const swings = full ? bonuses.map((bonus) => ({ bonus, target: targets[0] })) : targets.map((target) => ({ bonus: plan.bonus, target }));
     for (const [index, { bonus, target }] of swings.entries()) {
+      const allowFumble = canFumbleSwing(source, index);
       const ac = effectiveAc(target, source);
       const rolled = table().act(formulaFor(bonus, target), "attack");
       const die = natural(rolled);
@@ -81,7 +85,7 @@ function create(services) {
         const before = source.hitOn[target.id];
         source.hitOn[target.id] = full ? [...(Array.isArray(before) ? before : []), now] : now;
       }
-      const krit = crit ? await resolveModuleKrit("crit", source, target, plan) : die === 1 ? await resolveModuleKrit("fumble", source, target, plan) : null;
+      const krit = crit ? await resolveModuleKrit("crit", source, target, plan, opts) : die === 1 && allowFumble ? await resolveModuleKrit("fumble", source, target, plan, opts) : null;
       results.push({ target: target.name, total: rolled.total, ac, hit, crit, natural: die, ...(confirm ? { confirm: confirm.total } : {}), ...(krit ? { krit } : {}) });
     }
     dropMissed(source, new Set(swings.map((swing) => swing.target.id)).size);
@@ -198,7 +202,7 @@ function create(services) {
     initiative: rollD20, attackVsAC: true,
     npcView: (entry, rec) => ({ attacks: r35.npcStats(rec.data).attacks.map((attack, index) => ({ key: String(index), name: attack.name, bonus: attack.bonuses[0] ?? 0, bonuses: attack.bonuses, damage: `${attack.damage}${attack.crit.range < 20 || attack.crit.mult > 2 ? ` (${attack.crit.range < 20 ? `${attack.crit.range}-20` : "20"}/x${attack.crit.mult})` : ""}${attack.extra ? ` ${attack.extra}` : ""}`.trim() })) }),
     mustAct, onTurn, spellTargets, weapon: weapon35,
-    attack: (plan, from, opts, rolledOn) => spending(rolledOn, attack35(plan, from, opts), false),
+    attack: (plan, from, attackOptions, rolledOn, opts = {}) => spending(rolledOn, attack35(plan, from, attackOptions, opts), false),
     damage: (plan, from, opts) => spending(plan.entry, damage35(plan, from, opts)),
     save: (entry, stat, cl, from, name) => spending(entry, save35(entry, stat, cl, from, name)),
   };

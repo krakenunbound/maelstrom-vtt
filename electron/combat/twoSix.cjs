@@ -1,7 +1,7 @@
 // Combat rules for Apeira Astra and Traveller.
 function create(services, traveller) {
   const {
-    applyWounds, changed, effectBonus, effectDice, find, health, landOn, mustGM, newCard, num,
+    applyWounds, canFumbleSwing, changed, effectBonus, effectDice, find, health, landOn, mustGM, newCard, num,
     options, record, resolveModuleKrit, shipDistance, spending, state, table, targetsOf, vitals,
   } = services;
 
@@ -186,7 +186,7 @@ function create(services, traveller) {
     if (!attack) throw new Error("No such attack.");
     return { actor: entry.name, name: attack.name, type: attack.type, bonus: attack.bonus, damage: attack.damage, damageBonus: 0, entry };
   }
-  async function attackAstra(plan, from) {
+  async function attackAstra(plan, from, opts = {}) {
     const source = plan.entry;
     // Down (0 Stamina) is out of the fight; the dead do not act (Traveller: the unconscious neither).
     const state0 = source ? health(source).status : "";
@@ -198,17 +198,25 @@ function create(services, traveller) {
     // A new attack forgets the last one's hits; with no targets, the next damage lands on whoever is targeted then.
     if (source) source.effectOn = targets.length ? {} : null;
     if (targets.length === 0) {
+      const allowFumble = canFumbleSwing(source, 0);
       const roll = table().roll(formula, `[ATTACK] ${plan.name}`, from, false, { result: "NO TARGET", by: plan.actor });
-      results.push({ total: roll.total, hit: null, effect: roll.total - 8 });
+      const effect = roll.total - 8;
+      const krit = traveller && effect <= -6 && allowFumble ? await resolveModuleKrit("fumble", source, null, plan, opts) : null;
+      results.push({ total: roll.total, hit: null, effect, ...(krit ? { krit } : {}) });
     }
-    for (const target of targets) {
+    for (const [index, target] of targets.entries()) {
+      const allowFumble = canFumbleSwing(source, index);
       const rolled = table().act(formula, "attack");
       const effect = rolled.total - 8;
       const hit = effect >= 0;
       const armour = Math.max(0, vitals(target).ac - num(plan.ap, 0));
       table().postRoll(rolled, `[ATTACK] ${plan.name} [${hit ? "HIT" : "MISS"} ${rolled.total} vs 8, Effect ${effect >= 0 ? "+" : ""}${effect}]${hit && armour ? ` [ARMOUR ${armour}${plan.ap ? `, AP ${plan.ap}` : ""}]` : ""} -> [at ${target.name}]`, from, Boolean(target.hidden), { result: hit ? "HIT" : "MISS", by: plan.actor, against: 8, target: target.name });
       if (source && hit) source.effectOn[target.id] = effect;
-      const krit = traveller && effect >= 6 ? await resolveModuleKrit("crit", source, target, plan) : traveller && effect <= -6 ? await resolveModuleKrit("fumble", source, target, plan) : null;
+      const krit = traveller && effect >= 6
+        ? await resolveModuleKrit("crit", source, target, plan, opts)
+        : traveller && effect <= -6 && allowFumble
+          ? await resolveModuleKrit("fumble", source, target, plan, opts)
+          : null;
       results.push({ target: target.name, total: rolled.total, hit, effect, ...(krit ? { krit } : {}) });
     }
     changed();
@@ -314,7 +322,7 @@ function create(services, traveller) {
     },
     adjustWounds: traveller ? limitToHp : limitToGrit,
     weapon: traveller ? weaponMgt : weaponAstra,
-    attack: (plan, from, opts, rolledOn) => spending(rolledOn, attackAstra(plan, from), false),
+    attack: (plan, from, _attackOptions, rolledOn, opts = {}) => spending(rolledOn, attackAstra(plan, from, opts), false),
     damage: (plan, from, opts) => spending(plan.entry, damageAstra(plan, from, opts)),
     save: (entry, stat, cl, from) => spending(entry, saveAstra(entry, stat, cl, from)),
   };

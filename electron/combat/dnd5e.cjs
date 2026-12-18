@@ -1,7 +1,7 @@
 // Combat rules for D&D 5E and Descending Darkness.
 function create(services) {
   const {
-    FROZEN, SHORT_TYPE, STATS, applyWounds, bleeds, changed, deathSaves, downStatus, dropHeld,
+    FROZEN, SHORT_TYPE, STATS, applyWounds, bleeds, canFumbleSwing, changed, deathSaves, downStatus, dropHeld,
     dropMissed, effectAppliesTo, effectBonus, effectiveAc, effectDice, find, frozen, gmSecret, hasCondition,
     healBy, health, hostile, landOn, landMany, livePartsOf, markUsed, mustGM, natural, newCard, num, owner,
     pickTargets, postResult, publish, putEffect, record, resolveModuleKrit, resultsShown, rollD20, setDeathSaves,
@@ -150,10 +150,14 @@ function create(services) {
     // A new attack forgets the last one's hits and criticals (FG clears its crit state here).
     if (source) source.hitOn = targets.length ? {} : null;
     if (targets.length === 0) {
+      const allowFumble = canFumbleSwing(source, 0);
       const roll = table().roll(formulaFor(null, false), `[ATTACK]${kind} ${plan.name}`, from, false, { result: "NO TARGET", by: plan.actor });
-      results.push({ total: roll.total, hit: null, natural: natural(roll) });
+      const die = natural(roll);
+      const krit = die === 1 && allowFumble ? await resolveModuleKrit("fumble", source, null, plan, opts) : null;
+      results.push({ total: roll.total, hit: null, natural: die, ...(krit ? { krit } : {}) });
     }
-    for (const target of targets) {
+    for (const [index, target] of targets.entries()) {
+      const allowFumble = canFumbleSwing(source, index);
       const ac = effectiveAc(target);
       // FG's advantage and disadvantage on this attack (effects, conditions, range, house rules).
       const edge = attackEdge(source, target, plan);
@@ -172,7 +176,7 @@ function create(services) {
       const label = `[ATTACK]${kind} ${plan.name}${advantage ? " [ADVANTAGE]" : edge.disadvantage ? " [DISADVANTAGE]" : ""}${edge.notes.length ? ` ${edge.notes.join(" ")}` : ""} [AC ${ac}] [${verdict} ${rolled.total} vs ${ac}]${converted ? " [CONVERTED TO CRIT]" : ""} -> [at ${target.name}]`;
       postResult(rolled, label, `[ATTACK] ${plan.name} -> [at ${target.name}]`, from, Boolean(target.hidden) || gmSecret(plan.entry), { result: crit ? "CRITICAL" : hit ? "HIT" : "MISS", by: plan.actor, against: ac, target: target.name }, plan.entry, target);
       if (source) source.hitOn[target.id] = crit ? "crit" : hit ? "hit" : "miss";
-      const krit = crit ? await resolveModuleKrit("crit", source, target, plan, opts) : die === 1 ? await resolveModuleKrit("fumble", source, target, plan, opts) : null;
+      const krit = crit ? await resolveModuleKrit("crit", source, target, plan, opts) : die === 1 && allowFumble ? await resolveModuleKrit("fumble", source, target, plan, opts) : null;
       results.push({ target: target.name, total: rolled.total, ac, hit, crit, natural: die, advantage, disadvantage: edge.disadvantage, ...(krit ? { krit } : {}) });
     }
     dropMissed(source, results.length);

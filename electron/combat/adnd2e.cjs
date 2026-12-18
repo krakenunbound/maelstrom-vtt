@@ -32,6 +32,8 @@ function create(services) {
       books,
       tableCount: allBookTables.length || matched.length,
       tables: names.length ? names : matched.map((r) => String(r?.name ?? "")).filter(Boolean),
+      hasCrit: Boolean(found.crit),
+      hasFumble: Boolean(found.fumble),
       confirmGate: Boolean(found.crit && /d6/i.test(k2e.dieOf(found.crit))),
       systems: {
         arcane: names.some((n) => /arcane spell/i.test(n)),

@@ -62,6 +62,9 @@ export function useSession(requireTable: () => Promise<void>) {
     books: string[];
     tableCount: number;
     tables: string[];
+    hasCrit?: boolean;
+    hasFumble?: boolean;
+    ckgFallback?: "" | "crit" | "fumble";
     confirmGate?: boolean;
     systems?: { arcane?: boolean; divine?: boolean; wildSurge?: boolean; discovery?: boolean };
   } | null>(null);

@@ -86,10 +86,13 @@ export function KritsWindow({ session }: { session: Session }) {
 
   const isCkg = source?.kind === "ckg";
   const hasConfirmGate = Boolean(source?.confirmGate);
+  const hasCritTable = isCkg || source?.hasCrit !== false || source?.ckgFallback === "crit";
+  const hasFumbleTable = isCkg || source?.hasFumble !== false || source?.ckgFallback === "fumble";
+  const isPartialModule = source?.kind === "module" && (source.hasCrit === false || source.hasFumble === false);
   const isEnabled = extra.enabled !== "off";
   const currentPreset = extra.preset ?? "classic";
   const optionEntries = (Object.entries(OPTIONS) as [keyof typeof OPTIONS, (typeof OPTIONS)[keyof typeof OPTIONS]][]).filter(
-    ([key]) => isCkg || key !== "mode",
+    ([key]) => isCkg || Boolean(source?.ckgFallback) || key !== "mode",
   );
   const guardrailKeys: (keyof typeof EXTRA_OPTIONS)[] = ["multiFumble", "friendlyFire", "breakage", "magicBreakage", "injuries"];
   const systemKeys: (keyof typeof EXTRA_OPTIONS)[] = (["arcane", "divine", "wildSurge", "discovery"] as const).filter(
@@ -97,11 +100,16 @@ export function KritsWindow({ session }: { session: Session }) {
   );
 
   const isTwoSix = /traveller|mgt2/i.test(rulesetLabel);
+  const partialNote = !isPartialModule
+    ? ""
+    : source?.ckgFallback
+      ? ` This module provides ${source.hasCrit ? "Critical Hit" : "Fumble"} tables only; ${source.ckgFallback === "crit" ? "Critical Hits" : "Fumbles"} fall back to the built-in Castle Keeper's Guide.`
+      : ` This module provides ${source?.hasCrit ? "Critical Hit" : "Fumble"} tables only (${source?.hasCrit ? "Fumbles" : "Critical Hits"} will not roll).`;
   const sectionNote = isCkg
     ? "On an attack a natural 20 is a critical hit and a natural 1 is a fumble (Castle Keeper's Guide, Chapter 17). The host rolls the table and applies the result on the combat tracker."
     : isTwoSix
-      ? `Loaded from ${source?.book || "active Crits & Fumbles module"} (${source?.tableCount ?? 0} tables). On an Exceptional Success (Effect +6 or higher) or Exceptional Failure (Effect −6 or lower) on 2d6, the host rolls the loaded module's table for the attack type and applies or queues the result for Referee review.`
-      : `Loaded from ${source?.book || "active Crits & Fumbles module"} (${source?.tableCount ?? 0} tables). On a natural 20 or 1, the host rolls the loaded module's table for the attack type and applies or queues the result for DM review.`;
+      ? `Loaded from ${source?.book || "active Crits & Fumbles module"} (${source?.tableCount ?? 0} tables). On an Exceptional Success (Effect +6 or higher) or Exceptional Failure (Effect −6 or lower) on 2d6, the host rolls the loaded module's table for the attack type and applies or queues the result for Referee review.${partialNote}`
+      : `Loaded from ${source?.book || "active Crits & Fumbles module"} (${source?.tableCount ?? 0} tables). On a natural 20 or 1, the host rolls the loaded module's table for the attack type and applies or queues the result for DM review.${partialNote}`;
 
   return (
     <div className="krits-window settings-window">
@@ -172,11 +180,18 @@ export function KritsWindow({ session }: { session: Session }) {
 
             {optionEntries.map(([key, spec]) => {
               const currentVal = settings[key] ?? spec.default;
-              const hint = key === "crit" || key === "fumble" ? oddsHint(currentVal, hasConfirmGate) : "";
+              const missingTable = (key === "crit" && !hasCritTable) || (key === "fumble" && !hasFumbleTable);
+              const ckgSide = (key === "crit" && source?.ckgFallback === "crit") || (key === "fumble" && source?.ckgFallback === "fumble");
+              const hint = missingTable
+                ? `No ${key === "crit" ? "Critical Hit" : "Fumble"} table in active module`
+                : key === "crit" || key === "fumble"
+                  ? `${oddsHint(currentVal, hasConfirmGate)}${ckgSide ? " · uses built-in CKG" : ""}`
+                  : "";
               return (
                 <SettingRow key={key} label={spec.label} hint={hint || undefined} className="krits-row">
                   <select
                     value={currentVal}
+                    disabled={missingTable}
                     data-krit-option={key}
                     aria-label={spec.label}
                     title={spec.labels[spec.values.indexOf(currentVal)]}

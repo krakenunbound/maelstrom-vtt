@@ -139,7 +139,7 @@ function create(services) {
       const fired = fireAmmunition(plan.record, plan.item, opts);
       if (!fired.ok) return [{ refused: `no ${plan.item.ammotype} left` }];
     }
-    const ctx = { weapon: plan.name, attackType: plan.type };
+    const ctx = { weapon: plan.name, attackType: plan.type, dmgtype: plan.dmgtype ?? "" };
     const extra = krits.cleanExtra(state.kritsExtra);
     const canFumbleThisSwing = (index) => {
       if (extra.multiFumble !== "first") return true;
@@ -191,7 +191,7 @@ function create(services) {
   }
 
   async function damage(plan, from, opts) {
-    const ctx = { weapon: plan.name, attackType: plan.type };
+    const ctx = { weapon: plan.name, attackType: plan.type, dmgtype: plan.dmgtype ?? "" };
     const bonus = plan.damageBonus + effectBonus(plan.entry, "DMG", null, ctx);
     let formula = `${plan.damage.replace(/\s+/g, "")}${bonus ? `${bonus > 0 ? "+" : ""}${bonus}` : ""}`;
     const kind = SHORT_TYPE[plan.type] ? ` (${SHORT_TYPE[plan.type]})` : "";
