@@ -32,31 +32,43 @@ async function build(table, input, owner, seat) {
       list.find((item) => String(item.data?.fgPath ?? "").toLowerCase() === wanted) ??
       list.find((item) => String(item.name).toLowerCase() === wanted);
     if (sheet && sheet.type === "pregencharsheet" && sheet.data && typeof sheet.data === "object") {
-      const cloned = structuredClone(sheet.data);
-      delete cloned.fgPath;
-      if (typeof cloned.portrait === "string" && cloned.portrait && !cloned.portrait.includes("@") && !cloned.portrait.startsWith("characters/") && !cloned.portrait.startsWith("kraken-games/") && sheet.source) {
-        cloned.portrait = `${cloned.portrait}@${sheet.source}`;
-      }
-      if (typeof cloned.token === "string" && cloned.token && !cloned.token.includes("@") && !cloned.token.startsWith("characters/") && !cloned.token.startsWith("kraken-games/") && sheet.source) {
-        cloned.token = `${cloned.token}@${sheet.source}`;
-      } else if (cloned.portrait && !cloned.token) {
-        cloned.token = cloned.portrait;
-      }
-      let data = cloned;
-      if (typeof rules?.derive === "function") {
-        try {
-          data = await rules.derive(cloned, table);
-        } catch {
-          data = cloned;
+      const d = sheet.data;
+      // Older sample pregen records (e.g. BECMI Set 1 / B3-B6 / X3-X13) store flat fields
+      // (numeric hp, text/array equipment, flat ability scores) and must go through the
+      // ruleset builder (fromPregen) rather than being cloned raw into derive().
+      const isFlatSample =
+        (typeof d.hp === "number" || d.equipment !== undefined) &&
+        !(d.hp && typeof d.hp === "object") &&
+        !(d.abilities && typeof d.abilities === "object") &&
+        !(d.inventorylist && typeof d.inventorylist === "object") &&
+        !d.ruleset;
+      if (!isFlatSample) {
+        const cloned = structuredClone(d);
+        delete cloned.fgPath;
+        if (typeof cloned.portrait === "string" && cloned.portrait && !cloned.portrait.includes("@") && !cloned.portrait.startsWith("characters/") && !cloned.portrait.startsWith("kraken-games/") && sheet.source) {
+          cloned.portrait = `${cloned.portrait}@${sheet.source}`;
         }
+        if (typeof cloned.token === "string" && cloned.token && !cloned.token.includes("@") && !cloned.token.startsWith("characters/") && !cloned.token.startsWith("kraken-games/") && sheet.source) {
+          cloned.token = `${cloned.token}@${sheet.source}`;
+        } else if (cloned.portrait && !cloned.token) {
+          cloned.token = cloned.portrait;
+        }
+        let data = cloned;
+        if (typeof rules?.derive === "function") {
+          try {
+            data = await rules.derive(cloned, table);
+          } catch {
+            data = cloned;
+          }
+        }
+        const cleanName = String(input.name ?? "").trim() || sheet.name.replace(/\s*\((?:Level|Term)\s+\d+\)\s*$/i, "");
+        const released = Boolean(input.released) && !owner;
+        const record = table.records.create(
+          { type: "character", name: cleanName, owner: owner ?? "", visibility: owner ? "owner" : released ? "all" : "gm", data },
+          seat ?? table.seat,
+        );
+        return { rules: rules ?? legacy, built: { record, problems: [] }, spec: input };
       }
-      const cleanName = String(input.name ?? "").trim() || sheet.name.replace(/\s*\((?:Level|Term)\s+\d+\)\s*$/i, "");
-      const released = Boolean(input.released) && !owner;
-      const record = table.records.create(
-        { type: "character", name: cleanName, owner: owner ?? "", visibility: owner ? "owner" : released ? "all" : "gm", data },
-        seat ?? table.seat,
-      );
-      return { rules: rules ?? legacy, built: { record, problems: [] }, spec: input };
     }
   }
   if (!rules?.build) throw new Error("This game has no character builder.");

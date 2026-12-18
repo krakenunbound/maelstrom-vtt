@@ -98,15 +98,15 @@ function ensureNpc(table, fgPath, name = "") {
   return table.records.create({ id: source.id, type: "npc", name: source.name, visibility: "gm", data: source.data }, table.seat);
 }
 
-// A creature's count: a number, or dice and sums ("1d4+1", "2d6-1"), $PC the party's members (FG's random
+// A creature's count: a number, or dice/multiples and sums ("1d4+1", "2d6-1", "10d10*10"), $PC the party's members (FG's random
 // encounters), rolled on the host.
 function rollCount(table, expression) {
   const party = require("./party.cjs");
   const members = Array.isArray(party.partyRecord(table).data.members) ? party.partyRecord(table).data.members.length : 0;
-  const words = String(expression ?? "1").replace(/\$PC/gi, String(members)).replace(/\s+/g, "");
+  const words = String(expression ?? "1").replace(/\$PC/gi, String(members)).replace(/[x×]/gi, "*").replace(/\s+/g, "");
   if (!words) return 1;
-  if (!/^[\d+\-dD]+$/.test(words)) throw new Error(`A count is a number or dice (1d4+1, $PC): ${expression}`);
-  if (/d/i.test(words)) return table.dice.roll(words).total;
+  if (!/^[\d+\-*/dD]+$/.test(words)) throw new Error(`A count is a number or dice (1d4+1, 10d10*10, $PC): ${expression}`);
+  if (/[dD*/]/.test(words)) return Math.round(table.dice.roll(words).total);
   return words.match(/[+-]?\d+/g)?.reduce((sum, term) => sum + Number(term), 0) ?? 0;
 }
 

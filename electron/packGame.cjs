@@ -89,11 +89,20 @@ async function buildPg(table, game, spec, owner, seat) {
   // A book's sample character, as the book made it (the wizard's first step, kraken_build_character { pregen }).
   if (spec?.pregen) {
     const wanted = String(spec.pregen).toLowerCase();
-    const pregen = table.records.list({ type: "pregencharsheet" }).find((item) => item.id.toLowerCase() === wanted || String(item.name).toLowerCase() === wanted);
+    const pregen = table.records
+      .list({ type: "pregencharsheet" })
+      .find((item) => item.id.toLowerCase() === wanted || String(item.data?.fgPath ?? "").toLowerCase() === wanted || String(item.name).toLowerCase() === wanted);
     if (!pregen) throw new Error(`No sample character ${spec.pregen} in the active books.`);
     const taken = rules.fromPregen({ ...pregen, data: { ...pregen.data, name: String(spec.name ?? "").trim() || pregen.name } }, lib);
+    const pic = pregen.data?.portrait || pregen.data?.picture || "";
+    if (typeof pic === "string" && pic) {
+      const fullPic = !pic.includes("@") && !pic.startsWith("characters/") && !pic.startsWith("kraken-games/") && pregen.source ? `${pic}@${pregen.source}` : pic;
+      if (!taken.data.portrait) taken.data.portrait = fullPic;
+      if (!taken.data.token) taken.data.token = fullPic;
+    }
     const data = require("./characterArt.cjs").withArt(taken.data, { ...spec, race: taken.data.race || taken.data.className, class: taken.data.className }, table.art);
-    const record = table.records.create({ type: "character", name: taken.name, owner: owner ?? "", visibility: owner ? "owner" : "gm", data }, seat ?? table.seat);
+    const released = Boolean(spec.released) && !owner;
+    const record = table.records.create({ type: "character", name: taken.name, owner: owner ?? "", visibility: owner ? "owner" : released ? "all" : "gm", data }, seat ?? table.seat);
     return { record, problems: taken.problems };
   }
   const cls = rules.classOf(lib, spec?.class);

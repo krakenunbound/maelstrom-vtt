@@ -707,8 +707,17 @@ export function fromPregen(pregen, lib) {
   data.coins = Object.fromEntries(game.coins.map((coin, index) => [`id-${String(index + 1).padStart(5, "0")}`, { name: coin.key, amount: Math.max(0, Math.round(num(coinsIn[coin.key] ?? coinsIn[coin.key.toLowerCase()], 0))) }]));
   data.level = Math.max(1, Math.round(num(src.level, 1)));
   data.exp = Math.max(0, num(src.xp ?? src.exp, 0));
-  if (hpWanted && data.hp) data.hp.rolls = [Math.max(1, hpWanted - conMod)];
+  if (hpWanted && data.hp) {
+    const upTo = game.hitPoints.abilityTo;
+    const effectiveLevel = cls ? Math.min(data.level, topLevel(cls, game)) : Math.min(data.level, game.maxLevel);
+    const fixedPart = effectiveLevel > upTo ? fixedHp(cls, effectiveLevel) : 0;
+    const roll = Math.max(1, hpWanted - conMod - fixedPart);
+    const rolledPart = Math.max(game.hitPoints.minimumPerDie, roll + conMod);
+    data.hp.rolls = [roll];
+    data.hp.misc = hpWanted - (rolledPart + fixedPart);
+  }
   if (Array.isArray(src.spells)) data.spellbook = src.spells.map(String);
+  else if (typeof src.spells === "string" && src.spells.trim()) data.spellbook = src.spells.split(/[,;\n]/).map((s) => s.trim()).filter(Boolean);
   const out = derive(data, lib);
   if (src.ac !== undefined && num(out.ac?.total, NaN) !== num(src.ac, NaN)) problems.push(`The book gives AC ${src.ac}; its gear makes ${out.ac?.total}.`);
   return { name: built.name, data: out, problems };
