@@ -48,6 +48,9 @@ function createWsDispatch(ctx) {
     setBookContents,
     setBookPage,
     setBookSound,
+    setBookFixFlag,
+    inspectBookFixesFor,
+    applyBookFixesFor,
     moduleSet,
     activateBook,
     shareBook,
@@ -142,6 +145,41 @@ function createWsDispatch(ctx) {
         setBookSound(msg);
       } catch (error) {
         send(ws, { type: "error", reason: error.message });
+      }
+      return;
+    }
+    if (msg.type === "book-fix-flag") {
+      if (client.role !== "dm") {
+        send(ws, { type: "error", reason: "Only the GM flags book fixes." });
+        return;
+      }
+      try {
+        const flags = setBookFixFlag(msg);
+        if (typeof msg.req === "number") send(ws, { type: "op-result", req: msg.req, ok: true, id: "", result: { flags } });
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : "Could not flag that fix.";
+        send(ws, { type: "error", reason });
+        if (typeof msg.req === "number") send(ws, { type: "op-result", req: msg.req, ok: false, id: "", error: reason });
+      }
+      return;
+    }
+    if (msg.type === "book-fixes-inspect") {
+      if (client.role !== "dm") return send(ws, { type: "op-result", req: msg.req ?? null, ok: false, id: "", error: "Only the GM inspects book fixes." });
+      try {
+        const result = inspectBookFixesFor(msg.book);
+        send(ws, { type: "op-result", req: msg.req ?? null, ok: true, id: "", result });
+      } catch (error) {
+        send(ws, { type: "op-result", req: msg.req ?? null, ok: false, id: "", error: error instanceof Error ? error.message : "Could not inspect book fixes." });
+      }
+      return;
+    }
+    if (msg.type === "book-fixes-apply") {
+      if (client.role !== "dm") return send(ws, { type: "op-result", req: msg.req ?? null, ok: false, id: "", error: "Only the GM promotes book fixes." });
+      try {
+        const result = applyBookFixesFor(msg.book, msg.selection);
+        send(ws, { type: "op-result", req: msg.req ?? null, ok: true, id: "", result });
+      } catch (error) {
+        send(ws, { type: "op-result", req: msg.req ?? null, ok: false, id: "", error: error instanceof Error ? error.message : "Could not update that book." });
       }
       return;
     }

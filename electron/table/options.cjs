@@ -28,6 +28,9 @@ function savedOptions(value) {
   return {
     // The GM has paused the game (Foundry's pause): players see a veil, and their moves and rolls wait.
     paused: Boolean(options.paused),
+    // Module Playtest Mode (GM-only, off by default): unlocks book-fix flags, door starting-state fixes,
+    // and "Promote Fixes to Book..." so fixes made during a playtest can be cherry-picked back into a .kpack.
+    ...(options.modulePlaytest ? { modulePlaytest: true } : {}),
     towerReveal: Boolean(options.towerReveal),
     // The dice tower on the table, apart from the chat (the GM's choice, for every seat); else docked in the chat's tray.
     towerExternal: Boolean(options.towerExternal),

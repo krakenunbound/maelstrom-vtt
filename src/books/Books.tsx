@@ -1,5 +1,6 @@
 import { ModuleExport } from "./ModuleExport";
 import { ModuleSets } from "./ModuleSets";
+import { PromoteFixesModal } from "./PromoteFixesModal";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { shelfTree } from "../../shared/packs/organize.mjs";
 import type { BookInfo, Session } from "../session/useSession";
@@ -30,6 +31,8 @@ export function BooksWindow({ session, onOpenAdventure, start = "books" }: { ses
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [refreshing, setRefreshing] = useState(false);
+  const [promoteBook, setPromoteBook] = useState<{ id: string; title: string } | null>(null);
+  const playtestMode = Boolean(gm && session.options.modulePlaytest);
   // Search inside books: the words of every page and record of every book this seat may read, not only titles.
   const [inside, setInside] = useState(false);
   // Two windows, as FG's: Modules (the GM's: Activation, every module that
@@ -234,6 +237,15 @@ export function BooksWindow({ session, onOpenAdventure, start = "books" }: { ses
           </button>
         ) : null}
       </div>
+      {promoteBook ? (
+        <PromoteFixesModal
+          session={session}
+          bookId={promoteBook.id}
+          bookTitle={promoteBook.title}
+          onClose={() => setPromoteBook(null)}
+          onDone={() => void loadBooks(true)}
+        />
+      ) : null}
     </div>
   );
   // A book as FG's library shows it: its cover, its title under it, and (Activation) whether it is in use.
@@ -267,6 +279,22 @@ export function BooksWindow({ session, onOpenAdventure, start = "books" }: { ses
                 {GM("GM only")}
               </span>
             ) : null}
+            {playtestMode && item.active && item.pack ? (() => {
+              const f = session.bookFixFlags[item.id] ?? session.bookFixFlags[item.name] ?? session.bookFixFlags[item.title];
+              const count = f ? Object.values(f.maps ?? {}).reduce((s, l) => s + l.length, 0) + (f.pages?.length ?? 0) + (f.records?.length ?? 0) : 0;
+              return (
+                <button
+                  type="button"
+                  className="ghost"
+                  data-promote-book={item.id}
+                  title="Module Playtest Mode: review and promote structural fixes from this campaign back into this .kpack"
+                  style={{ fontSize: 11, padding: "2px 6px", marginTop: 4 }}
+                  onClick={() => setPromoteBook({ id: item.id, title: item.title })}
+                >
+                  Promote fixes{count > 0 ? ` (${count})` : "…"}
+                </button>
+              );
+            })() : null}
           </span>
         ) : gm && item.shared ? (
           <span className="books-players" title="The players may read it (Activation)">

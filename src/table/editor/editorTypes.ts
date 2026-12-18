@@ -87,6 +87,11 @@ export type MapEditorProps = {
   setRegionDraft: (draft: RegionDraft) => void;
   pickedTokens?: string[];
   selectedToken?: string | null;
+  modulePlaytest?: boolean;
+  bookFixFlags?: import("../../session/useSession").BookFixFlags;
+  setBookFixFlag?: import("../../session/useSession").Session["setBookFixFlag"];
+  inspectBookFixes?: import("../../session/useSession").Session["inspectBookFixes"];
+  applyBookFixes?: import("../../session/useSession").Session["applyBookFixes"];
   actions: {
     tile: (action: string, payload?: Record<string, unknown>) => void;
     fx: (action: string, payload?: Record<string, unknown>) => void;

@@ -15,6 +15,8 @@ export function DoorMenu({
   top,
   list,
   setDoor,
+  setDefaultState,
+  playtestMode = false,
   setKind,
   setSounds,
   setFound,
@@ -25,6 +27,8 @@ export function DoorMenu({
   top: number;
   list?: () => Promise<SoundLibrary>;
   setDoor?: (id: string, state?: number) => void;
+  setDefaultState?: (id: string, state: number) => void;
+  playtestMode?: boolean;
   setKind?: (id: string, kind: string) => void;
   setSounds?: (id: string, sounds: { open?: string; close?: string }) => void;
   setFound?: (id: string, on: boolean) => void;
@@ -104,6 +108,21 @@ export function DoorMenu({
         <button type="button" onClick={() => setFound(door.id, !door.found)}>
           {door.found ? "Hide it from the players again" : "Found: let the players see it"}
         </button>
+      ) : null}
+      {playtestMode && setDefaultState ? (
+        <label className="token-menu-row" title="Module Playtest Mode: change how this door starts in the source book (separate from opening it during play)">
+          Starting state
+          <select
+            aria-label="Door starting state (Book Fix)"
+            data-door-default-state
+            value={door.defaultState ?? 0}
+            onChange={(event) => setDefaultState(door.id, Number(event.target.value))}
+          >
+            <option value={0}>Starts Closed</option>
+            <option value={1}>Starts Open</option>
+            <option value={2}>Starts Locked</option>
+          </select>
+        </label>
       ) : null}
       <button type="button" onClick={onClose}>
         Done

@@ -245,6 +245,11 @@ any other way).
   equipment list as its sections, and a web link opens in your browser.
 - Your own background decals go in `Documents/Maelstrom VTT/Background Decals`;
   in a folder named for a game (`D&D 3.5e`), they show under its filter.
+- **Module Playtest Mode & Promote Fixes to Book:** Normally, `.kpack` books are read-only during play so campaign changes never alter your source books. When you are playtesting or polishing a module, enable **Settings → Campaign → Module Playtest Mode** (GM-only, off by default to keep normal sessions clutter-free). With Playtest Mode on:
+  - Right-clicking a door adds **Starting state** (*Starts Closed / Starts Open / Starts Locked*), updating the door's default starting state (`wall.ds`) separately from normal play clicks.
+  - The **Map Editor** (for book maps) and **Book Reader** pages show a **Flag Fix** toggle (`☆` / `★`) and **Promote fixes…** button; active `.kpack` tiles in **Modules** also show **Promote fixes…**.
+  - Clicking **Promote fixes…** opens a cherry-pick review modal grouped by **Maps** (Walls/Doors & Starting States, Lights, Grid & Lighting Settings, Regions/Traps, plus optional unchecked-by-default live door states), **Book Pages**, and **Book Records**.
+  - **Hard safety wall:** Live play state (tokens, fog of war, live door clicks, drawings, templates, secret door "found" flags, combat tracker, and campaign-only records) can **never** be written to a book. Flagged items are pre-checked; party-specific tweaks stay unchecked and remain in this campaign only. Applying fixes automatically creates a `.kpack.bak` backup before updating the `.kpack`.
 - **New** (on the NPCs, Items and other lists, as Fantasy Grounds' +) makes
   a record and opens it. A Traveller NPC opens on its own sheet: its six
   characteristics, skills, armour and weapons, which the tracker fights with.

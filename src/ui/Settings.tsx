@@ -484,7 +484,24 @@ export function SettingsWindow({ session }: { session: Session }) {
         {activeTab === "deathmarkers" && gm ? <DeathMarkersWindow session={session} /> : null}
         {activeTab === "bookkeeping" && gm ? <BookkeepingSettings session={session} /> : null}
 
-        {activeTab === "campaign" && gm ? <SavingSettings id={session.hostInfo?.campaignId ?? ""} /> : null}
+        {activeTab === "campaign" && gm ? (
+          <>
+            <SettingsSection
+              title="Module Playtest & Authoring"
+              setting="module-playtest"
+              note="Off by default to keep normal game nights clutter-free. Turn this on when beta-testing or polishing a .kpack module so you can flag structural fixes and cherry-pick them back into the source .kpack without ever leaking party play state."
+            >
+              <Toggle
+                label="Module Playtest Mode"
+                hint="Enables door starting-state fixes (Closed / Open / Locked), Flag as Book Fix toggles on maps & book pages, and Promote Fixes to Book… in Modules and the Map Editor. Tokens, fog of war, live door clicks, drawings, and campaign-only records are never written to a book."
+                checked={Boolean(session.options.modulePlaytest)}
+                setting="module-playtest"
+                onChange={(on) => session.setTableOptions({ modulePlaytest: on })}
+              />
+            </SettingsSection>
+            <SavingSettings id={session.hostInfo?.campaignId ?? ""} />
+          </>
+        ) : null}
         {activeTab === "party" && gm ? (
           <>
             <SettingsSection title="Party & portraits" setting="party">

@@ -53,6 +53,7 @@ export function useMapModel({
   calendar = null,
   combatVfx = [],
   combatVfxOptions,
+  modulePlaytest = false,
 }: MapViewProps) {
   // The scene with the GM's grid settings over its own (type, cell size, offset...).
   const scene = useMemo(
@@ -569,7 +570,7 @@ export function useMapModel({
     table: {
       sceneIn, gm, map, records, pings, floats, bubbles, notice, actions, targeted, targeters, targetLinks, templateAsk,
       onTemplateDone, fxMode, tokenLook, me, gmSeat, imageTools, readAloud, onReadAloudDone, calendar, combatVfx,
-      combatVfxOptions, scene,
+      combatVfxOptions, modulePlaytest, scene,
     },
     links: {
       tool, setTool, whisperTarget, actOn, openTokenRecord, reachSquares,

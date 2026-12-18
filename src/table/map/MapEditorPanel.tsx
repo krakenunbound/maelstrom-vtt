@@ -8,7 +8,7 @@ import { NO_PICKS, pickCount } from "./selection";
 const MapEditor = deferredPanel(() => import("../MapEditor").then(m => m.MapEditor));
 
 export function MapEditorPanel({ model }: { model: MapModel }) {
-  const { sceneIn, gm, map, actions, calendar, scene } = model.table;
+  const { sceneIn, gm, map, actions, calendar, scene, modulePlaytest } = model.table;
   const { setTool } = model.links;
   const { editorOpen, setEditorOpen, editTab, setEditTab, editTool, setEditTool, wallKind, setWallKind, regionDraft,
     setRegionDraft, gridSnap, setGridSnap, picks, setPicks, pointSnap, setPointSnap, selectedWalls,
@@ -94,6 +94,11 @@ export function MapEditorPanel({ model }: { model: MapModel }) {
           pickedTokens={model.gestures.picked}
           selectedToken={model.gestures.selected}
           selectedLabel={selectedLabel}
+          modulePlaytest={Boolean(modulePlaytest)}
+          bookFixFlags={actions.bookFixFlags}
+          setBookFixFlag={actions.setBookFixFlag}
+          inspectBookFixes={actions.inspectBookFixes}
+          applyBookFixes={actions.applyBookFixes}
           actions={{ tile: actions.tile ?? (() => undefined), fx: actions.fx ?? (() => undefined), clearDrawings: actions.clearDrawings, label: actions.label ?? (() => undefined), mapGroup: actions.mapGroup ?? (() => undefined), mask: actions.mask ?? (() => undefined), wall: actions.wall, setDoor: actions.setDoor, setDoorKind: actions.setDoorKind ?? (() => undefined), region: actions.region, mapUndo: actions.mapUndo, updateSettings: actions.updateSettings, updateLight: actions.updateLight, removeLight: actions.removeLight }}
           onClose={() => setEditorOpen(false)}
           summary={<SceneLegend walls={wallsShown} lights={map.lights} tokens={(map.tokens.length ? map.tokens : scene.tokens) as OverlayToken[]} markers={scene.markers} regions={scene.regions} />}

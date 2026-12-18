@@ -2,6 +2,7 @@ const { createTableAudio } = require("./table/audio.cjs");
 const { createQuickSlots } = require("./table/quickSlots.cjs");
 const { createItemReceipts } = require("./table/itemReceipts.cjs");
 const { createBookPages } = require("./table/bookPages.cjs");
+const { cleanBookFixFlags, toggleBookFixFlag, inspectBookFixes, applyBookFixes } = require("./bookFixes.cjs");
 const { createTorchTimers } = require("./table/torches.cjs");
 const { createSessionLog } = require("./table/sessionLog.cjs");
 const { createVotes } = require("./table/votes.cjs");
@@ -131,6 +132,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     ruleset,
     itemReceipts,
     getBookSounds: () => bookSounds,
+    getBookFixFlags: () => bookFixFlags,
     sameName,
     getPassword: () => password,
     getHostToken: () => hostToken,
@@ -216,6 +218,55 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   const { bookContents, bookEdits, setBookPage, pageFor, searchBook, findInBooks, contentsFor, setBookContents } = createBookPages({
     saved, onChange, books, clients, shelf, canRead, cleanSlot, seatOf, send, getRecords: () => records,
   });
+  let bookFixFlags = cleanBookFixFlags(saved.bookFixFlags);
+  function setBookFixFlag(change) {
+    bookFixFlags = toggleBookFixFlag(bookFixFlags, change);
+    for (const [ws, client] of clients) if (client.role === "dm") send(ws, { type: "book-fix-flags", flags: bookFixFlags });
+    onChange("table");
+    return bookFixFlags;
+  }
+  function resolveWritableBook(given) {
+    if (!books) throw new Error("There are no books here.");
+    const wanted = String(given ?? "").trim();
+    const info =
+      books.info(wanted) ??
+      books.list().find((item) => item.id === wanted || item.name === wanted || item.title === wanted || String(item.name || "").toLowerCase() === wanted.toLowerCase() || String(item.title || "").toLowerCase() === wanted.toLowerCase());
+    if (!info) throw new Error(`No book "${wanted}".`);
+    const file = books.file?.(info.id) ?? "";
+    return { bookId: info.id, bookInfo: info, bookFile: file };
+  }
+  function inspectBookFixesFor(given) {
+    const { bookId, bookInfo, bookFile } = resolveWritableBook(given);
+    return inspectBookFixes({ bookId, bookFile, bookInfo, mapState: map.rawState(), bookEdits, records, flags: bookFixFlags });
+  }
+  function applyBookFixesFor(given, selection) {
+    const { bookId, bookInfo, bookFile } = resolveWritableBook(given);
+    const result = applyBookFixes({
+      bookId,
+      bookFile,
+      bookInfo,
+      selection,
+      mapState: map.rawState(),
+      bookEdits,
+      records,
+      flags: bookFixFlags,
+      onClearPageEdit: (bId, pId) => {
+        bookEdits.delete(`${bId}|${pId}`);
+        for (const [ws, client] of clients) if (client.joined && canRead(client, bId)) send(ws, { type: "book-page-edited", book: bId, page: pId });
+      },
+    });
+    bookFixFlags = result.flags;
+    books.refresh?.();
+    for (const [ws, client] of clients) {
+      if (client.role === "dm") send(ws, { type: "book-fix-flags", flags: bookFixFlags });
+      send(ws, { type: "books", ...shelfView(client) });
+    }
+    broadcast({ type: "content-refreshed", at: Date.now() });
+    if (result.mapsUpdated > 0) sendMaps();
+    onChange("table");
+    onChange("bookText");
+    return result;
+  }
   const audio = createTableAudio({
     saved, sounds, currentScene: () => scene, broadcast, onChange,
     sendToGM(message) {
@@ -1430,6 +1481,9 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     setBookContents,
     setBookPage,
     setBookSound,
+    setBookFixFlag,
+    inspectBookFixesFor,
+    applyBookFixesFor,
     moduleSet,
     activateBook,
     shareBook,
@@ -1623,6 +1677,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         modifiers: modifiers.toJSON(),
         sessions,
         bookSounds: Object.fromEntries(bookSounds),
+        bookFixFlags,
         bookEdits: Object.fromEntries(bookEdits),
         bookContents: Object.fromEntries(bookContents),
         bans,

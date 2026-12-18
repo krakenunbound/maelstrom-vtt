@@ -32,7 +32,37 @@ export type SoundLibrary = { sounds: SoundItem[]; groups: { id: string; count: n
 export type BookkeepingOptions = { ammo: boolean; consumables: boolean; rations: boolean; light: boolean; encumbrance: boolean; variant: boolean };
 export type TorchTimerItem = { tokenId: string; name: string; light: string; totalMs: number; leftMs: number };
 export type TorchesState = { items: TorchTimerItem[]; paused: boolean; syncedAt: number };
-export type TableOptions = { turnTimer?: number; turnTimerEnd?: boolean; torchTimer?: number; partyDetails?: boolean; partyCarried?: boolean; groupNames?: Record<string, string[]>; recordGroups?: Record<string, string>; partyVision?: boolean; decalFit?: "center" | "fill" | "fit"; partyShown?: "all" | "active"; healthGm?: string; effectsGm?: string; effectsNpc?: string; effectsPc?: string; facingIndicator?: boolean; tokenFill?: "80" | "100"; initIndicator?: "glow" | "ring" | "off"; tokenShape?: "circle" | "square" | "hex" | "none"; paused?: boolean; towerReveal: boolean; towerExternal?: boolean; towerStyle?: string; towerScale?: number; allowPlayerManualDice?: boolean; diceTray?: "all" | string[]; deathMarkers?: { on: boolean; default: string; byType: Record<string, string> }; motd?: { text: string; links: QuickSlot[] }; decal: string; wallpaper: string; wallpaperFit?: WallpaperFit; gmIcon: string; soundHidden: "off" | "combat" | "all"; soundRepeat: number; diceHold?: number; tokenEffects?: "full" | "icons" | "off"; combatVfx?: TableCombatVfxOptions; playerEffects?: "none" | "lights" | "conditions" | "all"; playerEffectsOn?: "party" | "self"; autoApply?: boolean; languages?: string[]; currencies?: string[]; currencyInfo?: Record<string, { weight?: number; value?: number }>; modifierPresets?: { label: string; value: number }[]; theme?: string; frameStyle?: string; themeColors?: { accent?: string; panel?: string; edge?: string; text?: string; muted?: string } | null; customThemeId?: string; bookkeeping?: BookkeepingOptions; wizard35?: Wizard35Options; wizard2e?: Wizard2eOptions; wizardCc?: WizardCcOptions; wizard5e?: Wizard5eOptions; wizardBf?: WizardBfOptions; xpMode?: "bank" | "immediate"; rules?: Record<string, string | boolean> };
+export type BookFixFlags = Record<string, { maps: Record<string, string[]>; pages: string[]; records: string[] }>;
+export type BookFixMapLayer = { key: "walls" | "lights" | "settings" | "regions"; label: string; summary: string; flagged: boolean };
+export type BookFixDoorState = { id: string; group: string; label: string; fromState: number; toState: number; fromLabel: string; toLabel: string };
+export type BookFixMapEntry = { sceneId: string; fgPath: string; name: string; layers: BookFixMapLayer[]; doorStates: BookFixDoorState[] };
+export type BookFixPageEntry = { pageId: string; name: string; originalName: string; blockCount: number; flagged: boolean };
+export type BookFixRecordEntry = { id: string; fgPath: string; type: string; name: string; originalName: string; flagged: boolean };
+export type BookFixInspectResult = {
+  bookId: string;
+  title: string;
+  file?: string;
+  writable: boolean;
+  reason?: string;
+  maps: BookFixMapEntry[];
+  pages: BookFixPageEntry[];
+  records: BookFixRecordEntry[];
+};
+export type BookFixApplySelection = {
+  maps?: { sceneId: string; layers?: string[]; doorStates?: string[] }[];
+  pages?: string[];
+  records?: string[];
+};
+export type BookFixApplyResult = {
+  mapsUpdated: number;
+  layersUpdated: number;
+  doorsUpdated: number;
+  pagesUpdated: number;
+  recordsUpdated: number;
+  backupFile: string;
+  flags: BookFixFlags;
+};
+export type TableOptions = { modulePlaytest?: boolean; turnTimer?: number; turnTimerEnd?: boolean; torchTimer?: number; partyDetails?: boolean; partyCarried?: boolean; groupNames?: Record<string, string[]>; recordGroups?: Record<string, string>; partyVision?: boolean; decalFit?: "center" | "fill" | "fit"; partyShown?: "all" | "active"; healthGm?: string; effectsGm?: string; effectsNpc?: string; effectsPc?: string; facingIndicator?: boolean; tokenFill?: "80" | "100"; initIndicator?: "glow" | "ring" | "off"; tokenShape?: "circle" | "square" | "hex" | "none"; paused?: boolean; towerReveal: boolean; towerExternal?: boolean; towerStyle?: string; towerScale?: number; allowPlayerManualDice?: boolean; diceTray?: "all" | string[]; deathMarkers?: { on: boolean; default: string; byType: Record<string, string> }; motd?: { text: string; links: QuickSlot[] }; decal: string; wallpaper: string; wallpaperFit?: WallpaperFit; gmIcon: string; soundHidden: "off" | "combat" | "all"; soundRepeat: number; diceHold?: number; tokenEffects?: "full" | "icons" | "off"; combatVfx?: TableCombatVfxOptions; playerEffects?: "none" | "lights" | "conditions" | "all"; playerEffectsOn?: "party" | "self"; autoApply?: boolean; languages?: string[]; currencies?: string[]; currencyInfo?: Record<string, { weight?: number; value?: number }>; modifierPresets?: { label: string; value: number }[]; theme?: string; frameStyle?: string; themeColors?: { accent?: string; panel?: string; edge?: string; text?: string; muted?: string } | null; customThemeId?: string; bookkeeping?: BookkeepingOptions; wizard35?: Wizard35Options; wizard2e?: Wizard2eOptions; wizardCc?: WizardCcOptions; wizard5e?: Wizard5eOptions; wizardBf?: WizardBfOptions; xpMode?: "bank" | "immediate"; rules?: Record<string, string | boolean> };
 
 // The D&D 3.5E character wizard's options (the GM's, as FG's KrakenCharWizard35E).
 export type Wizard35Options = { methods: number[]; rollLock: boolean; lowReroll: boolean; vault: boolean };

@@ -9,7 +9,7 @@ import { DoorMenu } from "../DoorMenu";
 import type { MapModel } from "./useMapModel";
 
 export function MapMenus({ model }: { model: MapModel }) {
-  const { gm, map, records, actions, targeted, scene } = model.table;
+  const { gm, map, records, actions, targeted, scene, modulePlaytest } = model.table;
   const { whisperTarget, actOn, openTokenRecord } = model.links;
   const { setEditorOpen, setEditTab, setSelectedLight } = model.editor;
   const { viewport, setPicked } = model.gestures;
@@ -183,7 +183,7 @@ export function MapMenus({ model }: { model: MapModel }) {
             const vh = cssRect(viewport.current)?.height ?? 700;
             const dLeft = Math.max(8, Math.min(doorMenu.left, vw - 260));
             const dTop = Math.max(8, Math.min(doorMenu.top, vh - 280));
-            return <DoorMenu door={door} left={dLeft} top={dTop} list={actions.soundList} setDoor={actions.setDoor} setKind={actions.setDoorKind} setSounds={actions.setDoorSounds} setFound={actions.doorFound} onClose={() => setDoorMenu(null)} />;
+            return <DoorMenu door={door} left={dLeft} top={dTop} list={actions.soundList} setDoor={actions.setDoor} setDefaultState={actions.setDoorDefault} playtestMode={Boolean(modulePlaytest)} setKind={actions.setDoorKind} setSounds={actions.setDoorSounds} setFound={actions.doorFound} onClose={() => setDoorMenu(null)} />;
           })()
         : null}
 

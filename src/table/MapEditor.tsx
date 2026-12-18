@@ -1,4 +1,6 @@
+import { useState } from "react";
 import type { MapEditorProps } from "./editor/editorTypes";
+import { PromoteFixesModal } from "../books/PromoteFixesModal";
 import { TextTab } from "./editor/TextTab";
 import { useWallOptions, WallTab } from "./editor/WallTab";
 import { editorToolButton } from "./editor/toolButton";
@@ -15,9 +17,21 @@ export { WALL_KIND_INFO, kindColor } from "./editor/WallTab";
 export { placePicture } from "./editor/ImagesTab";
 
 export function MapEditor(props: MapEditorProps) {
-  const { map, tab, setTab, tool, setTool, actions } = props;
+  const { map, tab, setTab, tool, setTool, actions, modulePlaytest, bookFixFlags, setBookFixFlag, inspectBookFixes, applyBookFixes } = props;
+  const [promoteOpen, setPromoteOpen] = useState(false);
   const wallOptions = useWallOptions();
   const toolButton = editorToolButton(props);
+  const bookModule = map.frame?.module || "";
+  const activeFixLayer: "walls" | "lights" | "settings" | "regions" | null =
+    tab === "walls" ? "walls" : tab === "lights" ? "lights" : tab === "grid" ? "settings" : tab === "regions" ? "regions" : null;
+  const flaggedLayers = (() => {
+    if (!bookFixFlags || !map.sceneId || !bookModule) return [];
+    for (const [bKey, entry] of Object.entries(bookFixFlags)) {
+      if (bKey === bookModule || bKey.toLowerCase() === bookModule.toLowerCase()) return entry.maps?.[map.sceneId] ?? [];
+    }
+    return [];
+  })();
+  const layerFlagged = Boolean(activeFixLayer && flaggedLayers.includes(activeFixLayer));
   return (
     <aside className="map-editor" aria-label="Map editor" onPointerDown={(event) => event.stopPropagation()} onWheel={(event) => event.stopPropagation()}>
       <header className="me-head">
@@ -26,6 +40,47 @@ export function MapEditor(props: MapEditorProps) {
           ×
         </button>
       </header>
+      {modulePlaytest && bookModule && map.sceneId && inspectBookFixes && applyBookFixes ? (
+        <div
+          className="me-playtest-bar"
+          data-map-playtest-bar
+          style={{ display: "flex", alignItems: "center", gap: 6, padding: "5px 8px", borderBottom: "1px solid var(--edge, #4a3b2a)", background: "rgba(212,168,87,0.08)", fontSize: 11 }}
+        >
+          <span style={{ color: "var(--accent, #e5bf73)", fontWeight: 600 }}>Playtest</span>
+          {activeFixLayer && setBookFixFlag ? (
+            <button
+              type="button"
+              className={layerFlagged ? "ghost on" : "ghost"}
+              data-action="map-flag-fix"
+              aria-pressed={layerFlagged}
+              title={`Flag this map's ${activeFixLayer} changes as a fix for ${bookModule}`}
+              style={{ fontSize: 11, padding: "2px 7px" }}
+              onClick={() => void setBookFixFlag({ book: bookModule, kind: "map", key: map.sceneId!, layer: activeFixLayer, on: !layerFlagged })}
+            >
+              {layerFlagged ? `★ ${activeFixLayer} flagged` : `☆ Flag ${activeFixLayer}`}
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className="ghost"
+            data-action="map-promote-fixes"
+            title={`Review & promote structural fixes back into ${bookModule}`}
+            style={{ fontSize: 11, padding: "2px 7px", marginLeft: "auto" }}
+            onClick={() => setPromoteOpen(true)}
+          >
+            Promote fixes…
+          </button>
+        </div>
+      ) : null}
+      {promoteOpen && bookModule && inspectBookFixes && applyBookFixes ? (
+        <PromoteFixesModal
+          session={{ inspectBookFixes, applyBookFixes }}
+          bookId={bookModule}
+          bookTitle={bookModule}
+          focusSceneId={map.sceneId ?? undefined}
+          onClose={() => setPromoteOpen(false)}
+        />
+      ) : null}
       <nav className="me-tabs" role="tablist">
         {(
           [

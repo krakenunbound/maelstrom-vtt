@@ -9,6 +9,7 @@ import { markInlineRolls } from "../ui/InlineRolls";
 import { enhanceInlineTables } from "../ui/inlineTables";
 import { RichText } from "../core/fields/RichText";
 import { READ_FRAMES, ReadAloudButton } from "./readAloud";
+import { PromoteFixesModal } from "./PromoteFixesModal";
 
 // A book's pages as its reader shows them (FG's reference manual): every page of a section one after another,
 // a bar between them, each with its link (dragged to a quick slot, a note, the story, a map pin) and, for the
@@ -334,6 +335,7 @@ export function BookPageView({ shared, pageRef, onLoaded, onName }: { shared: Sh
   const [page, setPage] = useState<BookPage | null>(null);
   const [error, setError] = useState("");
   const [unlocked, setUnlocked] = useState(false);
+  const [promoteOpen, setPromoteOpen] = useState(false);
   const [mdOpen, setMdOpen] = useState(false);
   const [mdDraft, setMdDraft] = useState("");
   const autoUnlocked = useRef("");
@@ -440,16 +442,44 @@ export function BookPageView({ shared, pageRef, onLoaded, onName }: { shared: Sh
           {gm ? (
             <>
               {page.edited && book !== "__campaign__" ? (
-                <button
-                  type="button"
-                  className="book-tool"
-                  data-action="page-revert"
-                  title="Back to the book's own page (your changes to it go)"
-                  aria-label="Back to the book's own page"
-                  onClick={() => void askConfirm(`Put "${page.name}" back as the book has it? Your changes to this page go.`, { ok: "Put it back", danger: true }).then((ok) => { if (ok) void session.editBookPage({ book, page: page.id, action: "revert" }); })}
-                >
-                  <Icon name="undo" size={14} />
-                </button>
+                <>
+                  {session.options.modulePlaytest ? (() => {
+                    const isFlagged = Boolean(session.bookFixFlags[book]?.pages?.includes(page.id));
+                    return (
+                      <>
+                        <button
+                          type="button"
+                          className={isFlagged ? "book-tool on" : "book-tool"}
+                          data-action="page-flag-fix"
+                          aria-pressed={isFlagged}
+                          title={isFlagged ? "Flagged as a Book Fix (click to unflag)" : "Module Playtest Mode: flag this page edit as a Book Fix"}
+                          onClick={() => void session.setBookFixFlag({ book, kind: "page", key: page.id, on: !isFlagged })}
+                        >
+                          {isFlagged ? "★" : "☆"}
+                        </button>
+                        <button
+                          type="button"
+                          className="book-tool"
+                          data-action="page-promote-fixes"
+                          title="Module Playtest Mode: promote flagged fixes back into this .kpack"
+                          onClick={() => setPromoteOpen(true)}
+                        >
+                          ↑
+                        </button>
+                      </>
+                    );
+                  })() : null}
+                  <button
+                    type="button"
+                    className="book-tool"
+                    data-action="page-revert"
+                    title="Back to the book's own page (your changes to it go)"
+                    aria-label="Back to the book's own page"
+                    onClick={() => void askConfirm(`Put "${page.name}" back as the book has it? Your changes to this page go.`, { ok: "Put it back", danger: true }).then((ok) => { if (ok) void session.editBookPage({ book, page: page.id, action: "revert" }); })}
+                  >
+                    <Icon name="undo" size={14} />
+                  </button>
+                </>
               ) : null}
               <button type="button" className={editing ? "book-tool on" : "book-tool"} data-action="page-lock" aria-pressed={editing} title={editing ? "Unlocked: change this page. Click to lock it." : "Locked. Click to unlock this page and change it."} aria-label={editing ? "Lock this page" : "Unlock this page"} onClick={() => setUnlocked(!unlocked)}>
                 <Icon name={editing ? "unlock" : "lock"} size={14} />
@@ -458,6 +488,9 @@ export function BookPageView({ shared, pageRef, onLoaded, onName }: { shared: Sh
           ) : null}
         </span>
       </header>
+      {promoteOpen ? (
+        <PromoteFixesModal session={session} bookId={book} onClose={() => setPromoteOpen(false)} />
+      ) : null}
       {editing ? (
         <div className="book-author-bar" role="toolbar" aria-label="Page authoring helpers">
           <select

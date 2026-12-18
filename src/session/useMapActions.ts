@@ -65,6 +65,7 @@ export function useMapActions({
   const removeLight = useCallback((id: string) => send({ type: "light-remove", id }), [send]);
   // as: who opens it (the character spoken as in chat), for the host's line "<as> opens the door".
   const setDoor = useCallback((id: string, state?: number) => send({ type: "door", id, state, as: speakingAs.get() || undefined }), [send]);
+  const setDoorDefault = useCallback((id: string, state: number) => send({ type: "door-default", id, state }), [send]);
   const setDoorKind = useCallback((id: string, kind: string) => send({ type: "door-kind", id, kind }), [send]);
   const setDoorSounds = useCallback((id: string, sounds: { open?: string; close?: string }) => send({ type: "door-sounds", id, ...sounds }), [send]);
   const setSight = useCallback((on: boolean) => send({ type: "sight", on }), [send]);
@@ -92,7 +93,7 @@ export function useMapActions({
     placeToken, moveToken, moveTokens, removeToken, updateToken, updateSettings, draw, updateDrawing,
     eraseDrawing, clearDrawings, removeDeathMarker, clearDeathMarkers, wall, mapUndo, prepClose, playtest,
     visionPreview, shareTableMap, mask, paint, fx, tile, label, mapGroup, placeLight, updateLight,
-    removeLight, setDoor, setDoorKind, setDoorSounds, setSight, setLocked, ping, ruler, resetExplored,
+    removeLight, setDoor, setDoorDefault, setDoorKind, setDoorSounds, setSight, setLocked, ping, ruler, resetExplored,
     undoMove, mapSound, trap, region, doorFound, approveMoves, shareMap,
     // Area templates by hand (the map toolbar's Area template tool): place, move, remove, clear.
     template: (action: string, payload: Record<string, unknown> = {}) => send({ type: "template", action, ...payload }),

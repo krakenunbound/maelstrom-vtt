@@ -116,7 +116,7 @@ function createMapHandlers(ctx) {
         "scene-settings", "light-place", "light-update", "light-remove", "draw", "draw-update",
         "draw-erase", "draw-clear", "death-marker", "wall", "map-undo", "mask", "label",
         "map-group", "fx", "tile", "explored-reset", "token-undo", "move-approve", "map-sound",
-        "trap", "map-region", "door-found", "door-kind", "door-sounds",
+        "trap", "map-region", "door-found", "door-kind", "door-sounds", "door-default",
       ].includes(msg.type)
     ) {
       if (client.role !== "dm" && hiddenFor(client)) {
@@ -313,6 +313,9 @@ function createMapHandlers(ctx) {
         } else if (msg.type === "door-found") {
           // A secret door found: the players see it and use it (off: hidden again).
           working.setFound(String(msg.id ?? ""), msg.on !== false, seat);
+        } else if (msg.type === "door-default") {
+          // Module Playtest Mode: set a door's starting/default state (wall.ds) separate from live play clicks.
+          working.setDoorDefault(String(msg.id ?? ""), num(msg.state, 0), seat);
         } else if (msg.type === "trap") {
           // The GM's Traps sprung strip (and the trap's eye on the map): roll, apply, let go; shown to the players or hidden.
           if (client.role !== "dm") throw new Error("Only the GM decides what a trap does.");

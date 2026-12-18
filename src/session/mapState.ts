@@ -146,7 +146,7 @@ export type MapSettings = {
   // Players may draw on this map (null: the map's own); in a view, what holds now.
   playerDrawing?: boolean | null;
 };
-export type MapDoor = { id: string; group?: string; x1: number; y1: number; x2: number; y2: number; state: number; secret?: boolean; found?: boolean; kind?: string; doorKind?: string; doorSounds?: { open?: string; close?: string } };
+export type MapDoor = { id: string; group?: string; x1: number; y1: number; x2: number; y2: number; state: number; defaultState?: number; secret?: boolean; found?: boolean; kind?: string; doorKind?: string; doorSounds?: { open?: string; close?: string } };
 
 // A wall in the GM's map editor (FG's kinds with Foundry's senses).
 export type WallKind = "wall" | "terrain" | "door" | "secret" | "toggle" | "window" | "illusion" | "invisible" | "ethereal" | "shadow" | "custom";
@@ -189,6 +189,7 @@ export type MapVfxProp = {
 
 export type TableMap = {
   sceneId: string | null;
+  frame?: { image: string; module: string; width: number; height: number; base?: { x: number; y: number } } | null;
   // The GM's: the image open privately in the image window (its scene id), whether a play test runs,
   // whether the player vision preview is on, and whether the table map is held back from the players.
   prep?: string | null;

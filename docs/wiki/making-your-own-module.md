@@ -93,6 +93,24 @@ When you want publication-grade Book Reader chapters, complex tables, inline art
 
 ---
 
+## 4. Playtesting & Promoting Fixes Back Into a `.kpack`
+
+Normally, activated `.kpack` books are read-only so your party's campaign changes never touch the master file. When you want to run a beta playtest and fold bug fixes back into a `.kpack` without leaking party-specific state:
+
+1. Open **Settings → Campaign** and turn on **Module Playtest Mode** *(off by default for normal play)*.
+2. Fix problems as you discover them during play or prep:
+   - **Door should start open (or locked) to match the prose?** Right-click the door and choose **Starting state → Starts Open / Starts Locked** (updates `wall.ds`, completely separate from clicking a door open during play).
+   - **Misaligned walls, bad lighting, grid offset, or trap region?** Edit them in the **Map Editor** and click **☆ Flag** on the Playtest bar for the specific layer (`walls`, `lights`, `settings`, or `regions`).
+   - **Prose typo or broken link?** Unlock and edit the page in the **Book Reader**, then click **☆** to flag it as a book fix.
+3. Click **Promote fixes…** (in the **Map Editor**, **Book Reader**, or on the book's tile in **Modules**).
+4. Review the per-item checklist:
+   - Items you flagged are pre-checked; everything else (such as a trap you disabled or a monster you nerfed for tonight's party) starts **unchecked** so it stays only in this campaign.
+   - Live play state (tokens, fog of war, drawings, templates, live door clicks, secret door "found" flags, and campaign-only records) is **hard-blocked** and can never enter a `.kpack`.
+   - Live door states that differ from their starting state appear under an optional, unchecked-by-default section in case you want to promote a single door you opened during play.
+5. Click **Promote Fixes to Book**. Maelstrom saves an automatic `.kpack.bak` backup, patches only your checked items into the `.kpack`, refreshes the shelf, and keeps every unchecked campaign tweak untouched.
+
+---
+
 ## 5. Using an AI Agent to Convert PDFs, Fantasy Grounds, or Foundry Books
 
 Maelstrom ships dedicated step-by-step **AI Agent Skills** in the `skills/` folder of the GitHub repository (and writes `AGENTS.md` automatically into your Maelstrom content folder):

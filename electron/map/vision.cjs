@@ -264,7 +264,7 @@ function createMapVision(ctx) {
     // Doors, and windows and toggle walls players may open (FG's toggleable).
     const doorList = cached ? cached.doorList : walls
       .filter((wall) => wall.door > 0 || wall.toggle === "players" || wall.toggle === "gm")
-      .map((wall) => ({ id: wall.id, group: doorGroup(wall), x1: wall.x1, y1: wall.y1, x2: wall.x2, y2: wall.y2, secret: wall.door === 2 || wall.toggle === "gm", found: Boolean(wall.found), kind: isWindowWall(wall) ? "window" : wall.door > 0 ? "door" : wall.kind, state: wall.id in doors ? doors[wall.id] : wall.ds, ...(wall.doorKind ? { doorKind: wall.doorKind } : {}), ...(wall.doorSounds ? { doorSounds: wall.doorSounds } : {}) }));
+      .map((wall) => ({ id: wall.id, group: doorGroup(wall), x1: wall.x1, y1: wall.y1, x2: wall.x2, y2: wall.y2, secret: wall.door === 2 || wall.toggle === "gm", found: Boolean(wall.found), kind: isWindowWall(wall) ? "window" : wall.door > 0 ? "door" : wall.kind, state: wall.id in doors ? doors[wall.id] : wall.ds, defaultState: wall.ds, ...(wall.doorKind ? { doorKind: wall.doorKind } : {}), ...(wall.doorSounds ? { doorSounds: wall.doorSounds } : {}) }));
     const mask = cached ? cached.mask : maskHere();
     const groups = cached ? cached.groups : groupsHere();
     const ambientNow = cached ? cached.ambientNow : (settings.clockLight
@@ -312,6 +312,7 @@ function createMapVision(ctx) {
     if (seat.role === "dm") {
       return {
         ...shared,
+        frame: state.frames[scene.id] ?? null,
         tokens: all.map((token) => publicToken(token, seat, assetToken)),
         doors: doorList,
         vision: null,

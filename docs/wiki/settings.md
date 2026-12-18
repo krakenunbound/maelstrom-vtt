@@ -116,6 +116,15 @@ A game's optional rules, each a switch or a choice, kept with the campaign. D&D 
 
 The folders of your Dungeondraft packs and your art packs (`.mod`). See [Map Studio](map-studio.md#the-art-it-uses).
 
+### Campaign, Saving & Module Playtest Mode
+
+- **Saving & Recovery:** Tune autosave intervals for Combat, Map Editor, Table activity, Journal consolidation, and Automatic backup retention. Use **Save now** or `/save` before major scenes.
+- **Module Playtest Mode** *(GM-only, OFF by default)*: Turn this on when beta-testing or polishing a `.kpack` module. Keeping it off hides authoring controls so regular game nights stay clutter-free. When enabled:
+  - Right-clicking any door on a map adds a **Starting state** selector (*Starts Closed*, *Starts Open*, *Starts Locked*) that fixes how the door starts in new campaigns without conflating it with doors your players opened during play.
+  - Book maps (in the **Map Editor**), edited **Book Reader** pages, and active `.kpack` books in **Modules** show **Flag Fix** and **Promote fixes…** controls.
+  - **Promote Fixes to Book** lets you cherry-pick *only* true module fixes (map walls/doors, door starting states, lights, grid/lighting settings, regions, book pages, and book records) and write them back into the source `.kpack` — automatically saving a `.kpack.bak` backup first.
+  - **Play-state safety wall:** Tokens, fog of war, drawings, spell templates, manual masks, secret door "found" flags, and campaign-only records are **never** eligible to enter a source book. Any party-specific edits you leave unchecked stay strictly in the current campaign.
+
 ### System, Performance Monitor & Dedicated Hubs
 
 The top-right GM toolbar groups your core tools cleanly:

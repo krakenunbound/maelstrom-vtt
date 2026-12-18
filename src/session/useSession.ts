@@ -21,7 +21,7 @@ import { type ViewPull, type TemplateAsk, type TableMap, type LibraryItem, type 
 import type { ModifierStack, DamageCard, ChatKritApproval, ChatReady, ChatLine, ChatPrompt, ReadAloud, RollMode, ChatSend, QuickSlot } from "./chatTypes";
 import type { ShownImage, BookShelf, PageSounds } from "./bookTypes";
 import { type HostInfo, type JoinMessage, savedSignIn, forgetSignIn, keepSignIn, keepTabSession, forgetTabSession } from "./connection";
-import type { Seat, RosterEntry, PlayerAccount, CalendarView, ClocksView, TorchesState, TableOptions, SoundTrigger, Ban, TorchTimerItem } from "./tableTypes";
+import type { Seat, RosterEntry, PlayerAccount, CalendarView, ClocksView, TorchesState, TableOptions, SoundTrigger, Ban, TorchTimerItem, BookFixFlags } from "./tableTypes";
 import { type CombatView, withClock } from "./combatState";
 import type { TableRecord } from "./recordTypes";
 import { useRecordOperations } from "./useRecordOperations";
@@ -30,7 +30,7 @@ import { useMapActions } from "./useMapActions";
 import { useTableActions } from "./useTableActions";
 import { useConnectionActions } from "./useConnectionActions";
 
-export { type Seat, type Ban, type CalendarNote, type TableClock, type ScoreState, type ClocksView, type CalendarHoliday, type CalendarView, type SoundTrigger, type SoundPackInfo, type SoundItem, type SoundLibrary, type BookkeepingOptions, type TorchTimerItem, type TorchesState, type TableOptions, type Wizard35Options, type Wizard2eOptions, type WizardCcOptions, type Wizard5eOptions, type WizardBfOptions, type DecalItem, type WallpaperFit, type PictureKind, type PlayerAccount, type RosterEntry } from "./tableTypes";
+export { type Seat, type Ban, type BookFixFlags, type BookFixInspectResult, type BookFixApplySelection, type BookFixApplyResult, type BookFixMapEntry, type BookFixMapLayer, type BookFixDoorState, type BookFixPageEntry, type BookFixRecordEntry, type CalendarNote, type TableClock, type ScoreState, type ClocksView, type CalendarHoliday, type CalendarView, type SoundTrigger, type SoundPackInfo, type SoundItem, type SoundLibrary, type BookkeepingOptions, type TorchTimerItem, type TorchesState, type TableOptions, type Wizard35Options, type Wizard2eOptions, type WizardCcOptions, type Wizard5eOptions, type WizardBfOptions, type DecalItem, type WallpaperFit, type PictureKind, type PlayerAccount, type RosterEntry } from "./tableTypes";
 export { type CombatEntry, type FateEntry, type CombatView, type TurnTimer } from "./combatState";
 export { type Visibility, type ContentRequest, type TableRecord, type RecordInput, type RecordPatch } from "./recordTypes";
 
@@ -112,6 +112,7 @@ export function useSession(requireTable: () => Promise<void>) {
   const [syncProgress, setSyncProgress] = useState<{ phase: "" | "receiving-records" | "preparing-map"; received: number; total: number }>({ phase: "", received: 0, total: 0 });
   const [diagnostics, setDiagnostics] = useState<{ at: number; records: number; seats: { id: string; name: string; role: string; queuedBytes: number; ready: boolean }[] } | null>(null);
   const [bookSounds, setBookSounds] = useState<Record<string, PageSounds>>({});
+  const [bookFixFlags, setBookFixFlags] = useState<BookFixFlags>({});
   // "book|page" -> when it was last changed (a page the GM edited: open copies read it again).
   const [bookPageStamps, setBookPageStamps] = useState<Record<string, number>>({});
   const [bookContentsStamps, setBookContentsStamps] = useState<Record<string, number>>({});
@@ -229,6 +230,7 @@ export function useSession(requireTable: () => Promise<void>) {
     setSyncProgress({ phase: "", received: 0, total: 0 });
     setDiagnostics(null);
     setBookSounds({});
+    setBookFixFlags({});
     setBookPageStamps({});
     setBookContentsStamps({});
     setSoundscape({ ambience: [], music: null });
@@ -478,6 +480,7 @@ export function useSession(requireTable: () => Promise<void>) {
               if (open && open.readyState === WebSocket.OPEN) open.send(JSON.stringify({ type: "prefs", patch }));
             }, msg.prefs);
             if (msg.bookSounds && typeof msg.bookSounds === "object") setBookSounds(msg.bookSounds as Record<string, PageSounds>);
+            if (msg.bookFixFlags && typeof msg.bookFixFlags === "object") setBookFixFlags(msg.bookFixFlags as BookFixFlags);
             setRecords(Object.fromEntries(((msg.records as TableRecord[]) ?? []).map((record) => [record.id, record])));
             setRemoteLabel(label);
             setPlayerScene(you.role === "player" && msg.scene ? toPlayerScene(msg.scene as NetScene, origin) : null);
@@ -628,6 +631,7 @@ export function useSession(requireTable: () => Promise<void>) {
           if (msg.type === "books") setBookShelf({ active: (msg.active as string[]) ?? [], shared: (msg.shared as string[]) ?? [], images: (msg.images as ShownImage[]) ?? [] });
           if (msg.type === "image-shown" && typeof msg.id === "string") setImageShown({ id: msg.id, at: Date.now() });
           if (msg.type === "book-sounds" && msg.sounds && typeof msg.sounds === "object") setBookSounds(msg.sounds as Record<string, PageSounds>);
+          if (msg.type === "book-fix-flags" && msg.flags && typeof msg.flags === "object") setBookFixFlags(msg.flags as BookFixFlags);
           if (msg.type === "book-contents-edited" && typeof msg.book === "string") setBookContentsStamps((current) => ({ ...current, [msg.book as string]: Date.now() }));
           if (msg.type === "book-page-edited" && typeof msg.book === "string" && typeof msg.page === "string") setBookPageStamps((current) => ({ ...current, [`${msg.book}|${msg.page}`]: Date.now() }));
           if (msg.type === "prefs") {
@@ -1029,6 +1033,7 @@ export function useSession(requireTable: () => Promise<void>) {
     diagnostics,
     requestDiagnostics: () => send({ type: "diagnostics" }),
     bookSounds,
+    bookFixFlags,
     bookPageStamps,
     bookContentsStamps,
     // The modifier box beside the tray (the host keeps it, every roll this seat starts reads it).

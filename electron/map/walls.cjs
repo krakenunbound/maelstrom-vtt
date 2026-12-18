@@ -107,6 +107,25 @@ function createMapWalls(ctx) {
       changed();
       return { door: wallId, found: Boolean(on) };
     },
+    // Sets a door's starting/default state (wall.ds: 0 closed, 1 open, 2 locked) for Module Playtest fixes,
+    // separate from clicking a door during live play.
+    setDoorDefault(wallId, wanted, seat) {
+      if (seat.role !== "dm") throw new Error("Only the GM changes a door's starting state.");
+      const next = Number(wanted);
+      if (![0, 1, 2].includes(next)) throw new Error("Starting state must be closed (0), open (1), or locked (2).");
+      const wall = wallsHere().find((item) => item.id === wallId && (item.door > 0 || (item.toggle && item.toggle !== "none")));
+      if (!wall) throw new Error(`No door ${wallId}.`);
+      const group = doorGroup(wall);
+      const doors = doorsHere();
+      for (const item of wallsHere()) {
+        if (item === wall || doorGroup(item) === group) {
+          item.ds = next;
+          delete doors[item.id];
+        }
+      }
+      changed();
+      return { door: wallId, defaultState: next };
+    },
     // Opens, closes or locks a door. Players may open and close doors they can
     // see; they cannot unlock a locked door or use a secret one.
     // as: who opened it (a player's character, the GM's voice), for the chat line (onDoor).

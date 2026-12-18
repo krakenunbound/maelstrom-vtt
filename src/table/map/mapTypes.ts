@@ -64,6 +64,14 @@ export type MapActions = {
   moveTokens?: (moves: { id: string; x: number; y: number }[], snap?: boolean) => void;
   removeToken: (id: string) => void;
   setDoor: (id: string, state?: number) => void;
+  // Module Playtest Mode: set a door's default starting state (wall.ds: 0 closed, 1 open, 2 locked).
+  setDoorDefault?: (id: string, state: number) => void;
+  // Module Playtest Mode: book-fix flags & promotion helpers forwarded from session.
+  setBookFixFlag?: Session["setBookFixFlag"];
+  inspectBookFixes?: Session["inspectBookFixes"];
+  applyBookFixes?: Session["applyBookFixes"];
+  bookFixFlags?: Session["bookFixFlags"];
+  options?: Session["options"];
   // What a door is made of (wood, metal, rusty, oiled, grate; "" plain): every side of it.
   setDoorKind?: (id: string, kind: string) => void;
   // The GM's own open and close sounds for a door (its right-click menu), over its kind's.
@@ -192,4 +200,6 @@ export type MapViewProps = {
   tokenLook?: { facing: boolean; fill: number; initIndicator: "glow" | "ring" | "off"; shape?: TokenShape };
   // This seat's name (a player rubs out only their own lines).
   me?: string;
+  // Module Playtest Mode (GM-only, off by default): unlocks door starting-state fixes & Promote Fixes to Book.
+  modulePlaytest?: boolean;
 };

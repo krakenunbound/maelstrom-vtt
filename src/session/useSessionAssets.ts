@@ -128,6 +128,13 @@ export function useSessionAssets({
     },
     // The GM's: a sound on one of a page's sound links, or in its story.
     setBookSound: (change: { book: string; page: string; action: "bind" | "unbind" | "add" | "remove"; key?: string; block?: number; id?: string; sound?: string; kind?: string; label?: string }) => send({ type: "book-sound", ...change }),
+    // Module Playtest Mode: flag/unflag a fix, inspect pending fixes for a .kpack, or promote selected fixes back into the .kpack.
+    setBookFixFlag: (change: { book: string; kind: "map" | "page" | "record"; key: string; layer?: string; on: boolean }) =>
+      requests.action({ type: "book-fix-flag", ...change }) as unknown as Promise<{ flags: import("./tableTypes").BookFixFlags }>,
+    inspectBookFixes: (book: string) =>
+      requests.action({ type: "book-fixes-inspect", book }) as unknown as Promise<import("./tableTypes").BookFixInspectResult>,
+    applyBookFixes: (book: string, selection: import("./tableTypes").BookFixApplySelection) =>
+      requests.action({ type: "book-fixes-apply", book, selection }) as unknown as Promise<import("./tableTypes").BookFixApplyResult>,
     // The GM's: share a book with the players (or stop), show them a picture, take it back.
     activateBook: (book: string, active: boolean) => send({ type: "book-activate", book, active }),
     shareBook: (book: string, shared: boolean) => send({ type: "book-share", book, shared }),

@@ -708,12 +708,17 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
         delete state.doors[id];
         delete state.explored[id];
       }
-      // A map exported from a campaign (its pack's image record keeps them): its walls, lights and grid as they were,
-      // the first time it opens here; after that the table's own.
+      // A map exported from a campaign or patched via Promote Fixes (its pack's image record keeps them):
+      // its walls, lights, settings, regions, and sight as they were, the first time it opens here; after that the table's own.
       if (own && typeof own === "object") {
         if (!state.walls[id] && Array.isArray(own.walls)) state.walls[id] = own.walls.map(cleanWall).filter(Boolean).slice(0, MAX_WALLS);
         if (!state.lights[id] && Array.isArray(own.lights)) state.lights[id] = own.lights.map(cleanLight).filter(Boolean).slice(0, 500);
-        if (!state.settings[id] && own.grid && typeof own.grid === "object") state.settings[id] = cleanSettings({ grid: own.grid });
+        if (!state.regions[id] && Array.isArray(own.regions)) state.regions[id] = own.regions.map(cleanRegion).filter(Boolean).slice(0, MAX_REGIONS);
+        if (state.sight[id] === undefined && typeof own.sight === "boolean") state.sight[id] = own.sight;
+        if (!state.settings[id]) {
+          if (own.settings && typeof own.settings === "object") state.settings[id] = cleanSettings(own.settings);
+          else if (own.grid && typeof own.grid === "object") state.settings[id] = cleanSettings({ grid: own.grid });
+        }
       }
       // Which FG image the scene came from, and its size: to place an encounter's tokens where FG had them.
       // base: the picture layer's place in FG (a newer module's origin is the picture's top left): encounters' spots are read from it.
