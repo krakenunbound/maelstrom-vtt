@@ -658,7 +658,7 @@ function applyBookFixes({ bookId, bookFile, bookInfo, selection, mapState, bookE
   }
 
   // Release module cache so subsequent opens read the updated .kpack immediately
-  releaseModuleCaches();
+  if (typeof releaseModuleCaches === "function") releaseModuleCaches();
 
   return {
     ...summary,
