@@ -29,8 +29,11 @@ Put `.kpack` files in the **packs folder**:
 
 Set `KRAKEN_PACKS` to use another folder. Maelstrom creates the folder, with
 its `README.md`, when it starts. It holds a folder per game (`AD&D 2E`, `D&D 5E`,
-`Any`...), each with that game's packs; Maelstrom reads packs up to two folders
-down (its `Wizards` folder holds character wizards, not books).
+`Any`...), and inside each game folder you can nest subfolders freely (for
+example `Rulesets/`, `Adventure Modules/A Series/`, `Supplemental Materials/`,
+`Tools/`); Maelstrom recursively scans nested folders up to 8 levels deep,
+skipping hidden dot-folders and `Wizards` (which holds character wizards, not
+books).
 **Modules > Packs > Open folder** opens it. Copy the folder to another
 computer and every book comes along; that computer needs no Fantasy Grounds.
 

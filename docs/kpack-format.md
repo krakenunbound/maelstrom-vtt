@@ -20,17 +20,31 @@ Packs live in the **packs folder**, one folder per game:
 
 ```text
 Documents/Maelstrom VTT/Packs/
-  AD&D 2E/            B2 The Keep on the Borderlands (AD&D 2E).kpack, ...
+  AD&D 2E/
+    Rulesets/               AD&D 2E Players Handbook.kpack, ...
+    Adventure Modules/
+      A Series/             A0–A4
+      B Series/             B1–B5
+      I Series/             I13 AP1 ...
+      N Series/             Against the Cult of the Reptile God (N1).kpack
+    Supplemental Materials/
+      Class & Race Handbooks/
+      Accessories/
+      Campaign Settings/
+      OSRIC/
+    Tools/                  Krits & Fumbles, One-Shot Pregens
   D&D 5E/
   Castles & Crusades/
   Any/                packs for every game (tokens, maps, art, generic tables)
   Tide Study/         Tide Almanac.kpack (the example below)
 ```
 
-- The folder name is the pack's `ruleset` (section 3). Maelstrom reads packs up
-  to two folders down, and the pack's own description, not its folder, decides
-  which campaigns see it and where it is filed. A pack in the wrong folder still
-  works.
+- The top-level folder name is the pack's `ruleset` (section 3), and packs can
+  be organized freely inside nested category/series subfolders (e.g., `Rulesets`,
+  `Adventure Modules`, `Supplemental Materials`, `Tools`). Maelstrom recursively
+  scans nested folders up to 8 levels deep (skipping hidden dot-folders and
+  `Wizards`), and the pack's own description, not its folder, decides which
+  campaigns see it and where it is filed. A pack in another folder still works.
 - `KRAKEN_PACKS` moves the packs folder (tests use this).
 - **Adding one while playing:** put the file in its folder, or drop it on
   **Folders > Books & modules** in the GM's app (the folder button along the

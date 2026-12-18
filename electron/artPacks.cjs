@@ -88,18 +88,25 @@ function locate(file, name) {
   }
 }
 
-// The art packs in a folder: { file, manifest, entries } each (one that cannot be read is left out). kind: the
-// manifest's kind ("sound-pack" for the sound packs, read the same way).
+// The art packs in a folder (including nested subfolders): { file, manifest, entries } each (one that cannot be read is
+// left out). kind: the manifest's kind ("sound-pack" for the sound packs, read the same way).
 function packsIn(folder, kind = "art-pack") {
-  let names = [];
-  try {
-    names = fs.readdirSync(folder).filter((name) => PACK.test(name));
-  } catch {
-    return [];
-  }
+  const files = [];
+  const walk = (dir, depth) => {
+    let entries;
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (entry.isFile() && PACK.test(entry.name)) files.push(path.join(dir, entry.name));
+      else if (entry.isDirectory() && depth < 8 && !entry.name.startsWith(".") && entry.name !== "Wizards") walk(path.join(dir, entry.name), depth + 1);
+    }
+  };
+  walk(folder, 0);
   const out = [];
-  for (const name of names.sort()) {
-    const file = path.join(folder, name);
+  for (const file of files.sort()) {
     try {
       const { manifest, entries } = indexOf(file);
       if (manifest?.kind === kind) out.push({ file, manifest, entries });

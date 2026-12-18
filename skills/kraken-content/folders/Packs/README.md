@@ -25,10 +25,31 @@ Dice > Table & Display Rules**. The `Dice` folder is for appearance.
 
 ## Names and layout
 
-- One folder per game: `AD&D 2E`, `D&D 5E`, `Castles & Crusades`, `Any` (packs
-  for every game), and so on, each holding that game's `.kpack` files.
-  Maelstrom reads packs up to two folders down; a pack's own description, not
-  its folder, decides where it shows. A custom wizard stays in `game.json`.
+- One top-level folder per game: `AD&D 2E`, `D&D 5E`, `Castles & Crusades`, `Any`
+  (packs for every game), and so on. Inside any game folder you can organize
+  `.kpack` files into nested subfolders by type and series — for example:
+
+```text
+Packs/
+  AD&D 2E/
+    Rulesets/
+    Adventure Modules/
+      A Series/
+      B Series/
+      I Series/
+      N Series/
+    Supplemental Materials/
+      Class & Race Handbooks/
+      Accessories/
+      Campaign Settings/
+      OSRIC/
+    Tools/
+```
+
+- Maelstrom recursively scans nested folders (up to 8 levels deep), skipping
+  hidden dot-folders (such as `.enrich-backup`) and `Wizards`. A pack's own
+  description (`kraken-pack.json`), not its folder, decides which campaigns see
+  it and how **Modules** groups it. A custom wizard stays in `game.json`.
 - A pack is named after its book: `B2 The Keep on the Borderlands (AD&D
   2E).kpack`. Maelstrom finds a pack by the book's name inside it or by its
   file name, so renaming the file is harmless.

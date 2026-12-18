@@ -552,6 +552,7 @@ function createBookShelf({ folder, cache = "", also = [], packsFolder = "", modu
       return 0;
     }
   };
+  const MAX_PACK_DEPTH = 8;
   const gameFolders = (dir, depth = 1) => {
     try {
       const out = [];
@@ -559,7 +560,7 @@ function createBookShelf({ folder, cache = "", also = [], packsFolder = "", modu
         if (!entry.isDirectory() || entry.name.startsWith(".") || entry.name === "Wizards") continue;
         const sub = path.join(dir, entry.name);
         out.push(timeOf(sub));
-        if (depth < 2) out.push(...gameFolders(sub, depth + 1));
+        if (depth < MAX_PACK_DEPTH) out.push(...gameFolders(sub, depth + 1));
       }
       return out;
     } catch {
@@ -596,8 +597,8 @@ function createBookShelf({ folder, cache = "", also = [], packsFolder = "", modu
         /* a folder not there */
       }
     }
-    // Packs are kept in a folder per game (Packs/AD&D 2E, Packs/Any..., and the packs Maelstrom ships the same way):
-    // their packs too, two levels down.
+    // Packs are kept in a folder per game (Packs/AD&D 2E, Packs/Any..., and the packs Maelstrom ships the same way)
+    // and may be organized into nested subfolders (e.g. Rulesets, Adventure Modules/A Series, Supplemental Materials, Tools).
     for (const packsRoot of [...also, ...(packsFolder ? [packsFolder] : [])]) {
       const walk = (dir, depth) => {
         let found = [];
@@ -614,7 +615,7 @@ function createBookShelf({ folder, cache = "", also = [], packsFolder = "", modu
           } catch {
             /* an unreadable subfolder is left out */
           }
-          if (depth < 2) walk(sub, depth + 1);
+          if (depth < MAX_PACK_DEPTH) walk(sub, depth + 1);
         }
       };
       walk(packsRoot, 1);

@@ -238,7 +238,7 @@ const described = new Map(); // file -> { key, manifest }
 function packIndex(folder = packFolder()) {
   const byName = new Map();
   let entries = [];
-  // A folder per game (Packs/AD&D 2E...): packs two levels down too; never a hidden folder or the wizards'.
+  // A folder per game (Packs/AD&D 2E...) with arbitrary nested category/series subfolders; never a hidden folder or the wizards'.
   // Read a level at a time (the shipped packs sit inside the app's archive, which lists one folder at a time).
   const walk = (dir, prefix, depth) => {
     let found;
@@ -249,7 +249,7 @@ function packIndex(folder = packFolder()) {
     }
     for (const entry of found) {
       if (entry.isFile() && isPack(entry.name)) entries.push(prefix + entry.name);
-      else if (entry.isDirectory() && depth < 2 && !entry.name.startsWith(".") && entry.name !== "Wizards") walk(path.join(dir, entry.name), `${prefix}${entry.name}${path.sep}`, depth + 1);
+      else if (entry.isDirectory() && depth < 8 && !entry.name.startsWith(".") && entry.name !== "Wizards") walk(path.join(dir, entry.name), `${prefix}${entry.name}${path.sep}`, depth + 1);
     }
   };
   walk(folder, "", 0);
