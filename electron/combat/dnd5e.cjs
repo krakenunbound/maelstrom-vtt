@@ -137,7 +137,7 @@ function create(services) {
     if (why) throw new Error(`${entry.name} is ${why.toLowerCase()} and cannot act.`);
   }
 
-  async function attack5e(plan, from) {
+  async function attack5e(plan, from, _attackOptions, _rolledOn, opts = {}) {
     const source = plan.entry;
     mustAct(source);
     const formulaFor = (target, advantage, disadvantage = false) => {
