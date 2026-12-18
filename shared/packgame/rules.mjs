@@ -717,7 +717,7 @@ export function fromPregen(pregen, lib) {
     data.hp.misc = hpWanted - (rolledPart + fixedPart);
   }
   if (Array.isArray(src.spells)) data.spellbook = src.spells.map(String);
-  else if (typeof src.spells === "string" && src.spells.trim()) data.spellbook = src.spells.split(/[,;\n]/).map((s) => s.trim()).filter(Boolean);
+  else if (typeof src.spells === "string" && src.spells.trim()) data.spellbook = src.spells.split(/[,;\n]/).map((/** @type {string} */ s) => s.trim()).filter(Boolean);
   const out = derive(data, lib);
   if (src.ac !== undefined && num(out.ac?.total, NaN) !== num(src.ac, NaN)) problems.push(`The book gives AC ${src.ac}; its gear makes ${out.ac?.total}.`);
   return { name: built.name, data: out, problems };
