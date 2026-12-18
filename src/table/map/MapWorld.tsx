@@ -255,7 +255,24 @@ export function MapWorld({ model }: { model: MapModel }) {
           })}
         </svg>
       ) : null}
-      {gm ? <RegionShapes regions={map.regions} width={frame.worldWidth} height={frame.worldHeight} scale={camera.scale} reveal={(id, on) => actions.trap?.("reveal", { region: id, on })} /> : <RevealedTraps traps={map.traps} width={frame.worldWidth} height={frame.worldHeight} scale={camera.scale} />}
+      {gm ? (
+        <RegionShapes
+          regions={map.regions}
+          width={frame.worldWidth}
+          height={frame.worldHeight}
+          scale={camera.scale}
+          reveal={(id, on) => actions.trap?.("reveal", { region: id, on })}
+          triggerTeleport={(id) =>
+            actions.region?.("trigger", {
+              id,
+              ...(model.gestures.picked.length > 1 ? { tokenIds: model.gestures.picked } : {}),
+              ...(model.gestures.selected ? { fallbackTokenIds: [model.gestures.selected] } : {}),
+            })
+          }
+        />
+      ) : (
+        <RevealedTraps traps={map.traps} width={frame.worldWidth} height={frame.worldHeight} scale={camera.scale} />
+      )}
       {gm && (settingsOpen || (editorOpen && editTab === "lights")) ? <MapSoundMarkers sounds={map.mapSounds} perFoot={size / (scene.grid.distance > 0 ? scene.grid.distance : 5)} width={frame.worldWidth} height={frame.worldHeight} scale={camera.scale} /> : null}
       <TokenPaths tokens={tokens} scene={scene} diagonal={diagonal} units={units} terrain={map.terrain} width={frame.worldWidth} height={frame.worldHeight} scale={camera.scale} />
       <MoveRequestGhosts requests={map.moveRequests} tokens={tokens} width={frame.worldWidth} height={frame.worldHeight} scale={camera.scale} />

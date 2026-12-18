@@ -5757,6 +5757,8 @@ label.set-row { cursor: pointer; }
   color: var(--text);
 }
 :root:is([data-theme="parchment"], [data-theme="modern-light"]) .map-window > .scene-bar { background: #14171c; }
+.viewport .map-blackout { position: absolute; inset: 0; z-index: 60; background: #000000; opacity: 1; pointer-events: all; transition: opacity 0.06s linear; }
+.viewport .map-blackout.fading { opacity: 0; pointer-events: none; transition: opacity 0.55s ease-out; }
 
 /* ==========================================================================
    Accessibility (Settings > You at the table; src/ui/accessibility.ts).

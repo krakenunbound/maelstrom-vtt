@@ -9,7 +9,25 @@ import type { SceneSettingsPatch } from "../SceneSettings";
 // kraken_map_undo).
 export type EditTab = "walls" | "lights" | "mask" | "text" | "grid" | "paint" | "fx" | "images" | "regions";
 export type EditTool = "select" | "pick" | "marquee" | "line" | "rect" | "poly" | "light" | "cell" | "text" | "number" | "free" | "ellipse" | "grid" | null;
-export type RegionDraft = { kind: "trap" | "pit" | "difficult" | "teleport"; name: string; note: string; damage: string; damageType: string; saveAttr: string; saveDc: string; cost: number; to: string };
+export type RegionDraft = {
+  kind: "trap" | "pit" | "difficult" | "teleport";
+  name: string;
+  note: string;
+  damage: string;
+  damageType: string;
+  saveAttr: string;
+  saveDc: string;
+  cost: number;
+  to: string;
+  teleportScope: "single" | "region" | "nearby";
+  teleportRadius: number;
+  teleportTrigger: "enter" | "door-close" | "manual";
+  teleportRotate: 0 | 90 | 180 | 270;
+  teleportSilent: boolean;
+  teleportSyncDoors: boolean;
+  teleportClearFog: boolean;
+  teleportBlackout: number;
+};
 
 // What the Paint tab draws next.
 export type PaintStyle = { color: string; width: number; alpha: number; fill: string | null; fillAlpha: number; group: string };
@@ -67,6 +85,8 @@ export type MapEditorProps = {
   tileUrl: (id: string) => string;
   regionDraft: RegionDraft;
   setRegionDraft: (draft: RegionDraft) => void;
+  pickedTokens?: string[];
+  selectedToken?: string | null;
   actions: {
     tile: (action: string, payload?: Record<string, unknown>) => void;
     fx: (action: string, payload?: Record<string, unknown>) => void;

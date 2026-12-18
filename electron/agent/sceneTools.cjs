@@ -210,11 +210,13 @@ const TOOLS = [
     description:
       "Regions of the map (Map Studio's Traps & regions, a bundle's Foundry regions), played at the table: trap and pit (a player's token that steps in stops on its first square and is held there, only that token, the others go on; the GM is told its name and note in a line only the GM sees; a trap's trap {damage (dice), damageType, save {attribute, dc}, half, effect {label, duration}, auto roll|apply} says what it does and how much the table does by itself), difficult (moving through costs more: cost 2 makes each square count double on the ruler), teleport (whoever steps in goes to its destination: to = another region's name, or {x, y} in scene pixels, or {sceneId, x, y} on a scene the table has opened). Players are never sent traps, pits, teleports or notes, but a trap or pit the GM reveals (revealed true): its outline alone. action list (default); add (kind, name, note, points [x, y, ...] in scene pixels or rect {col, row, cols, rows} in squares (on the grid as set: its offset, a cell's own height when not square; not on a hex grid), cost, to, trap); update (id and any of those, on false to switch it off, revealed true or false); remove (id); held (the tokens traps hold, with the save and damage rolled so far); save, damage, roll (both), apply (rolls what is left, applies the damage through the tracker, half or none on a save, the effect on a failed save, and lets the token go), release (tokenId: let it go as it is).",
     inputSchema: object({
-      action: { type: "string", enum: ["list", "add", "update", "remove", "held", "save", "damage", "roll", "apply", "release"] },
+      action: { type: "string", enum: ["list", "add", "update", "remove", "trigger", "held", "save", "damage", "roll", "apply", "release"] },
       id: string("Region id"),
       tokenId: string("save, damage, roll, apply, release: the token a trap holds"),
+      tokenIds: { type: "array", items: { type: "string" }, description: "trigger: optional explicit token ids to teleport" },
       revealed: { type: "boolean", description: "update: a trap or pit shown to the players (its outline only)" },
       trap: { type: "object", description: "A trap's or pit's: {damage: \"2d6\", damageType, save: {attribute, dc}, half, effect: {label, duration}, auto: \"roll\" | \"apply\"}" },
+      teleport: { type: "object", description: "Teleport options: {scope: \"single\"|\"region\"|\"nearby\", radius, trigger: \"enter\"|\"door-close\"|\"manual\", rotate: 0|90|180|270, preserveRelative, silent, syncDoors, clearFog}" },
       kind: { type: "string", enum: ["trap", "pit", "difficult", "teleport"] },
       name: string("Its name"),
       note: string("The GM's note: what happens"),
@@ -238,6 +240,7 @@ const TOOLS = [
       if (["save", "damage", "roll", "apply", "release"].includes(action)) return needTable(ctx).resolveTrap(args.tokenId, action).then(out);
       if (action === "add") return out(map.addRegion(rest, seat));
       if (action === "update") return out(map.updateRegion(String(id ?? ""), rest, seat));
+      if (action === "trigger") return out(map.triggerTeleport(String(id ?? ""), seat, { tokenIds: Array.isArray(args.tokenIds) ? args.tokenIds : null }));
       map.removeRegion(String(id ?? ""), seat);
       return out({ removed: id });
     },

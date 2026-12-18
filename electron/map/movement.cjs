@@ -25,6 +25,7 @@ function createMapMovement(ctx) {
     polygonFor,
     masked,
     exploredFor,
+    resetExplored,
     units,
     diagonalNow,
     squareCenter,
@@ -67,6 +68,208 @@ function createMapMovement(ctx) {
     return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 };
   };
 
+  const regionBounds = (region) => {
+    const xs = region.points.filter((_, index) => index % 2 === 0);
+    const ys = region.points.filter((_, index) => index % 2 === 1);
+    return { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
+  };
+
+  const pointToBoundsDist = (x, y, b) => {
+    const dx = x < b.minX ? b.minX - x : x > b.maxX ? x - b.maxX : 0;
+    const dy = y < b.minY ? b.minY - y : y > b.maxY ? y - b.maxY : 0;
+    return Math.hypot(dx, dy);
+  };
+
+  const rotateOffset = (dx, dy, deg) => {
+    if (deg === 90) return { dx: -dy, dy: dx };
+    if (deg === 180) return { dx: -dx, dy: -dy };
+    if (deg === 270) return { dx: dy, dy: -dx };
+    return { dx, dy };
+  };
+
+  const doorGroupOf = (wall) => {
+    if (typeof wall.group === "string" && wall.group) return wall.group;
+    const match = /^(fg-.+)-\d+$/.exec(String(wall.id ?? ""));
+    return match ? match[1] : wall.id;
+  };
+
+  const nearestDoorWall = (pt, maxDist, excludeGroup = null) => {
+    let best = null;
+    let bestDist = maxDist;
+    for (const wall of wallsHere()) {
+      if (!(wall.door > 0)) continue;
+      const g = doorGroupOf(wall);
+      if (excludeGroup && g === excludeGroup) continue;
+      const mx = (wall.x1 + wall.x2) / 2;
+      const my = (wall.y1 + wall.y2) / 2;
+      const d = Math.hypot(mx - pt.x, my - pt.y);
+      if (d < bestDist) {
+        bestDist = d;
+        best = wall;
+      }
+    }
+    return best;
+  };
+
+  function resolveTeleportTarget(region) {
+    const scene = getScene();
+    const dest = region.to;
+    if (typeof dest === "string" && dest) {
+      const named = regionsHere().find((item) => item.name.toLowerCase() === dest.toLowerCase() && item.id !== region.id);
+      if (named) return { sceneId: scene.id, point: regionCentre(named), region: named };
+      return null;
+    }
+    if (dest && typeof dest === "object" && Number.isFinite(Number(dest.x)) && Number.isFinite(Number(dest.y))) {
+      const sceneId = typeof dest.sceneId === "string" && dest.sceneId ? dest.sceneId : scene.id;
+      return { sceneId, point: { x: Number(dest.x), y: Number(dest.y) }, region: null };
+    }
+    return null;
+  }
+
+  // Execute a teleport region: supports single-token, whole-room, room+nearby party, or DM-selected tokens,
+  // relative formation + 90/180/270 clockwise rotation, silent door-state sync, explored fog reset, and cross-scene transfer.
+  function executeTeleport(region, { triggeringToken = null, tokenIds = null, fallbackTokenIds = null, seat, notify = true } = {}) {
+    const scene = getScene();
+    const geometry = getGeometry();
+    if (!scene || !region || region.kind !== "teleport") return { moved: [], sceneId: scene?.id ?? null };
+    const target = resolveTeleportTarget(region);
+    if (!target) return { moved: [], sceneId: scene.id };
+    const cfg = region.teleport ?? {};
+    const scope = cfg.scope ?? "single";
+    const rot = cfg.rotate === 90 || cfg.rotate === 180 || cfg.rotate === 270 ? cfg.rotate : 0;
+    const preserve = Boolean(cfg.preserveRelative || rot > 0);
+    const list = tokensHere();
+
+    let movers = [];
+    if (Array.isArray(tokenIds) && tokenIds.length) {
+      const wanted = new Set(tokenIds.map(String));
+      movers = list.filter((t) => wanted.has(t.id));
+    } else if (scope === "single" && triggeringToken) {
+      movers = [triggeringToken];
+    } else {
+      const inside = list.filter((t) => geometry.pointInPolygon(t.x, t.y, region.points));
+      const set = new Set(inside);
+      if (triggeringToken) set.add(triggeringToken);
+      if (scope === "nearby") {
+        const bounds = regionBounds(region);
+        const gridPx = geometry.gridSize(scene);
+        const gridDist = scene.grid?.distance > 0 ? scene.grid.distance : 5;
+        const radiusPx = ((Number(cfg.radius) || 20) / gridDist) * gridPx;
+        for (const t of list) {
+          if (set.has(t) || t.hidden) continue;
+          // Pull nearby party/friendly tokens (e.g. standing right outside the doorway) without sucking in monsters behind stone walls.
+          if (t.faction !== "friend" && !t.owner) continue;
+          if (pointToBoundsDist(t.x, t.y, bounds) <= radiusPx) set.add(t);
+        }
+      }
+      movers = [...set];
+      if (!movers.length && Array.isArray(fallbackTokenIds) && fallbackTokenIds.length) {
+        const fb = new Set(fallbackTokenIds.map(String));
+        movers = list.filter((t) => fb.has(t.id));
+      }
+    }
+    if (!movers.length) return { moved: [], sceneId: target.sceneId };
+
+    const srcCenter = regionCentre(region);
+    const dstCenter = target.point;
+    const crossScene = target.sceneId !== scene.id;
+
+    // Silent door sync on same-scene teleports (e.g. B1 Room 15 -> Room 16 matches door open/closed state with zero sound/chat).
+    if (!crossScene && cfg.syncDoors) {
+      const maxDoorDist = geometry.gridSize(scene) * 4.5;
+      const srcDoor = nearestDoorWall(srcCenter, maxDoorDist);
+      if (srcDoor) {
+        const srcGroup = doorGroupOf(srcDoor);
+        const dstDoor = nearestDoorWall(dstCenter, maxDoorDist, srcGroup);
+        if (dstDoor) {
+          const doors = doorsHere();
+          const srcState = srcDoor.id in doors ? doors[srcDoor.id] : srcDoor.ds;
+          const dstGroup = doorGroupOf(dstDoor);
+          for (const side of wallsHere()) {
+            if ((side.door > 0 || (side.toggle && side.toggle !== "none")) && doorGroupOf(side) === dstGroup) {
+              doors[side.id] = srcState;
+            }
+          }
+        }
+      }
+    }
+
+    const moved = [];
+    if (crossScene) {
+      if (!Array.isArray(state.tokens[target.sceneId])) state.tokens[target.sceneId] = [];
+      const there = state.tokens[target.sceneId];
+      const gridPx = geometry.gridSize(scene);
+      movers.forEach((token, idx) => {
+        if (there.length >= MAX_TOKENS) return;
+        let nx = dstCenter.x;
+        let ny = dstCenter.y;
+        if (preserve) {
+          const r = rotateOffset(token.x - srcCenter.x, token.y - srcCenter.y, rot);
+          nx = Math.round(dstCenter.x + r.dx);
+          ny = Math.round(dstCenter.y + r.dy);
+        } else if (idx > 0) {
+          const angle = ((idx - 1) * Math.PI) / 4;
+          const ring = Math.floor((idx - 1) / 8) + 1;
+          nx = Math.round(dstCenter.x + Math.cos(angle) * gridPx * ring);
+          ny = Math.round(dstCenter.y + Math.sin(angle) * gridPx * ring);
+        }
+        const atIdx = list.indexOf(token);
+        if (atIdx >= 0) list.splice(atIdx, 1);
+        there.push({ ...token, x: nx, y: ny });
+        state.moveLog.delete(logKey(token));
+        moved.push({ id: token.id, name: token.name, x: nx, y: ny });
+      });
+    } else {
+      const origin = geometry.sceneOrigin(scene);
+      const clamp = (p) => ({
+        x: Math.min(origin.x + scene.width, Math.max(origin.x, p.x)),
+        y: Math.min(origin.y + scene.height, Math.max(origin.y, p.y)),
+      });
+      const occupied = new Set();
+      for (const token of movers) {
+        const from = { x: token.x, y: token.y };
+        let rawTarget;
+        if (preserve) {
+          const r = rotateOffset(token.x - srcCenter.x, token.y - srcCenter.y, rot);
+          rawTarget = clamp({ x: dstCenter.x + r.dx, y: dstCenter.y + r.dy });
+        } else {
+          rawTarget = clamp(dstCenter);
+        }
+        let snapped = geometry.snapCenter(scene, rawTarget.x, rawTarget.y, sizeOf(token));
+        const keyOf = (p) => `${Math.round(p.x)},${Math.round(p.y)}`;
+        if (occupied.has(keyOf(snapped))) {
+          snapped = freeSpot(snapped, sizeOf(token), { throughWalls: false });
+        }
+        occupied.add(keyOf(snapped));
+        token.x = snapped.x;
+        token.y = snapped.y;
+        delete token.held;
+        if (cfg.silent) {
+          state.moveLog.delete(logKey(token));
+        } else if (snapped.x !== from.x || snapped.y !== from.y) {
+          const log = [...logOf(token), { from, to: { ...snapped }, by: seat?.name ?? "GM" }].slice(-200);
+          state.moveLog.set(logKey(token), log);
+        }
+        moved.push({ id: token.id, name: token.name, x: snapped.x, y: snapped.y });
+      }
+      // Clear explored Fog of War for teleported players so previously explored corridors do not betray the new location.
+      if (cfg.clearFog && resetExplored) {
+        const dmSeat = { role: "dm", name: "GM" };
+        if (tableOptions().partyVision) {
+          resetExplored("", dmSeat);
+        } else {
+          const owners = new Set(movers.map((t) => t.owner).filter(Boolean));
+          for (const owner of owners) resetExplored(owner, dmSeat);
+        }
+      }
+    }
+
+    if (notify && moved.length) {
+      onRegion({ region, token: triggeringToken ?? movers[0], moved, seat: seat ?? { role: "dm", name: "GM" }, sceneId: scene.id, targetSceneId: target.sceneId });
+    }
+    return { moved, sceneId: target.sceneId };
+  }
+
   // Where a move from a to b first steps into a trap, pit or teleport it did not start in.
   function enteredRegion(a, b) {
     const scene = getScene();
@@ -102,31 +305,33 @@ function createMapMovement(ctx) {
     if (seat.role !== "dm") {
       const hit = enteredRegion(from, at);
       if (hit) {
-        sprang = hit.region;
         if (hit.region.kind === "teleport") {
-          const dest = hit.region.to;
-          const named = typeof dest === "string" && dest ? regionsHere().find((item) => item.name.toLowerCase() === dest.toLowerCase() && item !== hit.region) : null;
-          if (dest && typeof dest === "object" && dest.sceneId && dest.sceneId !== scene.id) {
-            // To another scene (one the table has opened before): the token goes there.
-            const there = state.tokens[dest.sceneId];
-            if (Array.isArray(there) && there.length < MAX_TOKENS) {
-              tokensHere().splice(tokensHere().indexOf(token), 1);
-              there.push({ ...token, x: dest.x, y: dest.y });
-              state.moveLog.delete(logKey(token));
-              // The GM is told, as for a teleport on this scene.
-              onRegion({ region: sprang, token, seat, sceneId: scene.id });
-              return { blocked: result.blocked, sprang, gone: dest.sceneId };
+          const trigger = hit.region.teleport?.trigger ?? "enter";
+          if (trigger === "enter") {
+            // Position token inside region first so relative offset calculations use the landing spot.
+            token.x = at.x;
+            token.y = at.y;
+            const res = executeTeleport(hit.region, { triggeringToken: token, seat, notify: true });
+            if (res.sceneId && res.sceneId !== scene.id) {
+              return { blocked: result.blocked, sprang: hit.region, gone: res.sceneId };
             }
-          } else if (named || (dest && typeof dest === "object")) {
-            const point = named ? regionCentre(named) : dest;
-            at = geometry.snapCenter(scene, point.x, point.y, sizeOf(token));
+            return { blocked: result.blocked, sprang: hit.region };
           }
-        } else {
-          // A trap or pit: the token stops on the first square of it.
-          const stop = geometry.snapCenter(scene, hit.at.x, hit.at.y, sizeOf(token));
-          at = geometry.pointInPolygon(stop.x, stop.y, hit.region.points) ? stop : { x: Math.round(hit.at.x), y: Math.round(hit.at.y) };
-          if (!tester) token.held = { region: hit.region.id, name: hit.region.name, at: Date.now() };
+          // For "manual" or "door-close" teleports, let the player walk in uninterrupted and quietly alert the GM.
+          token.x = at.x;
+          token.y = at.y;
+          if (at.x !== from.x || at.y !== from.y) {
+            const log = [...logOf(token), { from, to: { ...at }, by: seat.name, ...(dragNow ? { drag: dragNow } : {}) }].slice(-200);
+            state.moveLog.set(logKey(token), log);
+          }
+          onRegion({ region: hit.region, token, seat, sceneId: scene.id, pendingTeleport: true });
+          return { blocked: result.blocked, sprang: null };
         }
+        sprang = hit.region;
+        // A trap or pit: the token stops on the first square of it.
+        const stop = geometry.snapCenter(scene, hit.at.x, hit.at.y, sizeOf(token));
+        at = geometry.pointInPolygon(stop.x, stop.y, hit.region.points) ? stop : { x: Math.round(hit.at.x), y: Math.round(hit.at.y) };
+        if (!tester) token.held = { region: hit.region.id, name: hit.region.name, at: Date.now() };
       }
     }
     token.x = at.x;
@@ -707,6 +912,36 @@ function createMapMovement(ctx) {
       if (token.recordId && records.get(token.recordId)?.type === "character") markEntered(token.recordId);
       changed({ keepVision: true });
       return token;
+    },
+    // GM manual trigger for any teleport region (supports selected tokens, whole room, or room + nearby party).
+    triggerTeleport(regionId, seat, { tokenIds = null, fallbackTokenIds = null } = {}) {
+      if (seat.role !== "dm") throw new Error("Only the GM can trigger teleports.");
+      const scene = getScene();
+      if (!scene) throw new Error("No scene is open.");
+      const region = regionsHere().find((item) => item.id === regionId && item.kind === "teleport");
+      if (!region) throw new Error(`No teleport region ${regionId}.`);
+      const res = executeTeleport(region, { tokenIds, fallbackTokenIds, seat, notify: true });
+      if (res.moved.length) changed();
+      return res;
+    },
+    // Automatic "door-close" teleport hook: when a door closes next to an armed door-close teleport region with tokens inside.
+    handleDoorClosed(wall, seat) {
+      const scene = getScene();
+      const geometry = getGeometry();
+      if (!scene || !wall) return null;
+      const closedGroup = doorGroupOf(wall);
+      const maxDoorDist = geometry.gridSize(scene) * 4.5;
+      for (const region of regionsHere()) {
+        if (!region.on || region.kind !== "teleport" || region.teleport?.trigger !== "door-close") continue;
+        const nearDoor = nearestDoorWall(regionCentre(region), maxDoorDist);
+        if (!nearDoor || doorGroupOf(nearDoor) !== closedGroup) continue;
+        const hasOccupant = tokensHere().some((t) => geometry.pointInPolygon(t.x, t.y, region.points));
+        if (!hasOccupant) continue;
+        const res = executeTeleport(region, { seat, notify: true });
+        if (res.moved.length) changed();
+        return res;
+      }
+      return null;
     },
   };
 }

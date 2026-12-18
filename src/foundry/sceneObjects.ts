@@ -85,8 +85,19 @@ export type SceneRegion = {
   kind?: "trap" | "pit" | "difficult" | "teleport" | null;
   note?: string;
   cost?: number;
-  // A teleport's destination (a Foundry module's stairs to another floor's map, as its pack keeps them).
-  to?: { sceneId: string; x: number; y: number };
+  // A teleport's destination (another region's name, same-scene {x, y}, or cross-floor {sceneId, x, y}) and behaviour options.
+  to?: string | { sceneId?: string; x: number; y: number };
+  teleport?: {
+    scope?: "single" | "region" | "nearby";
+    radius?: number;
+    trigger?: "enter" | "door-close" | "manual";
+    rotate?: 0 | 90 | 180 | 270;
+    preserveRelative?: boolean;
+    silent?: boolean;
+    syncDoors?: boolean;
+    clearFog?: boolean;
+    blackoutSeconds?: number;
+  };
 };
 
 export const CATEGORY_COLOR: Record<WallCategory, string> = {
@@ -386,11 +397,34 @@ export function readRegions(value: unknown): SceneRegion[] {
     const explicitKind = rawKind === "trap" || rawKind === "pit" || rawKind === "difficult" || rawKind === "teleport" ? rawKind : null;
     const types = (Array.isArray(region.behaviors) ? region.behaviors : []).map((behavior) => asString(asRecord(behavior)?.type, "")).filter(Boolean);
     const kind = explicitKind ?? (types.includes("teleportToken") ? "teleport" : types.includes("pauseGame") ? (/pit/i.test(name) ? "pit" : "trap") : types.includes("modifyMovementCost") || /difficult/i.test(name) ? "difficult" : /pit/i.test(name) ? "pit" : isTrap(name) ? "trap" : null);
-    const to = asRecord(region.to) ?? asRecord(asRecord(asRecord(region.flags)?.kraken)?.to);
-    const destination = to && typeof to.sceneId === "string" ? { to: { sceneId: to.sceneId, x: asNumber(to.x, 0), y: asNumber(to.y, 0) } } : {};
+    const krakenFlags = asRecord(asRecord(region.flags)?.kraken);
+    const rawTo = region.to ?? krakenFlags?.to;
+    const toObj = asRecord(rawTo);
+    const destination =
+      typeof rawTo === "string" && rawTo.trim()
+        ? { to: rawTo.trim() }
+        : toObj && Number.isFinite(Number(toObj.x)) && Number.isFinite(Number(toObj.y))
+          ? { to: { ...(typeof toObj.sceneId === "string" && toObj.sceneId ? { sceneId: toObj.sceneId } : {}), x: asNumber(toObj.x, 0), y: asNumber(toObj.y, 0) } }
+          : {};
+    const rawTp = asRecord(region.teleport) ?? asRecord(krakenFlags?.teleport);
+    const teleportOpt = rawTp
+      ? {
+          teleport: {
+            ...(rawTp.scope === "single" || rawTp.scope === "region" || rawTp.scope === "nearby" ? { scope: rawTp.scope as "single" | "region" | "nearby" } : {}),
+            ...(typeof rawTp.radius === "number" && Number.isFinite(rawTp.radius) ? { radius: rawTp.radius } : {}),
+            ...(rawTp.trigger === "enter" || rawTp.trigger === "door-close" || rawTp.trigger === "manual" ? { trigger: rawTp.trigger as "enter" | "door-close" | "manual" } : {}),
+            ...(rawTp.rotate === 90 || rawTp.rotate === 180 || rawTp.rotate === 270 ? { rotate: rawTp.rotate as 90 | 180 | 270 } : {}),
+            ...(rawTp.preserveRelative ? { preserveRelative: true } : {}),
+            ...(rawTp.silent ? { silent: true } : {}),
+            ...(rawTp.syncDoors ? { syncDoors: true } : {}),
+            ...(rawTp.clearFog ? { clearFog: true } : {}),
+            ...(typeof rawTp.blackoutSeconds === "number" && Number.isFinite(rawTp.blackoutSeconds) && rawTp.blackoutSeconds > 0 ? { blackoutSeconds: rawTp.blackoutSeconds } : {}),
+          },
+        }
+      : {};
     const note = typeof region.note === "string" && region.note ? { note: region.note } : {};
     const cost = typeof region.cost === "number" && Number.isFinite(region.cost) ? { cost: region.cost } : {};
-    return [{ id: asString(region._id ?? region.id, `region-${index}`), name, trap: Boolean(region.trap) || kind === "trap" || kind === "pit" || isTrap(name), polygons, kind, ...note, ...cost, ...destination }];
+    return [{ id: asString(region._id ?? region.id, `region-${index}`), name, trap: Boolean(region.trap) || kind === "trap" || kind === "pit" || isTrap(name), polygons, kind, ...note, ...cost, ...destination, ...teleportOpt }];
   });
 }
 

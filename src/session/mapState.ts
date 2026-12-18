@@ -87,7 +87,8 @@ export type MoveRequest = {
 };
 
 // A region of the map, the GM's (Map Studio's Traps & regions, a bundle's Foundry regions).
-export type MapRegion = { id: string; kind: "trap" | "pit" | "difficult" | "teleport" | "interior"; name: string; note: string; points: number[]; on: boolean; cost?: number; to?: string | { x: number; y: number; sceneId?: string }; revealed?: boolean; trap?: TrapInfo; darkness?: number; windowLight?: boolean; windowReach?: number };
+export type TeleportInfo = { scope?: "single" | "region" | "nearby"; radius?: number; trigger?: "enter" | "door-close" | "manual"; rotate?: 0 | 90 | 180 | 270; preserveRelative?: boolean; silent?: boolean; syncDoors?: boolean; clearFog?: boolean; blackoutSeconds?: number };
+export type MapRegion = { id: string; kind: "trap" | "pit" | "difficult" | "teleport" | "interior"; name: string; note: string; points: number[]; on: boolean; cost?: number; to?: string | { x: number; y: number; sceneId?: string }; teleport?: TeleportInfo; revealed?: boolean; trap?: TrapInfo; darkness?: number; windowLight?: boolean; windowReach?: number };
 
 // What a trap does when it springs (Map Studio's Traps & regions): auto roll or apply, else the GM rolls.
 export type TrapInfo = { damage?: string; damageType?: string; save?: { attribute: string; dc?: number }; half?: boolean; effect?: { label: string; duration?: number }; auto?: "roll" | "apply" };

@@ -466,6 +466,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     polygonFor,
     masked,
     exploredFor,
+    resetExplored,
     units,
     diagonalNow,
     squareCenter,
@@ -538,6 +539,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
   const wallsOps = createMapWalls({
     state,
     onDoor,
+    onDoorClosed: (wall, seat) => movement.handleDoorClosed(wall, seat),
     getScene: () => scene,
     getGeometry: () => geometry,
     cleanWallBound: cleanWall,
@@ -624,7 +626,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       // Modify Movement Cost difficult terrain, Teleport Token a teleport).
       if (!state.regions[next.id] || (state.regions[next.id].length === 0 && (next.regions?.length ?? 0) > 0)) {
         state.regions[next.id] = (Array.isArray(next.regions) ? next.regions : [])
-          .flatMap((region) => (Array.isArray(region.polygons) ? region.polygons : []).map((points, index) => cleanRegion({ id: `${region.id}-${index}`.slice(0, 64), kind: region.kind ?? (region.trap ? "trap" : null), name: region.name, note: region.note ?? "", points, cost: region.cost, to: region.to })))
+          .flatMap((region) => (Array.isArray(region.polygons) ? region.polygons : []).map((points, index) => cleanRegion({ id: `${region.id}-${index}`.slice(0, 64), kind: region.kind ?? (region.trap ? "trap" : null), name: region.name, note: region.note ?? "", points, cost: region.cost, to: region.to, ...(region.teleport ? { teleport: region.teleport } : {}) })))
           .filter(Boolean)
           .slice(0, MAX_REGIONS);
       }

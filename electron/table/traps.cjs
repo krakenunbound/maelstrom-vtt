@@ -135,13 +135,39 @@ function createTrapHandlers(ctx) {
   // A token stepped into a trap, a pit or a teleport (mapState.cjs): the GM is
   // told, by name and note, in a line only the GM sees, and on the map; a trap
   // locks movement until the GM lets the table go on.
-  function regionSprang({ region, token, seat }, prepOnly) {
+  function regionSprang({ region, token, moved, seat, pendingTeleport }, prepOnly) {
     const map = getMap();
     const agentHandle = getAgentHandle();
-    const what = region.kind === "teleport" ? "stepped into the teleport" : `sprang the ${region.kind}`;
+    const silent = Boolean(region.kind === "teleport" && region.teleport?.silent);
+    const who = Array.isArray(moved) && moved.length > 1 ? moved.map((m) => m.name).join(", ") : token?.name ?? "Party";
+    const what = pendingTeleport
+      ? "entered teleport region (ready to trigger)"
+      : region.kind === "teleport"
+        ? (silent ? "silently teleported via" : "stepped into the teleport")
+        : `sprang the ${region.kind}`;
     const holds = region.kind === "trap" || region.kind === "pit";
-    const line = `${token.name} ${what} "${region.name}"${region.note ? `: ${region.note}` : ""}${holds ? (region.trap?.auto === "apply" ? " (rolled and applied by itself)" : " (it holds them: roll, apply or let them go in Traps sprung)") : ""}`;
+    const line = `${who} ${what} "${region.name}"${region.note ? `: ${region.note}` : ""}${holds ? (region.trap?.auto === "apply" ? " (rolled and applied by itself)" : " (it holds them: roll, apply or let them go in Traps sprung)") : ""}`;
     if (!prepOnly) agentHandle.say(line, "Map", true);
+    // Cinematic teleport blackout: cut players' map to pure black for N seconds while tokens silently relocate & zoom in close.
+    const blackoutSecs = !prepOnly && !pendingTeleport && region.kind === "teleport" ? Number(region.teleport?.blackoutSeconds) || 0 : 0;
+    if (blackoutSecs > 0 && Array.isArray(moved) && moved.length) {
+      const durationMs = Math.round(Math.min(10, Math.max(0.5, blackoutSecs)) * 1000);
+      const avgX = Math.round(moved.reduce((sum, item) => sum + Number(item.x || 0), 0) / moved.length);
+      const avgY = Math.round(moved.reduce((sum, item) => sum + Number(item.y || 0), 0) / moved.length);
+      const movedTokens = map.tokens().filter((t) => moved.some((m) => m.id === t.id));
+      const owners = new Set(movedTokens.map((t) => String(t.owner || "").toLowerCase()).filter(Boolean));
+      for (const [ws, client] of clients) {
+        if (client.role === "dm") {
+          // Also send to DM so Player Vision Preview mode can test the blackout; normal GM view ignores it.
+          send(ws, { type: "map-blackout", durationMs, center: { x: avgX, y: avgY }, previewOnly: true });
+          continue;
+        }
+        if (owners.size === 0 || owners.has(String(client.name || "").toLowerCase())) {
+          const ownMoved = movedTokens.find((t) => sameName(t.owner, client.name));
+          send(ws, { type: "map-blackout", durationMs, center: ownMoved ? { x: ownMoved.x, y: ownMoved.y } : { x: avgX, y: avgY } });
+        }
+      }
+    }
     // Everyone hears it spring (the line is the GM's): a pit's fall, or the trap's own kind by its name, else any trap.
     if (!prepOnly && holds && sounds) {
       const words = `${region.name} ${region.note ?? ""}`;

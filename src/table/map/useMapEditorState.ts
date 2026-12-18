@@ -15,7 +15,25 @@ export function useMapEditorState(startEditing: boolean, sceneIn: MapScene, map:
   const [editTab, setEditTab] = useState<EditTab>("walls");
   const [editTool, setEditTool] = useState<EditTool>(null);
   const [wallKind, setWallKind] = useState<WallKind>("wall");
-  const [regionDraft, setRegionDraft] = useState<RegionDraft>({ kind: "trap", name: "", note: "", damage: "2d6", damageType: "piercing", saveAttr: "dex", saveDc: "14", cost: 2, to: "" });
+  const [regionDraft, setRegionDraft] = useState<RegionDraft>({
+    kind: "trap",
+    name: "",
+    note: "",
+    damage: "2d6",
+    damageType: "piercing",
+    saveAttr: "dex",
+    saveDc: "14",
+    cost: 2,
+    to: "",
+    teleportScope: "single",
+    teleportRadius: 20,
+    teleportTrigger: "enter",
+    teleportRotate: 0,
+    teleportSilent: false,
+    teleportSyncDoors: false,
+    teleportClearFog: false,
+    teleportBlackout: 0,
+  });
   const [tplMove, setTplMove] = useState<{ pointerId: number; id: string; start: Point; origX: number; origY: number; origAngle: number; rotate: boolean; x: number; y: number; angle: number } | null>(null);
   const buildRegionPayload = (points: number[]) => ({
     kind: regionDraft.kind,
@@ -32,7 +50,22 @@ export function useMapEditorState(startEditing: boolean, sceneIn: MapScene, map:
         }
       : {}),
     ...(regionDraft.kind === "difficult" ? { cost: regionDraft.cost } : {}),
-    ...(regionDraft.kind === "teleport" ? { to: regionDraft.to.trim() } : {}),
+    ...(regionDraft.kind === "teleport"
+      ? {
+          to: regionDraft.to.trim(),
+          teleport: {
+            scope: regionDraft.teleportScope,
+            ...(regionDraft.teleportScope === "nearby" ? { radius: regionDraft.teleportRadius } : {}),
+            trigger: regionDraft.teleportTrigger,
+            ...(regionDraft.teleportRotate ? { rotate: regionDraft.teleportRotate, preserveRelative: true } : {}),
+            ...(regionDraft.teleportScope !== "single" ? { preserveRelative: true } : {}),
+            ...(regionDraft.teleportSilent ? { silent: true } : {}),
+            ...(regionDraft.teleportSyncDoors ? { syncDoors: true } : {}),
+            ...(regionDraft.teleportClearFog ? { clearFog: true } : {}),
+            ...(regionDraft.teleportBlackout > 0 ? { blackoutSeconds: regionDraft.teleportBlackout } : {}),
+          },
+        }
+      : {}),
   });
   const interiorRegionPayload = (points: number[]) => {
     const count = (map.regions ?? []).filter((item) => item.kind === "interior").length;

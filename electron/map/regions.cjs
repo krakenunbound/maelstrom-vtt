@@ -24,6 +24,26 @@ function cleanTrap(raw) {
   if (raw.auto === "roll" || raw.auto === "apply") out.auto = raw.auto;
   return Object.keys(out).length ? out : null;
 }
+// Teleport region options: single token vs whole room vs room + nearby party, step-in / door-close / manual DM trigger,
+// clockwise formation rotation (0/90/180/270), silent stealth mode, silent door-state sync, and explored fog reset.
+function cleanTeleport(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const out = {};
+  if (raw.scope === "single" || raw.scope === "region" || raw.scope === "nearby") out.scope = raw.scope;
+  if (raw.radius !== undefined && Number.isFinite(Number(raw.radius))) out.radius = Math.round(Math.min(120, Math.max(5, Number(raw.radius))));
+  if (raw.trigger === "enter" || raw.trigger === "door-close" || raw.trigger === "manual") out.trigger = raw.trigger;
+  const rot = Number(raw.rotate);
+  if (rot === 90 || rot === 180 || rot === 270) out.rotate = rot;
+  if (raw.preserveRelative) out.preserveRelative = true;
+  if (raw.silent) out.silent = true;
+  if (raw.syncDoors) out.syncDoors = true;
+  if (raw.clearFog) out.clearFog = true;
+  if (raw.blackoutSeconds !== undefined && Number.isFinite(Number(raw.blackoutSeconds))) {
+    const secs = Math.round(Math.min(10, Math.max(0, Number(raw.blackoutSeconds))) * 10) / 10;
+    if (secs > 0) out.blackoutSeconds = secs;
+  }
+  return Object.keys(out).length ? out : null;
+}
 function cleanRegion(raw) {
   if (!raw || typeof raw !== "object" || !REGION_KINDS.includes(raw.kind)) return null;
   const points = Array.isArray(raw.points) ? raw.points.map(Number).filter(Number.isFinite).slice(0, 2000) : [];
@@ -55,6 +75,7 @@ function cleanRegion(raw) {
               : to && typeof to === "object" && Number.isFinite(Number(to.x)) && Number.isFinite(Number(to.y))
                 ? { x: Number(to.x), y: Number(to.y), ...(typeof to.sceneId === "string" && to.sceneId ? { sceneId: to.sceneId.slice(0, 80) } : {}) }
                 : "",
+          ...(cleanTeleport(raw.teleport) ? { teleport: cleanTeleport(raw.teleport) } : {}),
         }
       : {}),
   };

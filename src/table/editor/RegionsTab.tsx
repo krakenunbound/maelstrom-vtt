@@ -2,7 +2,12 @@ import { GM } from "../../ui/gmTitle";
 import type { EditTool, RegionDraft, MapEditorProps } from "./editorTypes";
 
 export function RegionsTab(props: MapEditorProps) {
-  const { map, tool, setTool, regionDraft: draft, setRegionDraft: setDraft, actions } = props;
+  const { map, tool, setTool, regionDraft: draft, setRegionDraft: setDraft, actions, pickedTokens, selectedToken } = props;
+  const triggerPayload = (id: string) => ({
+    id,
+    ...(pickedTokens && pickedTokens.length > 1 ? { tokenIds: pickedTokens } : {}),
+    ...(selectedToken ? { fallbackTokenIds: [selectedToken] } : {}),
+  });
   const regions = map.regions ?? [];
   const toolButton = (id: EditTool, icon: string, title: string) => (
     <button key={String(id)} type="button" className={tool === id ? "me-tool on" : "me-tool"} aria-pressed={tool === id} title={title} aria-label={title} data-edit-tool={id ?? "none"} onClick={() => setTool(tool === id ? null : id)}>
@@ -60,10 +65,56 @@ export function RegionsTab(props: MapEditorProps) {
             </label>
           ) : null}
           {draft.kind === "teleport" ? (
-            <label>
-              Destination region name
-              <input value={draft.to} placeholder="Exit pad" onChange={(event) => setDraft({ ...draft, to: event.target.value })} aria-label="Teleport destination" />
-            </label>
+            <>
+              <label>
+                Destination region name
+                <input value={draft.to} placeholder="Exit pad" onChange={(event) => setDraft({ ...draft, to: event.target.value })} aria-label="Teleport destination" />
+              </label>
+              <label>
+                Trigger
+                <select value={draft.teleportTrigger} onChange={(event) => setDraft({ ...draft, teleportTrigger: event.target.value as RegionDraft["teleportTrigger"] })} aria-label="Teleport trigger">
+                  <option value="enter">On step-in</option>
+                  <option value="door-close">On door close</option>
+                  <option value="manual">Manual DM trigger</option>
+                </select>
+              </label>
+              <label>
+                Scope
+                <select value={draft.teleportScope} onChange={(event) => setDraft({ ...draft, teleportScope: event.target.value as RegionDraft["teleportScope"] })} aria-label="Teleport scope">
+                  <option value="single">Single token</option>
+                  <option value="region">Whole room</option>
+                  <option value="nearby">Room + nearby party</option>
+                </select>
+              </label>
+              <label>
+                Rotate formation
+                <select value={String(draft.teleportRotate)} onChange={(event) => setDraft({ ...draft, teleportRotate: Number(event.target.value) as RegionDraft["teleportRotate"] })} aria-label="Teleport rotation">
+                  <option value="0">0° (none)</option>
+                  <option value="90">90° CW</option>
+                  <option value="180">180°</option>
+                  <option value="270">270° CW</option>
+                </select>
+              </label>
+              {draft.teleportScope === "nearby" ? (
+                <label>
+                  Nearby radius (ft)
+                  <input type="number" min={5} max={120} step={5} value={draft.teleportRadius} onChange={(event) => setDraft({ ...draft, teleportRadius: Math.max(5, Math.min(120, Number(event.target.value) || 20)) })} aria-label="Teleport nearby radius" />
+                </label>
+              ) : null}
+              <label title="Cut players' map to pure black for N seconds while tokens relocate & zoom in close (0 = instant)">
+                Blackout (sec)
+                <input type="number" min={0} max={10} step={0.5} value={draft.teleportBlackout} onChange={(event) => setDraft({ ...draft, teleportBlackout: Math.max(0, Math.min(10, Number(event.target.value) || 0)) })} aria-label="Teleport blackout seconds" />
+              </label>
+              <label className="me-check" title="No player notice or sound; keeps illusion hidden">
+                <input type="checkbox" checked={draft.teleportSilent} onChange={(event) => setDraft({ ...draft, teleportSilent: event.target.checked })} /> Silent
+              </label>
+              <label className="me-check" title="Silently match destination door open/closed state to source door">
+                <input type="checkbox" checked={draft.teleportSyncDoors} onChange={(event) => setDraft({ ...draft, teleportSyncDoors: event.target.checked })} /> Sync doors
+              </label>
+              <label className="me-check" title="Clear teleported players' explored fog so old corridors don't spoil the trick">
+                <input type="checkbox" checked={draft.teleportClearFog} onChange={(event) => setDraft({ ...draft, teleportClearFog: event.target.checked })} /> Clear fog
+              </label>
+            </>
           ) : null}
         </div>
         <label className="me-row">
@@ -84,6 +135,16 @@ export function RegionsTab(props: MapEditorProps) {
             <button type="button" onClick={() => actions.region?.("update", { id: region.id, patch: { on: !region.on } })} title={region.on ? "Active: click to disarm/disable" : "Disabled: click to arm"}>
               {region.on ? "Armed" : "Off"}
             </button>
+            {region.kind === "teleport" ? (
+              <button
+                type="button"
+                data-action="region-trigger"
+                onClick={() => actions.region?.("trigger", triggerPayload(region.id))}
+                title="Trigger teleport now (uses multi-selected tokens if any, else tokens inside region)"
+              >
+                ⚡ Trigger
+              </button>
+            ) : null}
             {region.kind === "trap" || region.kind === "pit" ? (
               <button type="button" onClick={() => actions.region?.("update", { id: region.id, patch: { revealed: !region.revealed } })} title="Toggle visibility to players">
                 {region.revealed ? "Shown" : "Hidden"}

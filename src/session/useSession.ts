@@ -578,6 +578,9 @@ export function useSession(requireTable: () => Promise<void>) {
             setNotice(text);
             window.setTimeout(() => setNotice((current) => (current === text ? null : current)), 2500);
           }
+          if (msg.type === "map-blackout" && typeof msg.durationMs === "number") {
+            window.dispatchEvent(new CustomEvent("kraken:map-blackout", { detail: { durationMs: msg.durationMs, center: msg.center, previewOnly: Boolean(msg.previewOnly) } }));
+          }
           if (msg.type === "card" && typeof msg.card === "string") {
             const card = msg.card;
             setChat((current) => current.map((line) => (line.roll?.card === card ? { ...line, roll: { ...line.roll, apply: msg.apply as DamageCard } } : line)));

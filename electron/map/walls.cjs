@@ -72,6 +72,7 @@ function createMapWalls(ctx) {
   const {
     state,
     onDoor,
+    onDoorClosed,
     getScene,
     getGeometry,
     cleanWallBound,
@@ -143,6 +144,7 @@ function createMapWalls(ctx) {
       changed();
       // A door or window (not a GM toggle wall) opened or closed: its sound and its line (tableServer doorMoved).
       if ((wall.door > 0 || wall.kind === "window") && next !== current) onDoor({ wall, kind: sides.map((side) => side.doorKind).find(Boolean) ?? "", sounds: sides.map((side) => side.doorSounds).find(Boolean) ?? null, from: current, to: next, seat, as: String(as ?? ""), secret: wall.door === 2 && !wall.found, sceneId: scene.id });
+      if (wall.door > 0 && current === 1 && next === 0 && typeof onDoorClosed === "function") onDoorClosed(wall, seat);
       return next;
     },
     // What a door or window is made of (doors: wood, metal, rusty, oiled, grate; windows: hinged, sliding, shutters; "" plain): every side of it.

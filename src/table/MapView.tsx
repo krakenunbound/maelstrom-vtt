@@ -17,6 +17,8 @@ import { mapDropHandlers } from "./map/dropHandlers";
 import { MapMenus } from "./map/MapMenus";
 import { MapStatus, MapApprovals } from "./map/MapStatus";
 import { MapEditorPanel } from "./map/MapEditorPanel";
+import { cssRect } from "../ui/pageZoom";
+import { PLAYER_SQUARE_PX } from "./map/camera";
 
 export type { MapScene, MapActions, DrawShape } from "./map/mapTypes";
 export { forgetView, focusView } from "./map/camera";
@@ -33,14 +35,49 @@ function MapViewInner(props: MapViewProps) {
   const { tool, setTool } = model.links;
   const { editorOpen, setEditorOpen, editTool, setEditTool, setPending, setHover } = model.editor;
   const { viewport, selected } = model.gestures;
-  const { panning } = model.viewport;
+  const { panning, setCamera } = model.viewport;
+  const { size } = model.grid;
   const { settingsOpen, setSettingsOpen, ctrlHeld, pinsShown, setPinsShown } = model.panels;
-  const { fit } = model.navigation;
+  const { fit, centeredOn } = model.navigation;
   const { units } = model.layers;
   const { worldAt, viewCenter } = model.art;
   const { pointerMode } = model.play;
   const [extras, setExtras] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [blackout, setBlackout] = useState<"off" | "on" | "fading">("off");
+  useEffect(() => {
+    let snapTimer: number | null = null;
+    let fadeTimer: number | null = null;
+    let endTimer: number | null = null;
+    const onBlackout = (event: Event) => {
+      const detail = (event as CustomEvent<{ durationMs?: number; center?: { x: number; y: number }; previewOnly?: boolean }>).detail;
+      // Only blackout actual players, or a GM actively testing in Player Vision Preview mode.
+      if (gm && !map.previewing) return;
+      if (detail?.previewOnly && !map.previewing) return;
+      const ms = Math.min(10000, Math.max(500, Number(detail?.durationMs) || 2000));
+      if (snapTimer !== null) window.clearTimeout(snapTimer);
+      if (fadeTimer !== null) window.clearTimeout(fadeTimer);
+      if (endTimer !== null) window.clearTimeout(endTimer);
+      setBlackout("on");
+      // While the screen is pure black, silently snap camera onto the destination room zoomed in close.
+      snapTimer = window.setTimeout(() => {
+        const el = viewport.current;
+        if (el && detail?.center && Number.isFinite(detail.center.x) && Number.isFinite(detail.center.y)) {
+          const closeScale = (PLAYER_SQUARE_PX * 1.35) / Math.max(1, size);
+          setCamera((current) => centeredOn(cssRect(el), detail.center!, Math.max(current.scale, closeScale)));
+        }
+      }, 160);
+      fadeTimer = window.setTimeout(() => setBlackout("fading"), ms);
+      endTimer = window.setTimeout(() => setBlackout("off"), ms + 600);
+    };
+    window.addEventListener("kraken:map-blackout", onBlackout);
+    return () => {
+      window.removeEventListener("kraken:map-blackout", onBlackout);
+      if (snapTimer !== null) window.clearTimeout(snapTimer);
+      if (fadeTimer !== null) window.clearTimeout(fadeTimer);
+      if (endTimer !== null) window.clearTimeout(endTimer);
+    };
+  }, [gm, map.previewing, setCamera, size, viewport]);
   useEffect(() => {
     setExtras(false);
     setExpanded(false);
@@ -209,6 +246,7 @@ function MapViewInner(props: MapViewProps) {
         <MapStatus model={model} />
         <MapEditorPanel model={model} />
         <MapApprovals model={model} />
+        {blackout !== "off" ? <div className={blackout === "fading" ? "map-blackout fading" : "map-blackout"} aria-hidden="true" /> : null}
       </div>
     </>
   );

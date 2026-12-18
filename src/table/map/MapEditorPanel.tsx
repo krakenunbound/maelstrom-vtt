@@ -91,6 +91,8 @@ export function MapEditorPanel({ model }: { model: MapModel }) {
           tileUrl={(id) => (actions.decalUrl ? actions.decalUrl(id, "tile") : "")}
           regionDraft={regionDraft}
           setRegionDraft={setRegionDraft}
+          pickedTokens={model.gestures.picked}
+          selectedToken={model.gestures.selected}
           selectedLabel={selectedLabel}
           actions={{ tile: actions.tile ?? (() => undefined), fx: actions.fx ?? (() => undefined), clearDrawings: actions.clearDrawings, label: actions.label ?? (() => undefined), mapGroup: actions.mapGroup ?? (() => undefined), mask: actions.mask ?? (() => undefined), wall: actions.wall, setDoor: actions.setDoor, setDoorKind: actions.setDoorKind ?? (() => undefined), region: actions.region, mapUndo: actions.mapUndo, updateSettings: actions.updateSettings, updateLight: actions.updateLight, removeLight: actions.removeLight }}
           onClose={() => setEditorOpen(false)}

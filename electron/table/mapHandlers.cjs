@@ -324,6 +324,7 @@ function createMapHandlers(ctx) {
           if (msg.action === "add") working.addRegion(msg.region ?? {}, seat);
           else if (msg.action === "update") working.updateRegion(String(msg.id ?? ""), msg.patch ?? {}, seat);
           else if (msg.action === "remove") working.removeRegion(String(msg.id ?? ""), seat);
+          else if (msg.action === "trigger") working.triggerTeleport(String(msg.id ?? ""), seat, { tokenIds: Array.isArray(msg.tokenIds) ? msg.tokenIds : null, fallbackTokenIds: Array.isArray(msg.fallbackTokenIds) ? msg.fallbackTokenIds : null });
           else throw new Error("Unknown region action.");
         } else if (msg.type === "door") {
           // Who opens it, for the chat line (doorMoved): the character a player speaks as, the GM's voice.

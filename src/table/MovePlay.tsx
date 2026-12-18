@@ -239,7 +239,7 @@ export function TrapsSprung({ held, act }: { held: HeldToken[] | undefined; act?
   );
 }
 
-export function RegionShapes({ regions, width, height, scale, reveal }: Overlay & { regions: MapRegion[] | undefined; reveal?: (id: string, on: boolean) => void }) {
+export function RegionShapes({ regions, width, height, scale, reveal, triggerTeleport }: Overlay & { regions: MapRegion[] | undefined; reveal?: (id: string, on: boolean) => void; triggerTeleport?: (id: string) => void }) {
   const shown = regions?.filter((region) => region.kind !== "interior");
   if (!shown?.length) return null;
   return (
@@ -270,6 +270,22 @@ export function RegionShapes({ regions, width, height, scale, reveal }: Overlay 
                 <title>{region.revealed ? "Shown to the players (its outline): click to hide it" : "Hidden from the players: click to show them where it is"}</title>
                 <rect width={18} height={18} rx={4} />
                 <path d={region.revealed ? "M2 9 Q9 2 16 9 Q9 16 2 9 Z M9 6.5 A2.5 2.5 0 1 0 9 11.5 A2.5 2.5 0 1 0 9 6.5" : "M2 9 Q9 2 16 9 Q9 16 2 9 Z M3 15 L15 3"} />
+              </g>
+            ) : null}
+            {triggerTeleport && region.kind === "teleport" ? (
+              <g
+                className="region-reveal on"
+                data-region-trigger={region.id}
+                transform={`translate(${Math.max(...xs) - 9 / scale} ${Math.min(...ys) - 22 / scale}) scale(${1 / scale})`}
+                onPointerDown={(event) => event.stopPropagation()}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  triggerTeleport(region.id);
+                }}
+              >
+                <title>{`Trigger teleport "${region.name}" now (multi-selected tokens or occupants)`}</title>
+                <rect width={18} height={18} rx={4} />
+                <path d="M10.5 2 L4.5 10 H9 L7.5 16 L13.5 8 H9 Z" />
               </g>
             ) : null}
           </g>
