@@ -133,7 +133,7 @@ Traps and regions from Map Studio (and a Foundry bundle's regions) play at the t
 
 - A **trap** or **pit** stops a player's token on its first square and holds that token alone (the others move on), and tells you its name and note in a line only you see. In **Traps sprung**, along the bottom of the map, roll its save and damage and **Apply** them (half or none on a save, its effect on a failed one), or let the token go. Set a trap to roll, or roll and apply, by itself in Map Studio (Traps & regions, When it springs). Click a trap's eye to show players where it is; right-click a secret door when they find it.
 - **Difficult terrain** costs more on the ruler.
-- A **teleport** sends whoever steps in to the region it names.
+- A **teleport** sends whoever steps in (or the whole party / nearby tokens / everyone in the region) to the destination region it names—ideal for multi-floor stairs or trick dungeon rooms. Teleporters also support 0°/90°/180°/270° room rotation, door-close and GM manual triggers, door-state syncing, fog clearing, and stealth blackout + close-zoom transitions so players never see tokens jump across the map.
 
 You see regions as faint outlines; players never get them.
 
