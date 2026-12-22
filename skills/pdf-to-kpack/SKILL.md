@@ -397,6 +397,7 @@ comparing different model versions.
 | Extraction and Docling | Inspect reading order, headings, images, captions and table boundaries. Both can use the same PDF text. Count that text once. Check for missing rows and merged or split cells even if dimensions agree. |
 | Tesseract and PP-OCR | Compare independent pixel readings at the same coordinates. Three crop variants give PP-OCR one vote. The original PDF text may itself be OCR. A missing disagreement does not certify a number. |
 | Chandra, selected regions | Use when the layout passes disagree, a table is incomplete or lettering is difficult. Compare its proposed blocks and cells against print. Generative readings can invent, repeat or omit content. |
+| Gemini Decision 2 & Flash *(optional, opt-in)* | Only when the user explicitly selects **Compare with Gemini** in `Extract-PDF.cmd` or passes `--gemini audit\|visual\|visual-all` with their own Gemini API key. `gemini-decision-2` scores draft fidelity, reading order, tables, numbers/dice and OCR glitches against the raw PDF (0 output tokens); `visual` adds an independent visual reading via `gemini-3.8-flash` on flagged pages. Still unverified evidence: compare against print and never auto-approve. |
 
 Open the model review's `index.html` or read the pages listed in
 `review-index.json`. Check **Unresolved reading** and **Crop matches PDF**
@@ -409,14 +410,17 @@ can miss whole regions. Never replace text by majority vote, run global
 substitutions, count model agreement as page approval or include this
 folder in a pack.
 
-Use only available local models. The tested stack uses Docling 2.97 with
+Use only available local models by default. The tested offline stack uses Docling 2.97 with
 cached Heron and TableFormer, ONNX Runtime with RapidOCR's PP-OCRv4
 recognizer and dictionary, and optionally Chandra OCR 2 with CUDA for
-focused regions. The helper disables remote services and model downloads.
+focused regions. The helper disables remote services and model downloads
+unless the user explicitly opts into `--gemini` (`audit`, `visual`, or
+`visual-all`, optionally with `--skip-local --numbers off` when local weights
+are absent) using their own key in `GEMINI_API_KEY` or `%LOCALAPPDATA%\Maelstrom VTT\gemini.json`.
 `--numbers required` requires the additional recognition pass when there
-are numeric differences. If local models are unavailable, document the
-missing reading and compare against the actual print using §9. Never send
-book pages to a hosted service. Continue the rest of the conversion.
+are numeric differences. If local models are unavailable and the user has
+not opted into Gemini, document the missing reading and compare against the
+actual print using §9. Continue the rest of the conversion.
 
 ## 4. The work folder
 

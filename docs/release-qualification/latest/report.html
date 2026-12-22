@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Maelstrom VTT 1.4.5 — Release Qualification (QUALIFIED)</title>
+<title>Maelstrom VTT 1.4.5 — Release Qualification (BLOCKED)</title>
 <style>
   :root { color-scheme: dark; --bg: #0f1217; --panel: #171b23; --line: #2a3140; --text: #ece7dc; --muted: #9aa0ad; --gold: #d2a15a; --ok: #49b675; --bad: #e06356; --warn: #e6a944; }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text); padding: 28px; line-height: 1.45; }
   .wrap { max-width: 1200px; margin: 0 auto; display: grid; gap: 22px; }
-  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; padding: 20px 24px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); border-left: 6px solid #49b675; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; padding: 20px 24px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); border-left: 6px solid #e06356; }
   h1 { margin: 0; font-size: 1.5rem; color: var(--gold); }
-  .verdict { font-size: 1.15rem; font-weight: 700; padding: 8px 16px; border-radius: 999px; background: rgba(73,182,117,0.18); color: #49b675; }
+  .verdict { font-size: 1.15rem; font-weight: 700; padding: 8px 16px; border-radius: 999px; background: rgba(224,99,86,0.22); color: #e06356; }
   .meta { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.88rem; color: var(--muted); margin-top: 6px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 8px; }
@@ -45,27 +45,27 @@
     <div>
       <h1>Maelstrom VTT 1.4.5 — Release Qualification Report</h1>
       <div class="meta">
-        <span>Commit: <code>71301f2e</code> (main)</span>
+        <span>Commit: <code>ef0bc9c6</code> (main)</span>
         <span>Electron 45.2.1 · Node v25.2.1</span>
         <span>win32 10.0.26300 (x64)</span>
-        <span>115/115 passed in 359.9s</span>
-        <span>Bundle: 1377.6 KB JS gzip (60 chunks)</span>
+        <span>114/115 passed in 376.4s</span>
+        <span>Bundle: 1378.9 KB JS gzip (60 chunks)</span>
       </div>
     </div>
-    <div class="verdict">QUALIFIED</div>
+    <div class="verdict">BLOCKED</div>
   </header>
-  <ul class="alerts"><li class="alert note">Total JS gzipped delta vs baseline: +0% (1377.6 KB vs 1377.6 KB).</li><li class="alert note">Total suite duration vs baseline: +0% (359.9s vs 359.9s).</li></ul>
+  <ul class="alerts"><li class="alert bad"><strong>BLOCKER:</strong> 1 check(s) failed in this release candidate.</li><li class="alert note">Total JS gzipped delta vs baseline: +0.1% (1378.9 KB vs 1377.6 KB).</li><li class="alert note">Total suite duration vs baseline: +4.6% (376.4s vs 359.9s).</li></ul>
   <section class="grid"><div class="card ok">
         <div class="card-head"><strong>Functional Regression</strong><span class="pill ok">PASS · 39/39</span></div>
         <p class="desc">Core tabletop gameplay, combat, dice, spells, books, audio, map play, and competitive feature parity.</p>
         <div class="bar"><span style="width:100%"></span></div>
-        <small>94.8s</small>
+        <small>94.9s</small>
       </div>
 <div class="card ok">
         <div class="card-head"><strong>Performance Regression</strong><span class="pill ok">PASS · 3/3</span></div>
         <p class="desc">12+ player scalability, 16K maps, render budgets, startup speed, and bundle size discipline.</p>
         <div class="bar"><span style="width:100%"></span></div>
-        <small>38.5s</small>
+        <small>38.2s</small>
       </div>
 <div class="card ok">
         <div class="card-head"><strong>Memory Consumption</strong><span class="pill ok">PASS · 6/6</span></div>
@@ -73,76 +73,76 @@
         <div class="bar"><span style="width:100%"></span></div>
         <small>10.8s</small>
       </div>
-<div class="card ok">
-        <div class="card-head"><strong>Visual Regression</strong><span class="pill ok">PASS · 10/10</span></div>
+<div class="card bad">
+        <div class="card-head"><strong>Visual Regression</strong><span class="pill bad">FAIL · 9/10</span></div>
         <p class="desc">Multi-resolution layout, scaling, themes, desktop ergonomics, books, studio, and interactive UI polish.</p>
-        <div class="bar"><span style="width:100%"></span></div>
-        <small>65.7s</small>
+        <div class="bar"><span style="width:90%"></span></div>
+        <small>79.4s</small>
       </div>
 <div class="card ok">
         <div class="card-head"><strong>Multiplayer Synchronization</strong><span class="pill ok">PASS · 10/10</span></div>
         <p class="desc">Session security, map wire/stream sync, reconnect storms, Cloud Relay recovery, slow Wi-Fi, and mobile.</p>
         <div class="bar"><span style="width:100%"></span></div>
-        <small>33.6s</small>
+        <small>32.7s</small>
       </div>
 <div class="card ok">
         <div class="card-head"><strong>Campaign Compatibility</strong><span class="pill ok">PASS · 17/17</span></div>
         <p class="desc">Campaign files, hooks, assets, character sheets, wizards, saving schedules, and cross-session state.</p>
         <div class="bar"><span style="width:100%"></span></div>
-        <small>69.3s</small>
+        <small>72.4s</small>
       </div>
 <div class="card ok">
         <div class="card-head"><strong>Ruleset Compatibility</strong><span class="pill ok">PASS · 27/27</span></div>
         <p class="desc">All built-in rulesets, external pack-games, universal ruleset isolation, and combat/damage scales.</p>
         <div class="bar"><span style="width:100%"></span></div>
-        <small>65.0s</small>
+        <small>65.3s</small>
       </div>
-<div class="card ok">
-        <div class="card-head"><strong>Installation &amp; Upgrades</strong><span class="pill ok">PASS · 6/6</span></div>
+<div class="card bad">
+        <div class="card-head"><strong>Installation &amp; Upgrades</strong><span class="pill bad">FAIL · 5/6</span></div>
         <p class="desc">Production build, desktop module architecture, folder safety, updater policy, and content packaging.</p>
-        <div class="bar"><span style="width:100%"></span></div>
-        <small>27.6s</small>
+        <div class="bar"><span style="width:83%"></span></div>
+        <small>41.6s</small>
       </div>
 <div class="card ok">
         <div class="card-head"><strong>Data Recovery</strong><span class="pill ok">PASS · 9/9</span></div>
         <p class="desc">Atomic saves, journal replay, SHA-256 backup verification, corrupt-backup refusal, ENOSPC, and Health Check.</p>
         <div class="bar"><span style="width:100%"></span></div>
-        <small>8.1s</small>
+        <small>8.6s</small>
       </div>
 <div class="card ok">
         <div class="card-head"><strong>Agent Tool Coverage</strong><span class="pill ok">PASS · 6/6</span></div>
         <p class="desc">100% parity between table/tracker/Map Studio UI actions and MCP agent tools plus release QA self-checks.</p>
         <div class="bar"><span style="width:100%"></span></div>
-        <small>1.5s</small>
+        <small>1.8s</small>
       </div></section>
   <section>
     <h2>Complete Check Ledger (115 Checks)</h2>
     <table>
       <thead><tr><th>#</th><th>Check</th><th>Categories</th><th>Status</th><th class="num">Duration</th></tr></thead>
-      <tbody><tr class="row-ok"><td>1</td><td><code>build</code></td><td>install, performance</td><td><span class="pill ok">PASS</span></td><td class="num">15.1s</td></tr>
+      <tbody><tr class="row-ok"><td>1</td><td><code>build</code></td><td>install, performance</td><td><span class="pill ok">PASS</span></td><td class="num">15.4s</td></tr>
 <tr class="row-ok"><td>2</td><td><code>adnd2e</code></td><td>ruleset</td><td><span class="pill ok">PASS</span></td><td class="num">0.3s</td></tr>
 <tr class="row-ok"><td>3</td><td><code>astra</code></td><td>ruleset</td><td><span class="pill ok">PASS</span></td><td class="num">0.1s</td></tr>
 <tr class="row-ok"><td>4</td><td><code>attack</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">0.3s</td></tr>
-<tr class="row-ok"><td>5</td><td><code>bfrpg-spells</code></td><td>ruleset</td><td><span class="pill ok">PASS</span></td><td class="num">0.4s</td></tr>
+<tr class="row-ok"><td>5</td><td><code>bfrpg-spells</code></td><td>ruleset</td><td><span class="pill ok">PASS</span></td><td class="num">0.5s</td></tr>
 <tr class="row-ok"><td>6</td><td><code>bfrpg</code></td><td>ruleset</td><td><span class="pill ok">PASS</span></td><td class="num">0.5s</td></tr>
-<tr class="row-ok"><td>7</td><td><code>bookkeeping</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">2.0s</td></tr>
-<tr class="row-ok"><td>8</td><td><code>cairn</code></td><td>ruleset</td><td><span class="pill ok">PASS</span></td><td class="num">0.5s</td></tr>
-<tr class="row-ok"><td>9</td><td><code>campaign-files</code></td><td>campaign, recovery</td><td><span class="pill ok">PASS</span></td><td class="num">1.6s</td></tr>
+<tr class="row-ok"><td>7</td><td><code>bookkeeping</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">1.9s</td></tr>
+<tr class="row-ok"><td>8</td><td><code>cairn</code></td><td>ruleset</td><td><span class="pill ok">PASS</span></td><td class="num">0.6s</td></tr>
+<tr class="row-ok"><td>9</td><td><code>campaign-files</code></td><td>campaign, recovery</td><td><span class="pill ok">PASS</span></td><td class="num">1.9s</td></tr>
 <tr class="row-ok"><td>10</td><td><code>upgrade</code></td><td>install, recovery</td><td><span class="pill ok">PASS</span></td><td class="num">0.1s</td></tr>
 <tr class="row-ok"><td>11</td><td><code>cards</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">0.9s</td></tr>
 <tr class="row-ok"><td>12</td><td><code>cast-text</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">0.3s</td></tr>
-<tr class="row-ok"><td>13</td><td><code>chat</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">4.6s</td></tr>
+<tr class="row-ok"><td>13</td><td><code>chat</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">4.8s</td></tr>
 <tr class="row-ok"><td>14</td><td><code>combat-delay</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">0.2s</td></tr>
 <tr class="row-ok"><td>15</td><td><code>combat-display</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">0.2s</td></tr>
 <tr class="row-ok"><td>16</td><td><code>combat-fixes</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">0.4s</td></tr>
 <tr class="row-ok"><td>17</td><td><code>combat</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">0.3s</td></tr>
 <tr class="row-ok"><td>18</td><td><code>coverage</code></td><td>agent</td><td><span class="pill ok">PASS</span></td><td class="num">0.1s</td></tr>
 <tr class="row-ok"><td>19</td><td><code>desktop-modules</code></td><td>install</td><td><span class="pill ok">PASS</span></td><td class="num">0.6s</td></tr>
-<tr class="row-ok"><td>20</td><td><code>host-architecture</code></td><td>install</td><td><span class="pill ok">PASS</span></td><td class="num">3.1s</td></tr>
+<tr class="row-ok"><td>20</td><td><code>host-architecture</code></td><td>install</td><td><span class="pill ok">PASS</span></td><td class="num">3.4s</td></tr>
 <tr class="row-ok"><td>21</td><td><code>dnd35</code></td><td>ruleset</td><td><span class="pill ok">PASS</span></td><td class="num">0.2s</td></tr>
 <tr class="row-ok"><td>22</td><td><code>dnd5e-apply</code></td><td>ruleset</td><td><span class="pill ok">PASS</span></td><td class="num">0.4s</td></tr>
 <tr class="row-ok"><td>23</td><td><code>dnd5e</code></td><td>ruleset</td><td><span class="pill ok">PASS</span></td><td class="num">0.3s</td></tr>
-<tr class="row-ok"><td>24</td><td><code>effects</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">1.3s</td></tr>
+<tr class="row-ok"><td>24</td><td><code>effects</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">1.2s</td></tr>
 <tr class="row-ok"><td>25</td><td><code>fate</code></td><td>ruleset</td><td><span class="pill ok">PASS</span></td><td class="num">0.3s</td></tr>
 <tr class="row-ok"><td>26</td><td><code>forged</code></td><td>ruleset</td><td><span class="pill ok">PASS</span></td><td class="num">0.3s</td></tr>
 <tr class="row-ok"><td>27</td><td><code>game-options</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">1.0s</td></tr>
@@ -159,27 +159,27 @@
 <tr class="row-ok"><td>38</td><td><code>party</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">0.6s</td></tr>
 <tr class="row-ok"><td>39</td><td><code>play-updates</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">0.1s</td></tr>
 <tr class="row-ok"><td>40</td><td><code>ready-check</code></td><td>multiplayer</td><td><span class="pill ok">PASS</span></td><td class="num">2.5s</td></tr>
-<tr class="row-ok"><td>41</td><td><code>saving</code></td><td>campaign, recovery</td><td><span class="pill ok">PASS</span></td><td class="num">0.6s</td></tr>
+<tr class="row-ok"><td>41</td><td><code>saving</code></td><td>campaign, recovery</td><td><span class="pill ok">PASS</span></td><td class="num">0.7s</td></tr>
 <tr class="row-ok"><td>42</td><td><code>session</code></td><td>multiplayer</td><td><span class="pill ok">PASS</span></td><td class="num">0.8s</td></tr>
 <tr class="row-ok"><td>43</td><td><code>session-requests</code></td><td>multiplayer</td><td><span class="pill ok">PASS</span></td><td class="num">0.1s</td></tr>
 <tr class="row-ok"><td>44</td><td><code>spell-parse</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">0.1s</td></tr>
 <tr class="row-ok"><td>45</td><td><code>spell-uses</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">0.0s</td></tr>
-<tr class="row-ok"><td>46</td><td><code>spells</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">1.3s</td></tr>
+<tr class="row-ok"><td>46</td><td><code>spells</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">1.2s</td></tr>
 <tr class="row-ok"><td>47</td><td><code>srd5e</code></td><td>ruleset</td><td><span class="pill ok">PASS</span></td><td class="num">0.6s</td></tr>
 <tr class="row-ok"><td>48</td><td><code>starships</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">0.2s</td></tr>
 <tr class="row-ok"><td>49</td><td><code>targeting</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">0.3s</td></tr>
 <tr class="row-ok"><td>50</td><td><code>templates</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">0.4s</td></tr>
 <tr class="row-ok"><td>51</td><td><code>turn-timer</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">17.8s</td></tr>
 <tr class="row-ok"><td>52</td><td><code>universal-ruleset</code></td><td>ruleset</td><td><span class="pill ok">PASS</span></td><td class="num">0.8s</td></tr>
-<tr class="row-ok"><td>53</td><td><code>ruleset-independence</code></td><td>ruleset</td><td><span class="pill ok">PASS</span></td><td class="num">0.8s</td></tr>
+<tr class="row-ok"><td>53</td><td><code>ruleset-independence</code></td><td>ruleset</td><td><span class="pill ok">PASS</span></td><td class="num">0.9s</td></tr>
 <tr class="row-ok"><td>54</td><td><code>combat-rulesets</code></td><td>ruleset</td><td><span class="pill ok">PASS</span></td><td class="num">0.1s</td></tr>
 <tr class="row-ok"><td>55</td><td><code>damage-scales</code></td><td>ruleset</td><td><span class="pill ok">PASS</span></td><td class="num">0.5s</td></tr>
-<tr class="row-ok"><td>56</td><td><code>map</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">0.9s</td></tr>
+<tr class="row-ok"><td>56</td><td><code>map</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">0.7s</td></tr>
 <tr class="row-ok"><td>57</td><td><code>campaign-hooks</code></td><td>campaign</td><td><span class="pill ok">PASS</span></td><td class="num">0.2s</td></tr>
 <tr class="row-ok"><td>58</td><td><code>map-stream</code></td><td>multiplayer</td><td><span class="pill ok">PASS</span></td><td class="num">0.1s</td></tr>
 <tr class="row-ok"><td>59</td><td><code>map-wire</code></td><td>multiplayer</td><td><span class="pill ok">PASS</span></td><td class="num">0.7s</td></tr>
 <tr class="row-ok"><td>60</td><td><code>worldbuilding</code></td><td>ruleset</td><td><span class="pill ok">PASS</span></td><td class="num">0.5s</td></tr>
-<tr class="row-ok"><td>61</td><td><code>dice</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">4.4s</td></tr>
+<tr class="row-ok"><td>61</td><td><code>dice</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">4.3s</td></tr>
 <tr class="row-ok"><td>62</td><td><code>first-run</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">0.1s</td></tr>
 <tr class="row-ok"><td>63</td><td><code>campaign-assets</code></td><td>campaign</td><td><span class="pill ok">PASS</span></td><td class="num">0.6s</td></tr>
 <tr class="row-ok"><td>64</td><td><code>studio-save</code></td><td>campaign</td><td><span class="pill ok">PASS</span></td><td class="num">0.2s</td></tr>
@@ -189,49 +189,49 @@
 <tr class="row-ok"><td>68</td><td><code>books</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">3.6s</td></tr>
 <tr class="row-ok"><td>69</td><td><code>book-search</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">0.5s</td></tr>
 <tr class="row-ok"><td>70</td><td><code>character-owner</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">0.5s</td></tr>
-<tr class="row-ok"><td>71</td><td><code>sound</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">17.4s</td></tr>
-<tr class="row-ok"><td>72</td><td><code>table-audio</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">0.1s</td></tr>
+<tr class="row-ok"><td>71</td><td><code>sound</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">17.3s</td></tr>
+<tr class="row-ok"><td>72</td><td><code>table-audio</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">0.0s</td></tr>
 <tr class="row-ok"><td>73</td><td><code>pack-gates</code></td><td>ruleset</td><td><span class="pill ok">PASS</span></td><td class="num">0.7s</td></tr>
-<tr class="row-ok"><td>74</td><td><code>studio-grid</code></td><td>agent</td><td><span class="pill ok">PASS</span></td><td class="num">0.2s</td></tr>
-<tr class="row-ok"><td>75</td><td><code>studio-server</code></td><td>agent</td><td><span class="pill ok">PASS</span></td><td class="num">1.0s</td></tr>
+<tr class="row-ok"><td>74</td><td><code>studio-grid</code></td><td>agent</td><td><span class="pill ok">PASS</span></td><td class="num">0.3s</td></tr>
+<tr class="row-ok"><td>75</td><td><code>studio-server</code></td><td>agent</td><td><span class="pill ok">PASS</span></td><td class="num">1.1s</td></tr>
 <tr class="row-ok"><td>76</td><td><code>content</code></td><td>install</td><td><span class="pill ok">PASS</span></td><td class="num">1.0s</td></tr>
 <tr class="row-ok"><td>77</td><td><code>studio-web</code></td><td>agent</td><td><span class="pill ok">PASS</span></td><td class="num">0.0s</td></tr>
-<tr class="row-ok"><td>78</td><td><code>5e-sheet</code></td><td>campaign</td><td><span class="pill ok">PASS</span></td><td class="num">7.8s</td></tr>
-<tr class="row-ok"><td>79</td><td><code>5e-sheet-details</code></td><td>campaign</td><td><span class="pill ok">PASS</span></td><td class="num">4.8s</td></tr>
-<tr class="row-ok"><td>80</td><td><code>performance-scale</code></td><td>performance</td><td><span class="pill ok">PASS</span></td><td class="num">7.7s</td></tr>
+<tr class="row-ok"><td>78</td><td><code>5e-sheet</code></td><td>campaign</td><td><span class="pill ok">PASS</span></td><td class="num">7.9s</td></tr>
+<tr class="row-ok"><td>79</td><td><code>5e-sheet-details</code></td><td>campaign</td><td><span class="pill ok">PASS</span></td><td class="num">4.7s</td></tr>
+<tr class="row-ok"><td>80</td><td><code>performance-scale</code></td><td>performance</td><td><span class="pill ok">PASS</span></td><td class="num">7.6s</td></tr>
 <tr class="row-ok"><td>81</td><td><code>feature-parity</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">0.8s</td></tr>
 <tr class="row-ok"><td>82</td><td><code>resilience</code></td><td>multiplayer</td><td><span class="pill ok">PASS</span></td><td class="num">4.5s</td></tr>
-<tr class="row-ok"><td>83</td><td><code>disaster-recovery</code></td><td>recovery</td><td><span class="pill ok">PASS</span></td><td class="num">0.3s</td></tr>
-<tr class="row-ok"><td>84</td><td><code>release-qualification</code></td><td>agent</td><td><span class="pill ok">PASS</span></td><td class="num">0.0s</td></tr>
+<tr class="row-ok"><td>83</td><td><code>disaster-recovery</code></td><td>recovery</td><td><span class="pill ok">PASS</span></td><td class="num">0.4s</td></tr>
+<tr class="row-ok"><td>84</td><td><code>release-qualification</code></td><td>agent</td><td><span class="pill ok">PASS</span></td><td class="num">0.1s</td></tr>
 <tr class="row-ok"><td>85</td><td><code>migration-converters</code></td><td>campaign, ruleset</td><td><span class="pill ok">PASS</span></td><td class="num">0.1s</td></tr>
 <tr class="row-ok"><td>86</td><td><code>campaign-migration</code></td><td>campaign, recovery</td><td><span class="pill ok">PASS</span></td><td class="num">0.2s</td></tr>
 <tr class="row-ok"><td>87</td><td><code>migration-tools</code></td><td>agent, campaign</td><td><span class="pill ok">PASS</span></td><td class="num">0.2s</td></tr>
 <tr class="row-ok"><td>88</td><td><code>migration-torture</code></td><td>campaign, ruleset, recovery</td><td><span class="pill ok">PASS</span></td><td class="num">0.2s</td></tr>
-<tr class="row-ok"><td>89</td><td><code>stage5b</code></td><td>campaign, ruleset, recovery</td><td><span class="pill ok">PASS</span></td><td class="num">0.7s</td></tr>
-<tr class="row-ok"><td>90</td><td><code>dice-rails</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">0.7s</td></tr>
+<tr class="row-ok"><td>89</td><td><code>stage5b</code></td><td>campaign, ruleset, recovery</td><td><span class="pill ok">PASS</span></td><td class="num">0.8s</td></tr>
+<tr class="row-ok"><td>90</td><td><code>dice-rails</code></td><td>functional</td><td><span class="pill ok">PASS</span></td><td class="num">0.8s</td></tr>
 <tr class="row-ok"><td>91</td><td><code>media-memory</code></td><td>memory</td><td><span class="pill ok">PASS</span></td><td class="num">0.2s</td></tr>
-<tr class="row-ok"><td>92</td><td><code>map-memory</code></td><td>memory</td><td><span class="pill ok">PASS</span></td><td class="num">0.1s</td></tr>
+<tr class="row-ok"><td>92</td><td><code>map-memory</code></td><td>memory</td><td><span class="pill ok">PASS</span></td><td class="num">0.2s</td></tr>
 <tr class="row-ok"><td>93</td><td><code>undo-memory</code></td><td>memory</td><td><span class="pill ok">PASS</span></td><td class="num">0.5s</td></tr>
 <tr class="row-ok"><td>94</td><td><code>table-memory</code></td><td>memory</td><td><span class="pill ok">PASS</span></td><td class="num">0.6s</td></tr>
-<tr class="row-ok"><td>95</td><td><code>startup-ui</code></td><td>visual, install</td><td><span class="pill ok">PASS</span></td><td class="num">7.7s</td></tr>
-<tr class="row-ok"><td>96</td><td><code>studio-tools</code></td><td>visual</td><td><span class="pill ok">PASS</span></td><td class="num">11.3s</td></tr>
-<tr class="row-ok"><td>97</td><td><code>studio-editor-polish-ui</code></td><td>visual, functional</td><td><span class="pill ok">PASS</span></td><td class="num">8.1s</td></tr>
-<tr class="row-ok"><td>98</td><td><code>migrate-ui</code></td><td>visual, campaign</td><td><span class="pill ok">PASS</span></td><td class="num">3.0s</td></tr>
-<tr class="row-ok"><td>99</td><td><code>book-desktop</code></td><td>visual</td><td><span class="pill ok">PASS</span></td><td class="num">12.4s</td></tr>
-<tr class="row-ok"><td>100</td><td><code>desktop-layout</code></td><td>visual</td><td><span class="pill ok">PASS</span></td><td class="num">2.6s</td></tr>
-<tr class="row-ok"><td>101</td><td><code>visual-polish-ui</code></td><td>visual</td><td><span class="pill ok">PASS</span></td><td class="num">6.6s</td></tr>
-<tr class="row-ok"><td>102</td><td><code>window-book-ux-ui</code></td><td>visual, functional</td><td><span class="pill ok">PASS</span></td><td class="num">8.3s</td></tr>
-<tr class="row-ok"><td>103</td><td><code>performance-ui</code></td><td>performance</td><td><span class="pill ok">PASS</span></td><td class="num">15.7s</td></tr>
-<tr class="row-ok"><td>104</td><td><code>feature-parity-ui</code></td><td>visual, functional</td><td><span class="pill ok">PASS</span></td><td class="num">3.8s</td></tr>
-<tr class="row-ok"><td>105</td><td><code>resilience-ui</code></td><td>multiplayer</td><td><span class="pill ok">PASS</span></td><td class="num">8.5s</td></tr>
-<tr class="row-ok"><td>106</td><td><code>disaster-recovery-ui</code></td><td>recovery, visual</td><td><span class="pill ok">PASS</span></td><td class="num">1.8s</td></tr>
+<tr class="row-bad"><td>95</td><td><code>startup-ui</code></td><td>visual, install</td><td><span class="pill bad">FAIL</span></td><td class="num">21.2s</td></tr>
+<tr class="row-ok"><td>96</td><td><code>studio-tools</code></td><td>visual</td><td><span class="pill ok">PASS</span></td><td class="num">12.3s</td></tr>
+<tr class="row-ok"><td>97</td><td><code>studio-editor-polish-ui</code></td><td>visual, functional</td><td><span class="pill ok">PASS</span></td><td class="num">8.2s</td></tr>
+<tr class="row-ok"><td>98</td><td><code>migrate-ui</code></td><td>visual, campaign</td><td><span class="pill ok">PASS</span></td><td class="num">2.9s</td></tr>
+<tr class="row-ok"><td>99</td><td><code>book-desktop</code></td><td>visual</td><td><span class="pill ok">PASS</span></td><td class="num">12.0s</td></tr>
+<tr class="row-ok"><td>100</td><td><code>desktop-layout</code></td><td>visual</td><td><span class="pill ok">PASS</span></td><td class="num">2.5s</td></tr>
+<tr class="row-ok"><td>101</td><td><code>visual-polish-ui</code></td><td>visual</td><td><span class="pill ok">PASS</span></td><td class="num">6.4s</td></tr>
+<tr class="row-ok"><td>102</td><td><code>window-book-ux-ui</code></td><td>visual, functional</td><td><span class="pill ok">PASS</span></td><td class="num">8.4s</td></tr>
+<tr class="row-ok"><td>103</td><td><code>performance-ui</code></td><td>performance</td><td><span class="pill ok">PASS</span></td><td class="num">15.2s</td></tr>
+<tr class="row-ok"><td>104</td><td><code>feature-parity-ui</code></td><td>visual, functional</td><td><span class="pill ok">PASS</span></td><td class="num">3.7s</td></tr>
+<tr class="row-ok"><td>105</td><td><code>resilience-ui</code></td><td>multiplayer</td><td><span class="pill ok">PASS</span></td><td class="num">8.0s</td></tr>
+<tr class="row-ok"><td>106</td><td><code>disaster-recovery-ui</code></td><td>recovery, visual</td><td><span class="pill ok">PASS</span></td><td class="num">1.7s</td></tr>
 <tr class="row-ok"><td>107</td><td><code>character</code></td><td>campaign</td><td><span class="pill ok">PASS</span></td><td class="num">8.1s</td></tr>
-<tr class="row-ok"><td>108</td><td><code>wizard</code></td><td>campaign</td><td><span class="pill ok">PASS</span></td><td class="num">32.5s</td></tr>
-<tr class="row-ok"><td>109</td><td><code>wizard-pages</code></td><td>campaign</td><td><span class="pill ok">PASS</span></td><td class="num">5.9s</td></tr>
+<tr class="row-ok"><td>108</td><td><code>wizard</code></td><td>campaign</td><td><span class="pill ok">PASS</span></td><td class="num">35.0s</td></tr>
+<tr class="row-ok"><td>109</td><td><code>wizard-pages</code></td><td>campaign</td><td><span class="pill ok">PASS</span></td><td class="num">6.1s</td></tr>
 <tr class="row-ok"><td>110</td><td><code>saving-ui</code></td><td>campaign, recovery</td><td><span class="pill ok">PASS</span></td><td class="num">2.5s</td></tr>
-<tr class="row-ok"><td>111</td><td><code>item-rejoin-ui</code></td><td>multiplayer</td><td><span class="pill ok">PASS</span></td><td class="num">13.9s</td></tr>
-<tr class="row-ok"><td>112</td><td><code>damage-scales-ui</code></td><td>ruleset</td><td><span class="pill ok">PASS</span></td><td class="num">49.1s</td></tr>
-<tr class="row-ok"><td>113</td><td><code>ruleset-independence-ui</code></td><td>ruleset</td><td><span class="pill ok">PASS</span></td><td class="num">5.0s</td></tr>
+<tr class="row-ok"><td>111</td><td><code>item-rejoin-ui</code></td><td>multiplayer</td><td><span class="pill ok">PASS</span></td><td class="num">13.6s</td></tr>
+<tr class="row-ok"><td>112</td><td><code>damage-scales-ui</code></td><td>ruleset</td><td><span class="pill ok">PASS</span></td><td class="num">49.2s</td></tr>
+<tr class="row-ok"><td>113</td><td><code>ruleset-independence-ui</code></td><td>ruleset</td><td><span class="pill ok">PASS</span></td><td class="num">4.9s</td></tr>
 <tr class="row-ok"><td>114</td><td><code>dice-memory</code></td><td>memory</td><td><span class="pill ok">PASS</span></td><td class="num">2.4s</td></tr>
 <tr class="row-ok"><td>115</td><td><code>memory-ui</code></td><td>memory</td><td><span class="pill ok">PASS</span></td><td class="num">7.0s</td></tr></tbody>
     </table>

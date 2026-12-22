@@ -48,27 +48,70 @@ const HAZE_SHADER = `
     for (int i = 0; i < 5; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; }
     return v;
   }
+  vec2 hash2(vec2 p) {
+    return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453);
+  }
+  float waterCaustic(vec2 p, float t) {
+    vec2 n = floor(p);
+    vec2 f = fract(p);
+    float d1 = 8.0;
+    float d2 = 8.0;
+    for (int y = -1; y <= 1; y++) {
+      for (int x = -1; x <= 1; x++) {
+        vec2 g = vec2(float(x), float(y));
+        vec2 o = hash2(n + g);
+        o = 0.5 + 0.42 * sin(t + 6.2831 * o);
+        vec2 r = g + o - f;
+        float d = dot(r, r);
+        if (d < d1) { d2 = d1; d1 = d; }
+        else if (d < d2) { d2 = d; }
+      }
+    }
+    float edge = sqrt(d2) - sqrt(d1);
+    return smoothstep(0.24, 0.0, edge);
+  }
   void main() {
     vec2 screen = vec2(gl_FragCoord.x, uResolution.y - gl_FragCoord.y);
     vec2 world = (screen - uCamera.xy) / uCamera.z;
     if (uCaustic > 0.5) {
-      vec2 p = world / 90.0;
-      float t = uTime * 0.6;
-      float c = 0.0;
-      for (int i = 0; i < 3; i++) {
-        float fi = float(i);
-        c += abs(sin(p.x * (1.3 + fi * 0.4) + t + sin(p.y * 1.7 + t * 0.7 + fi)) * sin(p.y * (1.1 + fi * 0.3) - t * 0.8));
-      }
-      c = pow(c / 3.0, 3.0);
-      // A water surface (a river, a lake where the GM painted it): deep
-      // blue-green, slow ripples drifting with the Direction, light playing
-      // on it. Intensity: how much of the map shows through.
-      vec2 flow = uFlow;
-      float waves = fbm(world / 240.0 - flow + fbm(world / 400.0 + uTime * 0.02));
-      vec3 deep = vec3(0.07, 0.25, 0.34);
-      vec3 shallow = vec3(0.20, 0.50, 0.58);
-      vec3 colour = mix(deep, shallow, smoothstep(0.25, 0.8, waves)) + vec3(0.55, 0.75, 0.85) * c * 0.7;
-      gl_FragColor = vec4(colour, 0.38 + 0.42 * uIntensity);
+      // Crisp animated water surface: directional flowing ripples + Voronoi caustic web
+      // + specular glints, leaving the painted river/lake artwork cleanly visible beneath.
+      vec2 fwd = normalize(uWind + vec2(1e-5, 0.0));
+      vec2 perp = vec2(-fwd.y, fwd.x);
+      vec2 river = vec2(dot(world, fwd), dot(world, perp));
+      float amt = clamp(uAmount, 0.05, 1.0);
+      float cellScale = mix(64.0, 40.0, amt);
+      float phase = uTime * (0.75 + 1.45 * uSpeed);
+      vec2 flowShift = uFlow * 1.4;
+
+      // Two overlapping caustic networks drifting along the current
+      vec2 cp1 = (world / cellScale) - flowShift;
+      vec2 cp2 = (world / (cellScale * 1.55)) - flowShift * 0.65 + vec2(11.3, 4.7);
+      float c1 = waterCaustic(cp1, phase);
+      float c2 = waterCaustic(cp2, -phase * 0.8 + 1.9);
+      float caustic = clamp(c1 * 0.68 + c2 * 0.52, 0.0, 1.0);
+
+      // Directional surface wavelets flowing along uWind (Direction)
+      float flowDist = dot(uFlow, fwd) * 4.5;
+      float w1 = sin(river.x * 0.10 - flowDist + sin(river.y * 0.055 + phase * 0.45) * 1.65);
+      float w2 = sin(river.x * 0.17 - flowDist * 1.45 - sin(river.y * 0.085 - phase * 0.35) * 1.35);
+      float wave = w1 * 0.6 + w2 * 0.4;
+      float crest = pow(clamp(wave * 0.5 + 0.5, 0.0, 1.0), 4.0);
+      float trough = pow(clamp(-wave * 0.5 + 0.5, 0.0, 1.0), 3.0);
+      float glint = pow(caustic, 2.2) * (0.45 + 0.55 * crest);
+
+      // Translucent water colors: dark cool troughs, bright aqua caustics, white-cyan highlights
+      vec3 troughCol = vec3(0.02, 0.14, 0.22);
+      vec3 causticCol = vec3(0.42, 0.84, 0.96);
+      vec3 glintCol = vec3(0.86, 0.97, 1.0);
+
+      float strength = clamp(0.45 + 0.55 * uIntensity, 0.3, 1.0) * (0.5 + 0.5 * amt);
+      float aTrough = trough * 0.22 * strength;
+      float aRipple = (caustic * 0.42 + crest * 0.26 + glint * 0.40) * strength;
+      float outA = clamp(aTrough + aRipple, 0.0, 0.78);
+      vec3 rippleCol = mix(causticCol, glintCol, clamp(glint * 1.3 + crest * 0.5, 0.0, 1.0));
+      vec3 outCol = outA > 0.001 ? (troughCol * aTrough + rippleCol * aRipple) / outA : causticCol;
+      gl_FragColor = vec4(outCol, outA);
       return;
     }
     vec2 drift = uDrift;
@@ -283,8 +326,8 @@ export function Weather({ type, intensity, direction, camera, amount = 1, speed 
       const curSpeed = Math.max(0.05, p.speed);
       driftAcc.x += wind.x * dt * (0.04 + 0.22 * curSpeed);
       driftAcc.y += wind.y * dt * (0.04 + 0.22 * curSpeed);
-      flowAcc.x += wind.x * dt * 0.05;
-      flowAcc.y += wind.y * dt * 0.05;
+      flowAcc.x += wind.x * dt * (0.22 + 1.15 * curSpeed);
+      flowAcc.y += wind.y * dt * (0.22 + 1.15 * curSpeed);
       warpTimeAcc += dt * (0.015 + 0.04 * curSpeed);
 
       const cam = cameraRef.current;

@@ -114,6 +114,16 @@ export const RULESET_THEMES = {
     diceFallback: "Classic Ruby",
     chime: "turn-chime",
   },
+  // Savage Worlds Adventure Edition (SWADE) & Savage Rifts — Savage Frontier & Rifts (gunmetal, amber brass & ley-line emerald)
+  savageworlds: {
+    theme: "savage-worlds",
+    decal: "kraken/Savage Worlds/Savage Rift Portal.webp",
+    towerStyle: "kraken/08 Jump Core.png",
+    gmIcon: "kraken/12 Hourglass of Fate.png",
+    diceSet: "Rune Steel",
+    diceFallback: "Classic Ruby",
+    chime: "turn-chime",
+  },
   // Fallback (Maelstrom default)
   default: {
     theme: "",
@@ -151,6 +161,7 @@ export function rulesetThemeKey(rulesetId = "", rulesetName = "") {
   if (/castles/.test(name) || id === "cnc") return "cnc";
   if (["coc", "packcoc", "forged", "cairn"].includes(id) || /forged|blades|cairn/.test(name)) return "horror";
   if (id === "ironsworn" || /ironsworn/.test(name)) return "ironsworn";
+  if (id === "packsavageworlds" || id === "savageworlds" || /savage\s*worlds|\bswade\b|savage\s*rifts/i.test(name)) return "savageworlds";
   if (id === "fate" || /fate/.test(name)) return "fate";
   return "default";
 }

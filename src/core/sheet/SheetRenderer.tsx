@@ -6,6 +6,7 @@ import type { ActionCall, PackThemeSpec, Part, SheetSpec } from "../../../shared
 import type { Session, TableRecord } from "../../session/useSession";
 import { canEdit, NameField, SheetFrame } from "../frame/SheetFrame";
 import { dropOnSheet } from "../../characters/ApplyDialog";
+import { openSwadeAdvance } from "../../characters/SwadeAdvanceDialog";
 import { messageSender } from "../sender";
 import { boxAttrs, FieldView, LabelledField, noteOf } from "../parts/FieldView";
 import { PartView, type CustomPart, type Format } from "../parts/Parts";
@@ -118,6 +119,10 @@ export function SheetRenderer({ spec: given, record, session, ruleset, custom, f
         return;
       }
       if ("packAction" in call) {
+        if (call.packAction === "advance_character") {
+          openSwadeAdvance(session, record.id);
+          return;
+        }
         const problem = call.problem;
         if (problem) setModifiers((now) => ({ ...now, [problem]: "" }));
         void session.packAction(record.id, call.packAction, args).catch((error: unknown) => {

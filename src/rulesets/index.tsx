@@ -36,6 +36,7 @@ export const WIZARDS: Record<string, ComponentType<WizardProps>> = {
   "ironsworn.wizard": deferredPanel<WizardProps>(() => import("../characters/WizardIronsworn").then(m => m.WizardIronsworn)),
   "forged.wizard": deferredPanel<WizardProps>(() => import("../characters/WizardForged").then(m => m.WizardForged)),
   "pfrpg.wizard": deferredPanel<WizardProps>(() => import("../characters/WizardPfrpg").then(m => m.WizardPfrpg)),
+  "swade.wizard": deferredPanel<WizardProps>(() => import("../characters/WizardSwade").then(m => m.WizardSwade)),
 };
 // Whole windows a game replaces (the tracker), desktop strips, the tracker's header controls and Settings rows.
 export const PANELS: Record<string, ComponentType<SessionProps>> = {
@@ -74,7 +75,9 @@ export function sheetFor(record: TableRecord): ComponentType<SheetProps> {
 }
 // The character wizard of the campaign's game.
 export function wizardFor(ruleset: string): ComponentType<WizardProps> {
-  const spec = rulesetFor(ruleset).wizard;
+  const manifest = rulesetFor(ruleset);
+  if (manifest.id === "packsavageworlds" || /savage\s*worlds|swade|rifts/i.test(ruleset)) return WIZARDS["swade.wizard"];
+  const spec = manifest.wizard;
   if (spec && typeof spec !== "string") return ManifestWizard;
   return WIZARDS[refOf(spec)] ?? WIZARDS["cnc.wizard"];
 }

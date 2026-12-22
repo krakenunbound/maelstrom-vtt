@@ -6,12 +6,14 @@ from __future__ import annotations
 # ruff: noqa: E402
 import argparse
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import io
 import json
 import os
 from pathlib import Path
 import re
 import sys
+import threading
 import xml.etree.ElementTree as ET
 
 import fitz
@@ -20,6 +22,18 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from extract_pdf import page_numbers, read, write_json, slug
+from pdf_gemini_review import (
+    DEFAULT_DECISION_MODEL,
+    DEFAULT_VISUAL_MODEL,
+    audit_flags,
+    audit_page,
+    draft_fingerprint,
+    draft_plain_text,
+    load_api_key,
+    needs_visual_reread,
+    single_page_pdf_bytes,
+    visual_read_page,
+)
 from pdf_source import atomic, sha256
 from pdf_pixel_check import Reader, weights, fingerprint
 
@@ -283,6 +297,105 @@ def check_numbers(root, drafts, books, mode):
                     print(f"  {i}/{len(tasks)} pages", flush=True)
 
 
+def run_gemini_review(
+    root, drafts, books, mode, decision_model, visual_model, api_key, workers, failed
+):
+    if mode == "off":
+        return
+    key, _ = load_api_key(api_key)
+    if not key:
+        raise ValueError(
+            "Gemini API key not configured. Set GEMINI_API_KEY or save a key in Extract-PDF.cmd -> API key."
+        )
+    max_workers = max(1, min(8, int(workers or 1)))
+    for pdf, name, source, pages in books:
+        out_dir = root / name / "gemini"
+        todo = []
+        with fitz.open(pdf) as doc:
+            for n in pages:
+                key_name = f"p{n:04d}.json"
+                draft = read(drafts / name / "proofing" / "data" / key_name)
+                sig = draft_fingerprint(draft)
+                cache = out_dir / key_name
+                existing = read(cache) if cache.is_file() else {}
+                have_audit = (
+                    existing.get("fingerprint") == sig
+                    and isinstance(existing.get("audit"), dict)
+                    and existing["audit"].get("model") == decision_model
+                )
+                have_visual = (
+                    existing.get("fingerprint") == sig
+                    and isinstance(existing.get("visual"), dict)
+                    and existing["visual"].get("model") == visual_model
+                )
+                want_visual_now = mode == "visual-all" or (
+                    mode == "visual" and have_audit and needs_visual_reread(existing.get("audit"))
+                )
+                if have_audit and (mode == "audit" or not want_visual_now or have_visual):
+                    continue
+                todo.append(
+                    (
+                        n,
+                        cache,
+                        sig,
+                        single_page_pdf_bytes(doc, n),
+                        draft_plain_text(draft),
+                        existing if existing.get("fingerprint") == sig else {},
+                        have_audit,
+                        have_visual,
+                    )
+                )
+        print(f"{name} | Gemini ({mode}): {len(todo)} page(s) to evaluate", flush=True)
+        if not todo:
+            continue
+
+        visual_gate = threading.Semaphore(2)
+
+        def process_one(item):
+            n, cache, sig, pdf_bytes, draft_text, existing, have_audit, have_visual = item
+            record = {
+                "page": n,
+                "engine": "Gemini",
+                "fingerprint": sig,
+            }
+            if have_audit:
+                record["audit"] = existing["audit"]
+            else:
+                record["audit"] = audit_page(pdf_bytes, draft_text, key, model=decision_model)
+                write_json(cache, record)
+            run_visual = mode == "visual-all" or (
+                mode == "visual" and needs_visual_reread(record["audit"])
+            )
+            if run_visual:
+                if have_visual:
+                    record["visual"] = existing["visual"]
+                else:
+                    with visual_gate:
+                        record["visual"] = visual_read_page(pdf_bytes, key, model=visual_model)
+            elif "visual" in existing:
+                record["visual"] = existing["visual"]
+            write_json(cache, record)
+            return n, record
+
+        done = 0
+        with ThreadPoolExecutor(max_workers=max_workers) as pool:
+            futures = {pool.submit(process_one, item): item[0] for item in todo}
+            for fut in as_completed(futures):
+                n = futures[fut]
+                try:
+                    _, rec = fut.result()
+                    done += 1
+                    fid = rec["audit"].get("fidelityScore", 0.0)
+                    vis = " + visual" if "visual" in rec else ""
+                    print(
+                        f"  Gemini {done}/{len(todo)} · p.{n} fidelity={fid:.2f}/3{vis}",
+                        flush=True,
+                    )
+                except Exception as exc:
+                    failed.append((name, n, f"Gemini: {exc}"))
+                    print(f"  Gemini p.{n} failed: {exc}", file=sys.stderr, flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("pdf", type=Path)
@@ -305,48 +418,91 @@ def main():
         default="auto",
         help="Cross-check existing numeric differences with a separate local recognizer",
     )
+    parser.add_argument(
+        "--gemini",
+        choices=["off", "audit", "visual", "visual-all"],
+        default="off",
+        help="Optional cloud cross-check via Google Gemini Decision 2 (and optional Flash visual re-read)",
+    )
+    parser.add_argument(
+        "--gemini-model",
+        default=DEFAULT_DECISION_MODEL,
+        help="Gemini Decisions API model ID (default: gemini-decision-2)",
+    )
+    parser.add_argument(
+        "--gemini-visual-model",
+        default=DEFAULT_VISUAL_MODEL,
+        help="Gemini model ID for visual page re-reads in --gemini visual/visual-all modes",
+    )
+    parser.add_argument("--gemini-key", default=None, help="Optional Gemini API key override")
+    parser.add_argument(
+        "--gemini-workers",
+        type=int,
+        default=4,
+        help="Concurrent Gemini page requests (1-8, default 4)",
+    )
+    parser.add_argument(
+        "--skip-local",
+        action="store_true",
+        help="Skip local Docling layout pass (for Gemini-only runs without local model weights)",
+    )
     args = parser.parse_args()
     root, drafts, books = prepare(args)
-    if not args.focus:
+    if not args.focus and not args.skip_local:
         check_numbers(root, drafts, books, args.numbers)
     model = None
     failed = []
-    for pdf, name, source, pages in books:
-        folder = root / name
-        jobs = []
-        if args.focus:
-            for n, box in args.focus:
-                path = folder / f"p{n:04d}-{'_'.join(str(v) for v in box)}.json"
-                if not path.exists():
-                    jobs.append((n, box, path))
-        else:
-            jobs = [n for n in pages if not (folder / f"p{n:04d}.json").exists()]
-        print(f"{name} | {len(jobs)} new readings", flush=True)
-        if not jobs:
-            continue
-        if model is None:
-            model = chandra_model() if args.focus else make_converter(args.device)
-        with fitz.open(pdf) as doc:
+    if not args.skip_local or args.focus:
+        for pdf, name, source, pages in books:
+            folder = root / name
+            jobs = []
             if args.focus:
-                for n, box, path in jobs:
-                    try:
-                        groups = read_region(model, doc[n - 1], box)
-                        write_json(path, dict(page=n, engine="Chandra", region=box, blocks=groups))
-                        print(f"  p.{n} {box} {len(groups)} blocks", flush=True)
-                    except Exception as exc:
-                        failed.append((name, n, str(exc)))
+                for n, box in args.focus:
+                    path = folder / f"p{n:04d}-{'_'.join(str(v) for v in box)}.json"
+                    if not path.exists():
+                        jobs.append((n, box, path))
             else:
-                for start in range(0, len(jobs), 8):
-                    batch = jobs[start : start + 8]
-                    try:
-                        readings = docling_batch(model, doc, batch)
-                    except Exception as exc:
-                        failed.append((name, batch, str(exc)))
-                        print(f"  {batch} failed: {exc}", file=sys.stderr, flush=True)
-                        continue
-                    for n, groups in readings.items():
-                        write_json(folder / f"p{n:04d}.json", dict(page=n, engine="Docling", blocks=groups))
-                    print(f"  {min(start + 8, len(jobs))}/{len(jobs)}", flush=True)
+                jobs = [n for n in pages if not (folder / f"p{n:04d}.json").exists()]
+            print(f"{name} | {len(jobs)} new readings", flush=True)
+            if not jobs:
+                continue
+            if model is None:
+                model = chandra_model() if args.focus else make_converter(args.device)
+            with fitz.open(pdf) as doc:
+                if args.focus:
+                    for n, box, path in jobs:
+                        try:
+                            groups = read_region(model, doc[n - 1], box)
+                            write_json(path, dict(page=n, engine="Chandra", region=box, blocks=groups))
+                            print(f"  p.{n} {box} {len(groups)} blocks", flush=True)
+                        except Exception as exc:
+                            failed.append((name, n, str(exc)))
+                else:
+                    for start in range(0, len(jobs), 8):
+                        batch = jobs[start : start + 8]
+                        try:
+                            readings = docling_batch(model, doc, batch)
+                        except Exception as exc:
+                            failed.append((name, batch, str(exc)))
+                            print(f"  {batch} failed: {exc}", file=sys.stderr, flush=True)
+                            continue
+                        for n, groups in readings.items():
+                            write_json(
+                                folder / f"p{n:04d}.json", dict(page=n, engine="Docling", blocks=groups)
+                            )
+                        print(f"  {min(start + 8, len(jobs))}/{len(jobs)}", flush=True)
+    if args.gemini != "off":
+        run_gemini_review(
+            root,
+            drafts,
+            books,
+            args.gemini,
+            args.gemini_model,
+            args.gemini_visual_model,
+            args.gemini_key,
+            args.gemini_workers,
+            failed,
+        )
     publish(root, drafts)
     if failed:
         print(f"{len(failed)} incomplete jobs. First failure: {failed[0]}", file=sys.stderr)
@@ -389,7 +545,20 @@ def summarize_page(drafts, name, folder, number, paths):
     counts = Counter(b["kind"] for b in layout or [])
     flags = []
     mismatches = []
-    for origin, groups in (("Docling", layout or []), ("Chandra", focused)):
+    gemini_audit = None
+    gemini_visual = []
+    gemini_visual_model = None
+    gemini_path = folder / "gemini" / (key + ".json")
+    if gemini_path.is_file():
+        grec = read(gemini_path)
+        if grec.get("page") != number:
+            raise ValueError(f"Page identity mismatch in {gemini_path.name}")
+        if isinstance(grec.get("audit"), dict):
+            gemini_audit = grec["audit"]
+        if isinstance(grec.get("visual"), dict):
+            gemini_visual = grec["visual"].get("blocks") or []
+            gemini_visual_model = grec["visual"].get("model")
+    for origin, groups in (("Docling", layout or []), ("Chandra", focused), ("Gemini", gemini_visual)):
         for g in groups:
             if g["kind"] == "table" and "shape" in g:
                 matched = table_comparison(g, draft["blocks"])
@@ -406,6 +575,7 @@ def summarize_page(drafts, name, folder, number, paths):
         draft["tables"]
         or counts["table"]
         or any(g["kind"] == "table" for region in regions for g in region["blocks"])
+        or any(g["kind"] == "table" for g in gemini_visual)
     ):
         flags.append("Tables")
     if counts["picture"] or counts["caption"]:
@@ -420,7 +590,11 @@ def summarize_page(drafts, name, folder, number, paths):
             numbers = check["checks"]
     split = Counter(v["status"] for v in numbers)
     flags.extend(split.keys())
-    if not layout:
+    if gemini_audit:
+        flags.extend(audit_flags(gemini_audit))
+    if gemini_visual:
+        flags.append("Gemini visual")
+    if not layout and not gemini_audit and not gemini_visual:
         flags.append("No layout blocks")
     if regions:
         flags.append("Focused readings")
@@ -437,6 +611,15 @@ def summarize_page(drafts, name, folder, number, paths):
     )
     if numbers:
         summary["files"].append(name + "/numbers/" + key + ".json")
+    if gemini_path.is_file():
+        summary["files"].append(name + "/gemini/" + key + ".json")
+        summary["gemini"] = {
+            "category": gemini_audit.get("category") if gemini_audit else None,
+            "fidelityScore": gemini_audit.get("fidelityScore") if gemini_audit else None,
+            "checks": gemini_audit.get("checks") if gemini_audit else None,
+            "visualBlocks": len(gemini_visual),
+            "visualModel": gemini_visual_model,
+        }
     # Build a safe text-only view of the extraction snapshot. Do not load user edits as HTML.
     original = []
     for block in draft["blocks"]:
@@ -453,6 +636,8 @@ def summarize_page(drafts, name, folder, number, paths):
         original=original,
         focused=focused,
         numbers=numbers,
+        geminiAudit=gemini_audit,
+        geminiVisual=gemini_visual,
     )
 
 
@@ -472,6 +657,12 @@ def publish(root, drafts):
             match = re.fullmatch(r"p(\d+)(?:-[\d.e+_-]+)?\.json", path.name)
             if match:
                 by_page.setdefault(int(match[1]), []).append(path)
+        gemini_dir = folder / "gemini"
+        if gemini_dir.is_dir():
+            for path in sorted(gemini_dir.glob("p*.json")):
+                match = re.fullmatch(r"p(\d+)\.json", path.name)
+                if match:
+                    by_page.setdefault(int(match[1]), [])
         pages = []
         summary = []
         for n, paths in sorted(by_page.items()):

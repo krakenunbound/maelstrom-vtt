@@ -35,6 +35,7 @@ function createPlaytest(source,options) {
   });
   const lampKey=id=>id==="light-spell"?"light":id;
   function syncLight(){
+    if(!controls.id){controls.lamp="none";return;}
     const list=map.tokenEffects(controls.id);
     const lit=list.findLast(item=>!item.paused&&lightOf(item.label));
     const preset=lit&&sources.find(item=>item.label===lit.label);

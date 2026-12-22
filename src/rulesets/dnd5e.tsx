@@ -1,6 +1,6 @@
 import { levelUpWith } from "../characters/LevelUpDialog";
 import { spellRows } from "../../shared/dnd5e/spellrows.mjs";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { classLine, profileFor, signed, spellSlug } from "../../shared/dnd5e/rules.mjs";
 import { num, rows, useSheet, type Row } from "../core/sheet/context";
 import { ACTION_DRAG } from "../effects/drops";
@@ -411,6 +411,117 @@ export function Dnd5eClasses() {
           </button>
         </span>
       ) : null}
+    </div>
+  );
+}
+
+// Clickable Inspiration stars (1 up to HRIS house rule max) with a golden shimmer effect whenever Inspiration is awarded.
+export function Dnd5eInspiration() {
+  const { data, session, editable, change } = useSheet();
+  const most = Number((session.options as { rules?: Record<string, unknown> }).rules?.HRIS) || 1;
+  const count = Math.max(0, Math.min(most, Math.round(num(data.inspiration))));
+  const prevRef = useRef(count);
+  const [pulse, setPulse] = useState(false);
+  useEffect(() => {
+    if (count > prevRef.current) {
+      setPulse(true);
+      const t = window.setTimeout(() => setPulse(false), 2200);
+      prevRef.current = count;
+      return () => window.clearTimeout(t);
+    }
+    prevRef.current = count;
+  }, [count]);
+  const toggle = (slot: number) => {
+    if (!editable) return;
+    change("inspiration", count >= slot ? slot - 1 : slot);
+  };
+  return (
+    <div
+      className={`five-inspiration${count > 0 ? " has-insp" : ""}${pulse ? " is-gained" : ""}`}
+      data-hook="inspiration"
+      data-inspiration={count}
+      title="Inspiration: the GM awards it (right-click any of your d20 rolls in chat to spend Inspiration and reroll)"
+    >
+      <small>Inspiration</small>
+      <span className="five-pips" role="group" aria-label={`Inspiration (${count} of ${most})`}>
+        {Array.from({ length: most }, (_, idx) => {
+          const slot = idx + 1;
+          const active = count >= slot;
+          return (
+            <button
+              key={slot}
+              type="button"
+              className={`five-pip five-insp-pip${active ? " on" : ""}`}
+              disabled={!editable}
+              aria-pressed={active}
+              aria-label={`Inspiration ${slot} of ${most}`}
+              title={active ? "Click to spend Inspiration" : "Click to grant Inspiration"}
+              onClick={() => toggle(slot)}
+            >
+              ★
+            </button>
+          );
+        })}
+      </span>
+    </div>
+  );
+}
+
+// Optional DM Luck house rule (HRLUCK): hidden when Off; clickable Luck pips (0-5 ToV or 0-3 Lucky Pool) when enabled.
+export function Dnd5eLuck() {
+  const { data, session, editable, change } = useSheet();
+  const mode = String((session.options as { rules?: Record<string, unknown> }).rules?.HRLUCK ?? "");
+  const most = mode === "tov" ? 5 : 3;
+  const count = Math.max(0, Math.min(most, Math.round(num(data.luck))));
+  const prevRef = useRef(count);
+  const [pulse, setPulse] = useState(false);
+  useEffect(() => {
+    if (mode && count > prevRef.current) {
+      setPulse(true);
+      const t = window.setTimeout(() => setPulse(false), 1800);
+      prevRef.current = count;
+      return () => window.clearTimeout(t);
+    }
+    prevRef.current = count;
+  }, [count, mode]);
+  if (!mode) return null;
+  const toggle = (slot: number) => {
+    if (!editable) return;
+    change("luck", count >= slot ? slot - 1 : slot);
+  };
+  const hint =
+    mode === "tov"
+      ? "Tales of the Valiant Luck (max 5): gain +1 on failed attacks or saves; right-click a d20 roll in chat to spend 1 for +1 or 3 to reroll"
+      : "Lucky Points (3 / long rest): right-click a d20 roll in chat to spend 1 Luck and roll an extra d20";
+  return (
+    <div
+      className={`five-luck${count > 0 ? " has-luck" : ""}${pulse ? " is-gained" : ""}`}
+      data-hook="luck"
+      data-luck={count}
+      data-luck-mode={mode}
+      title={hint}
+    >
+      <small>Luck</small>
+      <span className="five-pips" role="group" aria-label={`Luck (${count} of ${most})`}>
+        {Array.from({ length: most }, (_, idx) => {
+          const slot = idx + 1;
+          const active = count >= slot;
+          return (
+            <button
+              key={slot}
+              type="button"
+              className={`five-pip five-luck-pip${active ? " on" : ""}`}
+              disabled={!editable}
+              aria-pressed={active}
+              aria-label={`Luck ${slot} of ${most}`}
+              title={active ? "Click to spend Luck" : "Click to add Luck"}
+              onClick={() => toggle(slot)}
+            >
+              ✦
+            </button>
+          );
+        })}
+      </span>
     </div>
   );
 }

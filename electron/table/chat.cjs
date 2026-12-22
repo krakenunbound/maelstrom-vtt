@@ -269,7 +269,13 @@ function createTableChat(ctx) {
     }
   }
 
+  let msgSeq = 0;
+  for (const existing of chat) {
+    if (!existing.msgId) existing.msgId = `m-${++msgSeq}-${Number(existing.at || Date.now()).toString(36)}`;
+  }
+
   function addChat(entry) {
+    if (!entry.msgId) entry.msgId = `m-${++msgSeq}-${Date.now().toString(36)}`;
     const dice = getDice();
     const modifiers = getModifiers();
     const records = getRecords();
@@ -507,6 +513,136 @@ function createTableChat(ctx) {
     return { read: said.length };
   }
 
+  // Reveal a hidden GM roll or Dice Tower roll to the entire table (right-click -> Reveal to table).
+  function revealChat(msgId, seat) {
+    if (seat.role !== "dm") throw new Error("Only the GM can reveal hidden rolls.");
+    const wanted = String(msgId ?? "").trim();
+    if (!wanted) throw new Error("Which chat line should be revealed?");
+    const entry = chat.find((item) => item.msgId === wanted);
+    if (!entry) throw new Error("That chat line is no longer in history.");
+    if (entry.self) throw new Error("Private self-rolls cannot be revealed.");
+    if (!entry.secret && !entry.tower) return entry;
+    delete entry.secret;
+    delete entry.tower;
+    delete entry.shownTo;
+    entry.revealed = true;
+    if (entry.recordId) spokenArt.add(entry.recordId);
+    for (const [ws, client] of clients) {
+      if (!client.joined) continue;
+      send(ws, { type: "chat-reveal", msgId: entry.msgId, line: forPlayer(client, heard(client, entry)) });
+    }
+    onChange("table");
+    return entry;
+  }
+
+  // Spend 5E Inspiration or optional DM Luck points on a previous d20 roll in chat.
+  function rerollChat(msgId, resource, client) {
+    const wanted = String(msgId ?? "").trim();
+    const kind = String(resource ?? "").trim();
+    if (!["inspiration", "luck-reroll", "luck-plus"].includes(kind)) throw new Error("Unknown reroll resource.");
+    const entry = chat.find((item) => item.msgId === wanted);
+    if (!entry || !entry.roll) throw new Error("That roll is no longer available.");
+    const terms = Array.isArray(entry.roll.terms) ? entry.roll.terms : [];
+    const hasD20 = terms.some((t) => t && t.kind === "dice" && Number(t.sides) === 20) || /\bd20\b/i.test(String(entry.roll.formula ?? ""));
+    if (!hasD20) throw new Error("Inspiration and Luck only apply to d20 rolls.");
+    const records = getRecords();
+    const byName = String(entry.roll.by || entry.from || "").trim();
+    const record =
+      (entry.recordId && records.get(entry.recordId)?.type === "character" ? records.get(entry.recordId) : null) ??
+      records.list({ type: "character" }).find((r) => sameName(r.name, byName)) ??
+      (client.role !== "dm" ? records.list({ type: "character", owner: client.name })[0] ?? null : null);
+    if (!record || record.type !== "character") throw new Error("No character sheet is linked to that roll.");
+    if (client.role !== "dm" && !sameName(record.owner, client.name)) throw new Error(`You can only spend ${record.name}'s resources if you control them.`);
+    const rules = getOptions().rules ?? {};
+    const maxInsp = Number(rules.HRIS) || 1;
+    const luckMode = String(rules.HRLUCK ?? "");
+    const cleanLabel = String(entry.roll.label ?? "Roll")
+      .replace(/^\[(INSPIRATION REROLL|LUCK REROLL|LUCKY|TOWER|BLIND)\]\s*/i, "")
+      .replace(/\s*\(was\s+-?\d+[^)]*\)\s*$/i, "")
+      .trim();
+    const oldTotal = Number(entry.roll.total) || 0;
+    const data = structuredClone(record.data ?? {});
+    const gmSeat = { role: "dm", name: "GM" };
+
+    if (kind === "inspiration") {
+      const cur = Math.max(0, Math.round(Number(data.inspiration) || 0));
+      if (cur < 1) throw new Error(`${record.name} has no Inspiration left.`);
+      data.inspiration = cur - 1;
+      records.update(record.id, { data }, gmSeat, { replace: true });
+      const dice = getDice();
+      const formula = String(entry.roll.formula || "1d20");
+      const rolled = dice.roll(formula);
+      const label = `[INSPIRATION REROLL] ${cleanLabel} (was ${oldTotal})`.slice(0, 160);
+      return addChat({
+        id: client.id,
+        from: record.name,
+        recordId: record.id,
+        text: "",
+        roll: { ...rolled, label, by: record.name },
+        at: Date.now(),
+        naturalCheer: "player",
+        ...(entry.secret ? { secret: true, ...(entry.shownTo ? { shownTo: entry.shownTo } : {}) } : {}),
+      });
+    }
+
+    if (!luckMode) throw new Error("Luck points are not enabled for this table.");
+    const maxLuck = luckMode === "tov" ? 5 : 3;
+    const curLuck = Math.max(0, Math.round(Number(data.luck) || 0));
+
+    if (kind === "luck-plus") {
+      if (luckMode !== "tov") throw new Error("+1 Luck bonus is only available in Tales of the Valiant Luck mode.");
+      if (curLuck < 1) throw new Error(`${record.name} has no Luck points left.`);
+      data.luck = curLuck - 1;
+      records.update(record.id, { data }, gmSeat, { replace: true });
+      const before = Number(entry.roll.total) || 0;
+      entry.roll.luckBonus = (Number(entry.roll.luckBonus) || 0) + 1;
+      entry.roll.total = before + 1;
+      for (const [ws, peer] of clients) {
+        if (peer.joined && seesLine(peer, entry)) {
+          send(ws, { type: "chat-reveal", msgId: entry.msgId, line: forPlayer(peer, heard(peer, entry)) });
+        }
+      }
+      onChange("table");
+      return addChat({
+        id: client.id,
+        from: record.name,
+        recordId: record.id,
+        text: `[LUCK +1] ${record.name} spends 1 Luck on ${cleanLabel}: ${before} → ${entry.roll.total} (${data.luck} of ${maxLuck} Luck left).`,
+        at: Date.now(),
+        ...(entry.secret ? { secret: true, ...(entry.shownTo ? { shownTo: entry.shownTo } : {}) } : {}),
+      });
+    }
+
+    // kind === "luck-reroll"
+    const cost = luckMode === "tov" ? 3 : 1;
+    if (curLuck < cost) throw new Error(`${record.name} needs ${cost} Luck point${cost === 1 ? "" : "s"} (has ${curLuck}).`);
+    data.luck = curLuck - cost;
+    records.update(record.id, { data }, gmSeat, { replace: true });
+    const dice = getDice();
+    let formula = String(entry.roll.formula || "1d20");
+    if (luckMode === "lucky") {
+      // Extra single d20 with the same modifier as the original roll
+      const d20Term = terms.find((t) => t && t.kind === "dice" && Number(t.sides) === 20);
+      const flatMod = d20Term ? oldTotal - (Number(d20Term.sum) || 0) : 0;
+      formula = flatMod ? `1d20${flatMod > 0 ? "+" : ""}${flatMod}` : "1d20";
+    }
+    const rolled = dice.roll(formula);
+    const best = luckMode === "lucky" ? Math.max(oldTotal, Number(rolled.total) || 0) : Number(rolled.total) || 0;
+    const tag = luckMode === "lucky" ? "[LUCKY]" : "[LUCK REROLL]";
+    const suffix = luckMode === "lucky" ? `(was ${oldTotal} · best ${best})` : `(was ${oldTotal})`;
+    const label = `${tag} ${cleanLabel} ${suffix}`.slice(0, 160);
+    return addChat({
+      id: client.id,
+      from: record.name,
+      recordId: record.id,
+      text: "",
+      roll: { ...rolled, label, by: record.name },
+      at: Date.now(),
+      naturalCheer: "player",
+      ...(entry.secret ? { secret: true, ...(entry.shownTo ? { shownTo: entry.shownTo } : {}) } : {}),
+    });
+  }
+
   return {
     emitCombatVfx,
     understoodBy,
@@ -518,6 +654,8 @@ function createTableChat(ctx) {
     manualOf,
     withManual,
     addChat,
+    revealChat,
+    rerollChat,
     sharedText,
     chatFor,
     rollDice,

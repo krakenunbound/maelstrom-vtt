@@ -594,6 +594,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     manualOf,
     withManual,
     addChat,
+    revealChat,
+    rerollChat,
     sharedText,
     chatFor,
     rollDice,
@@ -673,6 +675,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     getCombat: () => combat,
     getSoundTriggers,
     getAgentHandle: () => agentHandle,
+    getSciFiContext: () => ({ ruleset, theme: getOptions?.()?.theme ?? "", name: saved?.name ?? "" }),
     entryOfToken,
     effects,
     addChat,
@@ -698,8 +701,17 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       testRun = require("./table/playtest.cjs").createPlaytest(base, {
         ruleset,
         records,
-        options: getOptions,
-        sceneImageSize,
+        onChange: () => sendMaps(),
+        hasArt: (id) => tokenArt.has(id),
+        isVideoArt: (id) => String(tokenArt.get(id)?.mime ?? "").startsWith("video/"),
+        hasPicture: (id) => Boolean(art && art.has(id)),
+        artFor: (data) => artForCharacter(data),
+        creatureArtFor: (record) => (art?.creature ? art.creature(record, record.id, "token") : null),
+        artIds: () => (art ? art.list().map((item) => item.id) : []),
+        hasTile: (id) => Boolean(tiles && tiles.has(id)),
+        colorOf: (name) => tokenColorOf(name),
+        tableOptions: () => ({ ...getOptions(), partyVision: false }),
+        clockNow: () => (calendar ? calendar.clock() : null),
       });
       testing = true;
     }
@@ -920,7 +932,10 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     setPreloadedValue: (next) => { preloaded = next; },
     bumpImageVersion: () => { imageVersion += 1; },
     getTesting: () => testing,
-    setTesting: (v) => { testing = v; },
+    setTesting: (v) => {
+      testing = Boolean(v);
+      if (!testing) testRun = null;
+    },
     getPreviewing: () => previewing,
     setPreviewing: (v) => { previewing = v; },
     setPreviewAs: (v) => { previewAs = v; },
@@ -1503,6 +1518,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     sharedText,
     understoodBy,
     addChat,
+    revealChat,
+    rerollChat,
     setOptions,
     torchAction,
     manualOf,

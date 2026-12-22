@@ -929,6 +929,7 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
       </div>
       {item.pinned ? null : (
         <>
+          <div className="window-resize-edge window-resize-n" onPointerDown={begin("size", "n")} aria-hidden="true" />
           <div className="window-resize-edge window-resize-e" onPointerDown={begin("size", "e")} aria-hidden="true" />
           <div className="window-resize-edge window-resize-s" onPointerDown={begin("size", "s")} aria-hidden="true" />
           <div className="window-resize-edge window-resize-w" onPointerDown={begin("size", "w")} aria-hidden="true" />

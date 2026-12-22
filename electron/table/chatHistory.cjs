@@ -14,6 +14,7 @@ function savedChat(value) {
     .filter((line) => line && typeof line === "object" && typeof line.text === "string")
     .slice(-MAX_CHAT)
     .map((line) => ({
+      ...(typeof line.msgId === "string" && line.msgId ? { msgId: line.msgId.slice(0, 48) } : {}),
       id: text(line.id, "").slice(0, 32),
       from: text(line.from, "Player").slice(0, 24),
       text: text(line.text, "").slice(0, line.kind === "readaloud" ? 6000 : 500),
@@ -25,6 +26,9 @@ function savedChat(value) {
       at: num(line.at, 0),
       ...(line.roll && typeof line.roll === "object" ? { roll: line.roll } : {}),
       ...(line.secret ? { secret: true } : {}),
+      ...(line.tower ? { tower: true } : {}),
+      ...(line.revealed ? { revealed: true } : {}),
+      ...(line.naturalCheer === "player" || line.naturalCheer === "monster" ? { naturalCheer: line.naturalCheer } : {}),
       ...(typeof line.shownTo === "string" ? { shownTo: line.shownTo.slice(0, 24) } : {}),
       // The players' own line (FG's turn notice to players): the GM has their own.
       ...(line.playersOnly ? { playersOnly: true } : {}),

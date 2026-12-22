@@ -1120,18 +1120,22 @@ export function buildCustomCharacter(spec, lib, rollFn) {
     return { name, data: deriveCustom(data, lib), problems: [] };
   }
 
-  // 1. Stats from wizard roll-stats (e.g. spec.abilities -> abilities.<key>.score)
+  // 1. Stats from wizard roll-stats (e.g. spec.abilities -> abilities.<key>.score or .die)
   const statsSource = spec?.abilities ?? spec?.stats ?? spec?.characteristics;
   const statsPath = text(cfg.statsPath) || "abilities";
-  const statField = text(cfg.statValueField) || "score";
+  const explicitStatField = text(cfg.statValueField);
   if (statsSource && typeof statsSource === "object") {
     for (const [k, v] of Object.entries(statsSource)) {
-      const rawVal = typeof v === "object" && v !== null ? (v[statField] ?? v.score ?? v.value ?? v.die) : v;
+      const curNode = getPath(data, `${statsPath}.${k}`);
+      const statField =
+        explicitStatField ||
+        (curNode && typeof curNode === "object" && "die" in curNode && !("score" in curNode) ? "die" : "score");
+      const rawVal = typeof v === "object" && v !== null ? (v[statField] ?? v.die ?? v.score ?? v.value) : v;
       const val = typeof rawVal === "string" && /^d\d+/i.test(rawVal.trim()) ? rawVal.trim().toLowerCase() : toNum(rawVal, 0);
       setPath(data, `${statsPath}.${k}.${statField}`, val);
-      const curNode = getPath(data, `${statsPath}.${k}`);
-      if (curNode && typeof curNode === "object" && "current" in curNode && !(typeof v === "object" && v !== null && "current" in v) && typeof val === "number") {
-        curNode.current = val;
+      const updatedNode = getPath(data, `${statsPath}.${k}`);
+      if (updatedNode && typeof updatedNode === "object" && "current" in updatedNode && !(typeof v === "object" && v !== null && "current" in v) && typeof val === "number") {
+        updatedNode.current = val;
       }
     }
   }
@@ -1179,6 +1183,41 @@ export function buildCustomCharacter(spec, lib, rollFn) {
     data.inventorylist = inv;
   }
 
+  // 4b. Optional step-die allocations from wizard allocate-points (e.g. 0..4 -> d4..d12)
+  for (const sm of list(cfg.stepMaps)) {
+    if (!sm?.from || !sm?.into || !Array.isArray(sm.steps) || !sm.steps.length) continue;
+    const bag = obj(spec?.[sm.from]);
+    const field = text(sm.field) || "die";
+    for (const [k, rawStep] of Object.entries(bag)) {
+      const idx = Math.max(0, Math.min(sm.steps.length - 1, Math.round(toNum(rawStep, 0))));
+      setPath(data, `${sm.into}.${k}.${field}`, sm.steps[idx]);
+    }
+    delete data[sm.from];
+  }
+
+  // 4c. Optional record picks from wizard choose-records (e.g. chosenEdges -> edges map)
+  for (const fr of list(cfg.fromRecords)) {
+    if (!fr?.from || !fr?.into) continue;
+    const picked = Array.isArray(spec?.[fr.from]) ? spec[fr.from].map(String).filter(Boolean) : [];
+    if (picked.length) {
+      const dest = obj(getPath(data, fr.into));
+      const pool = list(lib.records).filter((r) => !fr.type || String(r?.type ?? "").toLowerCase() === String(fr.type).toLowerCase());
+      let next = Object.keys(dest).length + 1;
+      for (const recName of picked) {
+        const found = pool.find((r) => String(r?.name ?? "").toLowerCase() === recName.toLowerCase());
+        const { fgPath: _p, ...copy } = obj(found?.data);
+        while (dest[`id-${String(next).padStart(5, "0")}`]) next += 1;
+        dest[`id-${String(next++).padStart(5, "0")}`] = {
+          ...copy,
+          name: found?.name ?? recName,
+          ...(fr.ready ? { count: 1, carried: 2 } : {}),
+        };
+      }
+      setPath(data, fr.into, dest);
+    }
+    delete data[fr.from];
+  }
+
   // 5. Starting coins if game defines coins and character has none yet
   if (game.coins.length && (!data.coins || !Object.keys(data.coins).length)) {
     /** @type {Record<string, any>} */
@@ -1193,6 +1232,146 @@ export function buildCustomCharacter(spec, lib, rollFn) {
 
   if (typeof spec?.portrait === "string") data.portrait = spec.portrait;
   if (typeof spec?.token === "string") data.token = spec.token;
+
+  return { name, data: deriveCustom(data, lib), problems: [] };
+}
+
+/**
+ * Instantiate a playable custom-ruleset character from a book's pregen / archetype / charactertemplate record.
+ * Handles both native Maelstrom custom pregens and imported Fantasy Grounds sheets (e.g. SWADE / Savage Rifts).
+ * @param {any} sample @param {string} nameIn @param {any} lib
+ */
+export function fromPregenCustom(sample, nameIn, lib) {
+  const game = lib.game;
+  const name = text(nameIn) || text(sample?.name) || "New character";
+  const src = obj(sample?.data);
+  const data = applyDefaults({ name, ruleset: game.id }, game.defaults);
+
+  // Copy native/compatible scalar and object fields first
+  for (const [k, v] of Object.entries(src)) {
+    if (["fgPath", "skills", "weaponlist", "armorlist", "invlist", "powerlist", "cyberwarelist", "arcanebackgrounds", "bonuslist"].includes(k)) continue;
+    if (v === undefined || v === null) continue;
+    if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") {
+      if (data[k] === undefined || typeof data[k] !== "object") data[k] = v;
+    } else if (typeof v === "object" && !Array.isArray(v) && (k === "abilities" || k === "edges" || k === "hindrances" || k === "powers" || k === "cyberware" || k === "inventorylist" || k === "hp" || k === "coins")) {
+      data[k] = structuredClone(v);
+    }
+  }
+  data.name = name;
+  data.ruleset = game.id;
+
+  // Map FG-style top-level die attributes (e.g. agility: "d8") into abilities.<key>.die
+  if (data.abilities && typeof data.abilities === "object") {
+    for (const ab of list(game.abilities)) {
+      const rawVal = src[ab.key];
+      if (typeof rawVal === "string" && /^d\d+/i.test(rawVal.trim())) {
+        data.abilities[ab.key] = { ...obj(data.abilities[ab.key]), die: rawVal.trim().toLowerCase() };
+      } else if (typeof rawVal === "number" && Number.isFinite(rawVal)) {
+        data.abilities[ab.key] = { ...obj(data.abilities[ab.key]), score: rawVal };
+      }
+    }
+  }
+
+  // Map FG-style skills ({ "id-00001": { name: "Athletics", skill: "d10", ... } }) into skills.<slug>
+  if (src.skills && typeof src.skills === "object" && !Array.isArray(src.skills)) {
+    const destSkills = obj(data.skills);
+    for (const [k, row] of Object.entries(src.skills)) {
+      if (!row || typeof row !== "object") continue;
+      if (typeof row.die === "string" && !row.skill) {
+        destSkills[k] = { ...obj(destSkills[k]), ...row };
+      } else if (typeof row.skill === "string" || row.name) {
+        const skName = text(row.name) || k;
+        const skKey = slug(skName) || k;
+        const dieStr = text(row.skill || row.die).toLowerCase();
+        destSkills[skKey] = {
+          ...obj(destSkills[skKey]),
+          name: skName,
+          ...(dieStr ? { die: dieStr } : {}),
+          ...(toNum(row.skillmod, 0) ? { mod: toNum(row.skillmod, 0) } : {}),
+        };
+      }
+    }
+    data.skills = destSkills;
+  }
+
+  // Map FG header/identity aliases
+  if (text(src.race) && (!text(data.ancestry) || data.ancestry === game.defaults?.ancestry)) data.ancestry = text(src.race);
+  if (text(src.framework)) data.framework = text(src.framework);
+  if (text(src.rundie)) data.runDie = text(src.rundie).toLowerCase();
+  if (src.advances !== undefined) {
+    const adv = Math.max(0, Math.round(toNum(src.advances, 0)));
+    data.advances = adv;
+    if (!text(src.rank)) {
+      data.rank = adv >= 16 ? "Legendary" : adv >= 12 ? "Heroic" : adv >= 8 ? "Veteran" : adv >= 4 ? "Seasoned" : "Novice";
+    }
+  }
+  if (src.totalstrain !== undefined || src.strain !== undefined) data.strain = toNum(src.totalstrain ?? src.strain, 0);
+
+  // Map FG arcane backgrounds -> arcaneBackground, powerPoints, maxPowerPoints
+  if (src.arcanebackgrounds && typeof src.arcanebackgrounds === "object" && !Array.isArray(src.arcanebackgrounds)) {
+    const abRows = Object.values(src.arcanebackgrounds).filter((r) => r && typeof r === "object");
+    if (abRows.length) {
+      data.arcaneBackground = abRows.map((r) => text(r.name || r.arcaneedge_name)).filter(Boolean).join(", ");
+      const ppMax = abRows.reduce((sum, r) => sum + toNum(r.powerpointsmax ?? r.startingpowerpoints ?? r.powerpoints, 0), 0);
+      const ppCur = abRows.reduce((sum, r) => sum + toNum(r.powerpoints ?? r.powerpointsmax ?? r.startingpowerpoints, 0), 0);
+      if (ppMax > 0) {
+        data.maxPowerPoints = ppMax;
+        data.powerPoints = ppCur || ppMax;
+      }
+    }
+  }
+
+  // Map FG powerlist -> powers, cyberwarelist -> cyberware
+  /** @param {any} raw @param {any} target */
+  const copyMap = (raw, target) => {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return target;
+    const out = obj(target);
+    let next = Object.keys(out).length + 1;
+    for (const row of Object.values(raw)) {
+      if (!row || typeof row !== "object" || !text(row.name)) continue;
+      while (out[`id-${String(next).padStart(5, "0")}`]) next += 1;
+      const { link: _l, bonuslist: _b, ...rest } = row;
+      out[`id-${String(next++).padStart(5, "0")}`] = rest;
+    }
+    return out;
+  };
+  if (src.powerlist && typeof src.powerlist === "object") data.powers = copyMap(src.powerlist, data.powers);
+  if (src.cyberwarelist && typeof src.cyberwarelist === "object") data.cyberware = copyMap(src.cyberwarelist, data.cyberware);
+
+  // Merge FG weaponlist (equipped), armorlist (equipped), and invlist into inventorylist
+  const inv = obj(data.inventorylist);
+  let nextInv = Object.keys(inv).length + 1;
+  /** @param {any} raw @param {number} defaultCarried */
+  const addInv = (raw, defaultCarried) => {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return;
+    for (const row of Object.values(raw)) {
+      if (!row || typeof row !== "object" || !text(row.name)) continue;
+      while (inv[`id-${String(nextInv).padStart(5, "0")}`]) nextInv += 1;
+      const { link: _l, bonuslist: _b, ...rest } = row;
+      inv[`id-${String(nextInv++).padStart(5, "0")}`] = {
+        ...rest,
+        name: text(row.name),
+        count: Math.max(1, toNum(row.count, 1)),
+        carried: defaultCarried === 2 ? 2 : row.carried !== undefined ? toNum(row.carried, defaultCarried) : defaultCarried,
+      };
+    }
+  };
+  addInv(src.weaponlist, 2);
+  addInv(src.armorlist, 2);
+  addInv(src.invlist, 1);
+  data.inventorylist = inv;
+
+  // Preserve portrait / token qualified with the book source so book art resolves cleanly
+  /** @param {unknown} raw */
+  const qualifyPic = (raw) => {
+    const p = text(raw);
+    if (!p) return "";
+    return !p.includes("@") && !p.startsWith("characters/") && !p.startsWith("kraken-games/") && sample?.source ? `${p}@${sample.source}` : p;
+  };
+  const qPortrait = qualifyPic(data.portrait || src.portrait || src.picture || src.token);
+  const qToken = qualifyPic(data.token || src.token || src.portrait || src.picture);
+  if (qPortrait) data.portrait = qPortrait;
+  if (qToken) data.token = qToken;
 
   return { name, data: deriveCustom(data, lib), problems: [] };
 }

@@ -21,6 +21,7 @@ import { isLightTheme } from "./themes";
 import { applyThemeColorsToRoot, clearThemeColorsFromRoot } from "./customThemes";
 import { applyFrameStyleToRoot } from "./frameStyles";
 import { LevelUpDialog } from "../characters/LevelUpDialog";
+import { SwadeAdvanceDialog } from "../characters/SwadeAdvanceDialog";
 import { ApplyDialog } from "../characters/ApplyDialog";
 import { MediaPlayerFloating } from "../sound/MediaPlayer";
 import { QuickSlots } from "./QuickSlots";
@@ -883,6 +884,7 @@ export function Desktop({
       <PlayerMenu session={session} menu={playerMenu.state} onClose={playerMenu.close} />
       <ReconnectBanner session={session} />
       <LevelUpDialog />
+      <SwadeAdvanceDialog />
       <ApplyDialog />
       <AskHost />
       <QuickSearch session={session} />

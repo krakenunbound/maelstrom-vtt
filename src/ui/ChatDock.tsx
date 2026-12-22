@@ -6,6 +6,7 @@ import type { Session } from "../session/useSession";
 import { characterDice, D66_SIDES, DICE_LOOK_DRAG, diceStore, FATE_SIDES, tower as towerDrops, type DiceLook, altHeld } from "../dice/diceStore";
 import { commandsFor, getUiScale, runChat, type Command } from "./chatCommands";
 import { ModifierBox, ModifierKeys } from "./ModifierBox";
+import { SwadeTableBar } from "./SwadeTableBar";
 import { exportChat } from "../notes/SessionLog";
 import { ChatLinkChip } from "./ChatParts";
 import { hasLink, linkFrom, slotDrag, TABLE_RESULT_DRAG } from "./linkDrag";
@@ -83,15 +84,8 @@ export function ChatDock({ session }: { session: Session }) {
   // The modifier box is the host's (each seat's own): every roll this seat starts reads it.
   const modifier = session.modifiers.total;
   const [tower, setTower] = useState(false);
-  const [chatOpts, setChatOpts] = useState<{ pinned: boolean; onTop: boolean }>(() => {
-    try {
-      const saved = JSON.parse(window.localStorage.getItem("kraken-chat-opts") ?? "null");
-      if (saved && typeof saved === "object") return { pinned: Boolean(saved.pinned), onTop: Boolean(saved.onTop) };
-    } catch {
-      /* defaults */
-    }
-    return { pinned: false, onTop: false };
-  });
+  // Chat always starts unpinned by default so it can be freely moved and resized.
+  const [chatOpts, setChatOpts] = useState<{ pinned: boolean; onTop: boolean }>({ pinned: false, onTop: false });
   const updateChatOpts = (patch: Partial<{ pinned: boolean; onTop: boolean }>) => {
     setChatOpts((cur) => {
       const next = { ...cur, ...patch };
@@ -805,6 +799,7 @@ export function ChatDock({ session }: { session: Session }) {
           </button>
         )}
       </div>
+      <SwadeTableBar session={session} />
       <ModifierKeys session={session} />
       {external
         ? createPortal(

@@ -785,6 +785,11 @@ function createBookkeeping(table) {
       }
       if (back.length) words.push(`${back.join(", ")} back`);
     }
+    // Optional 5E Lucky Pool (HRLUCK === "lucky"): long rest refreshes Luck points back to 3.
+    if (kind === "long" && String(table.houseRule?.("HRLUCK") ?? "") === "lucky" && num(data.luck, 0) < 3) {
+      data.luck = 3;
+      words.push("3 Luck points back");
+    }
     await save(record, data);
     if (spec.rations && switches().rations) lines.push(...(await feed(table.records.get(record.id), today(), { quiet: true })));
     endEffects(record, kind);

@@ -62,7 +62,7 @@ export type FateEntry = {
   aspects?: string[];
   taken: number;
 };
-export type CombatView = { round: number; active: string | null; entries: CombatEntry[]; timer?: TurnTimer };
+export type CombatView = { round: number; active: string | null; deckCount?: number; entries: CombatEntry[]; timer?: TurnTimer };
 
 // The turn timer (the table option turnTimer): the seconds a turn has and the milliseconds left as the host sent it;
 // endsAt is this browser's own clock, set as the message arrives (no two clocks need agree).

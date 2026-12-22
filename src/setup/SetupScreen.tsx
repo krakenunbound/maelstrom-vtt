@@ -883,9 +883,29 @@ export function SetupScreen({
                     {rulesetsShown.length === 0 ? <p className="hint">No ruleset by that name.</p> : null}
                   </div>
                   {installed ? (
-                    <p className="hint" data-installed-games={installed.length}>
-                      Games appear here when their books are installed: put a game&apos;s packs in Documents/Maelstrom VTT/Packs (each game in its own folder), then come back to this window.
-                    </p>
+                    <div className="hint" data-installed-games={installed.length} style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+                      <span>
+                        Games appear here when their books are installed: put a game&apos;s packs in Documents/Maelstrom VTT/Packs (each game in its own folder), then refresh.
+                      </span>
+                      {window.kraken?.packs?.openFolder ? (
+                        <button
+                          type="button"
+                          className="ghost-button"
+                          data-action="open-packs-folder"
+                          onClick={() => void window.kraken?.packs?.openFolder?.()}
+                        >
+                          Open Packs folder
+                        </button>
+                      ) : null}
+                      <button
+                        type="button"
+                        className="ghost-button"
+                        data-action="refresh-installed-games"
+                        onClick={() => setGamesAsked((count) => count + 1)}
+                      >
+                        Refresh games
+                      </button>
+                    </div>
                   ) : null}
                   {chosen ? (
                     <p className="ruleset-about" data-ruleset-about={chosen.name}>

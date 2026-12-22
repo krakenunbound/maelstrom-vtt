@@ -57,16 +57,23 @@ async function buildPg(table, game, spec, owner, seat) {
     let built;
     if (spec?.pregen) {
       const wanted = String(spec.pregen).toLowerCase();
-      const sample = table.records.list({ type: "pregencharsheet" }).find(({ id, name }) => id.toLowerCase() === wanted || name.toLowerCase() === wanted);
+      const pregenTypes = ["pregencharsheet", "pregen", "archetype", "charactertemplate"];
+      let sample = null;
+      for (const ptype of pregenTypes) {
+        sample = table.records
+          .list({ type: ptype })
+          .find((item) => item.id.toLowerCase() === wanted || String(item.data?.fgPath ?? "").toLowerCase() === wanted || String(item.name).toLowerCase() === wanted);
+        if (sample) break;
+      }
       if (!sample) throw new Error(`No sample character ${spec.pregen} in the active books.`);
-      const name = String(spec.name ?? "").trim() || sample.name;
-      built = { name, data: custom.deriveCustom({ ...sample.data, name }, lib), problems: [] };
+      built = custom.fromPregenCustom(sample, String(spec.name ?? "").trim() || sample.name, lib);
     } else {
       const roll = (formula, label) => table.roll(formula, `${spec?.name || "New character"}: ${label}`, owner || "GM").total;
       built = custom.buildCustomCharacter(spec ?? {}, lib, roll);
     }
-    const data = require("./characterArt.cjs").withArt(built.data, { ...spec, race: built.data.race || built.data.origin || built.data.className, class: built.data.className || built.data.career || "" }, table.art);
-    const record = table.records.create({ type: "character", name: built.name, owner: owner ?? "", visibility: owner ? "owner" : "gm", data }, seat ?? table.seat);
+    const data = require("./characterArt.cjs").withArt(built.data, { ...spec, race: built.data.ancestry || built.data.race || built.data.origin || built.data.className, class: built.data.framework || built.data.className || built.data.career || "" }, table.art);
+    const released = Boolean(spec?.released) && !owner;
+    const record = table.records.create({ type: "character", name: built.name, owner: owner ?? "", visibility: owner ? "owner" : released ? "all" : "gm", data }, seat ?? table.seat);
     return { record, problems: built.problems ?? [] };
   }
   if (game.profile === "investigator") {
@@ -237,6 +244,15 @@ async function editPg(table, record, changes, seat) {
         for (const p of parts.slice(0, -1)) node = node?.[p];
         if (node && typeof node === "object") delete node[parts.at(-1)];
       }
+    } else if (game.profile === "custom" && key === "advanceHistory" && Array.isArray(value)) {
+      data.advanceHistory = value.slice(0, 100).map((entry) => ({
+        advance: Math.max(0, Math.round(Number(entry?.advance) || 0)),
+        rank: String(entry?.rank ?? "").slice(0, 40),
+        kind: String(entry?.kind ?? "").slice(0, 40),
+        summary: String(entry?.summary ?? "").slice(0, 240),
+      }));
+    } else if (game.profile === "custom" && (key === "edges" || key === "hindrances" || key === "powers" || key === "cyberware") && value && typeof value === "object" && !Array.isArray(value)) {
+      data[key] = structuredClone(value);
     } else throw new Error(`The sheet cannot change ${key}.`);
   }
   return table.records.update(record.id, { name, data: rules.derive(data, libOf(table, game)) }, table.seat, { replace: true });

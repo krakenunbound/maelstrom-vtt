@@ -37,6 +37,9 @@ export const SCHOOLS = {
   aspect: { color: "#e8c65a", glyph: "sparkle" },
   stunt: { color: "#e88a5a", glyph: "damage" },
   ability: { color: "#c98a4a", glyph: "mood" },
+  "swade-power": { color: "#2dd4a8", glyph: "sparkle" },
+  "swade-edge": { color: "#f0a83a", glyph: "shield" },
+  "swade-cyberware": { color: "#58d5f7", glyph: "combat" },
 };
 // What the sparks of a cast look like, by its damage type (or healing).
 export const SPARKS = { fire: "embers", radiant: "motes", cold: "frost", lightning: "arcs", thunder: "rings", necrotic: "smoke", poison: "smoke", acid: "drops", psychic: "rings", force: "motes", healing: "motes" };
@@ -394,6 +397,44 @@ function otherCards(data) {
   for (const [key, ability] of rowsOf(data?.abilities)) {
     const name = String(ability?.name ?? "").trim();
     if (name && data?.playbook !== undefined) out.push(card(`ability:${key}`, "ability", name, "forged-ability", "Special abilities", String(ability?.text ?? "")));
+  }
+  // Savage Worlds (SWADE) & Savage Rifts: Powers, Edges, Cyberware, and readied weapons.
+  if (data?.bennies !== undefined || data?.parry !== undefined || String(data?.ruleset ?? "") === "packsavageworlds") {
+    for (const [key, power] of rowsOf(data?.powers)) {
+      const name = String(power?.name ?? "").trim();
+      if (!name) continue;
+      const pp = String(power?.powerpoints ?? "").trim();
+      const range = String(power?.range ?? "").trim();
+      const duration = String(power?.duration ?? "").trim();
+      const rank = String(power?.rank ?? "").trim();
+      const body = plain(power?.trappings || power?.shortdescription || power?.description || "");
+      const meta = [rank, pp ? `${pp} PP` : "", range, duration].filter(Boolean).join(" · ");
+      out.push(card(`swade-power:${key}`, "swade-power", name, "swade-power", "Powers", body || meta || "Arcane or Psionic Power.", {
+        castingtime: pp ? `${pp} PP` : rank || "Power",
+        range,
+        duration,
+      }));
+    }
+    for (const [key, edge] of rowsOf(data?.edges)) {
+      const name = String(edge?.name ?? "").trim();
+      if (!name) continue;
+      const kind = String(edge?.type ?? "Edge").trim();
+      const prereq = String(edge?.prerequisites ?? "").trim();
+      const body = plain(edge?.shortdescription || edge?.benefit || "");
+      out.push(card(`swade-edge:${key}`, "swade-edge", name, "swade-edge", "Edges", body || prereq || kind, {
+        castingtime: kind,
+        range: prereq,
+      }));
+    }
+    for (const [key, cyber] of rowsOf(data?.cyberware)) {
+      const name = String(cyber?.name ?? "").trim();
+      if (!name) continue;
+      const strain = String(cyber?.strain ?? "").trim();
+      const body = plain(cyber?.notes || cyber?.text || "");
+      out.push(card(`swade-cyberware:${key}`, "swade-cyberware", name, "swade-cyberware", "Cyberware", body || "Installed Savage Rifts Cyberware.", {
+        castingtime: strain ? `Strain ${strain}` : "Cyberware",
+      }));
+    }
   }
   return out;
 }

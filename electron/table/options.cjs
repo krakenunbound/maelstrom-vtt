@@ -31,6 +31,8 @@ function savedOptions(value) {
     // Module Playtest Mode (GM-only, off by default): unlocks book-fix flags, door starting-state fixes,
     // and "Promote Fixes to Book..." so fixes made during a playtest can be cherry-picked back into a .kpack.
     ...(options.modulePlaytest ? { modulePlaytest: true } : {}),
+    // Savage Worlds GM Benny pool (persisted per campaign when used).
+    ...(Number.isFinite(Number(options.gmBennies)) ? { gmBennies: Math.max(0, Math.min(99, Math.round(Number(options.gmBennies)))) } : {}),
     towerReveal: Boolean(options.towerReveal),
     // The dice tower on the table, apart from the chat (the GM's choice, for every seat); else docked in the chat's tray.
     towerExternal: Boolean(options.towerExternal),
@@ -237,7 +239,7 @@ function savedOptions(value) {
     ...(Array.isArray(options.languages) && options.languages.length ? { languages: [...new Set(options.languages.map((name) => String(name ?? "").trim().slice(0, 40)).filter(Boolean))].slice(0, 60) } : {}),
   };
 }
-const THEMES = ["abyss", "ember", "arcane", "iron", "parchment", "wizards-desk", "dungeon", "gothic", "modern-light", "pathfinder-chronicle"];
+const THEMES = ["abyss", "ember", "arcane", "iron", "parchment", "wizards-desk", "dungeon", "gothic", "modern-light", "pathfinder-chronicle", "savage-worlds"];
 function bookkeepingOptions(value) {
   const raw = value && typeof value === "object" ? value : {};
   return { ammo: raw.ammo !== false, consumables: raw.consumables !== false, rations: raw.rations !== false, light: raw.light !== false, encumbrance: raw.encumbrance !== false, variant: raw.variant === true };

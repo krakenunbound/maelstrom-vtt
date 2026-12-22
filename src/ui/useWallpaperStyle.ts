@@ -46,10 +46,11 @@ export function useWallpaperStyle(session: Session) {
         ? "radial-gradient(ellipse at 50% 42%, rgba(255, 250, 236, 0.14) 0%, rgba(130, 96, 52, 0.24) 100%)"
         : "radial-gradient(ellipse at 50% 38%, rgba(255, 255, 255, 0.16) 0%, rgba(155, 172, 195, 0.22) 100%)"
       : "radial-gradient(ellipse at 50% 42%, rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0.48) 100%)";
+  const isCover = info.wallpaperFit === "cover";
   return {
     backgroundImage: `${vignette}, url("${info.wallpaper}")`,
-    backgroundSize: `100% 100%, ${info.tileSize}px ${info.tileSize}px`,
-    backgroundRepeat: "no-repeat, repeat",
+    backgroundSize: isCover ? "100% 100%, cover" : `100% 100%, ${info.tileSize}px ${info.tileSize}px`,
+    backgroundRepeat: isCover ? "no-repeat, no-repeat" : "no-repeat, repeat",
     backgroundPosition: "center, center",
     backgroundColor: info.panel,
   };

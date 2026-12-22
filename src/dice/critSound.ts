@@ -6,7 +6,7 @@
 
 export type Note = { at: number; length: number; freq: number; slideTo?: number; wobble?: number; wah?: boolean; loud?: number };
 export type NaturalCheer = "player" | "monster";
-type ClipBucket = "player" | "monster" | "low" | "scifi-low";
+type ClipBucket = "player" | "monster" | "low" | "scifi-low" | "inspiration";
 
 const PLAYER_NAT20_CLIPS = [
   "sounds/nat20/nat20-player-1.mp3",
@@ -31,6 +31,12 @@ const NAT1_FAIL_CLIPS = [
 ];
 
 const SCIFI_NAT1_CLIP = "sounds/nat1/nat1-scifi-fail.mp3";
+
+const INSPIRATION_CLIPS = [
+  "sounds/inspiration/inspiration-1.mp3",
+  "sounds/inspiration/inspiration-2.mp3",
+  "sounds/inspiration/inspiration-3.mp3",
+];
 
 export function isSciFiRuleset(ruleset = ""): boolean {
   const activeTheme = typeof document !== "undefined" ? document.documentElement.dataset.theme ?? "" : "";
@@ -63,7 +69,7 @@ export function naturalTune(kind: "high" | "low"): Note[] {
 
 let context: AudioContext | null = null;
 let lastAt = 0;
-const lastClipIndex: Record<ClipBucket, number> = { player: -1, monster: -1, low: -1, "scifi-low": -1 };
+const lastClipIndex: Record<ClipBucket, number> = { player: -1, monster: -1, low: -1, "scifi-low": -1, inspiration: -1 };
 const bufferCache = new Map<string, Promise<AudioBuffer | null>>();
 
 function audio() {
@@ -86,7 +92,14 @@ function clipUrl(relPath: string): string {
 
 function pickClip(bucket: ClipBucket): string {
   if (bucket === "scifi-low") return SCIFI_NAT1_CLIP;
-  const pool = bucket === "monster" ? MONSTER_NAT20_CLIPS : bucket === "low" ? NAT1_FAIL_CLIPS : PLAYER_NAT20_CLIPS;
+  const pool =
+    bucket === "inspiration"
+      ? INSPIRATION_CLIPS
+      : bucket === "monster"
+        ? MONSTER_NAT20_CLIPS
+        : bucket === "low"
+          ? NAT1_FAIL_CLIPS
+          : PLAYER_NAT20_CLIPS;
   if (pool.length <= 1) return pool[0];
   let idx = Math.floor(Math.random() * pool.length);
   if (idx === lastClipIndex[bucket]) idx = (idx + 1) % pool.length;
@@ -179,6 +192,18 @@ export function playNatural(kind: "high" | "low", volume: number, cheer?: Natura
 // Play a monster cheer when enemies win (e.g., dropping the last standing hero in combat).
 export function playEnemyVictory(volume: number) {
   playNatural("high", volume, "monster");
+}
+
+// Randomized custom Inspiration award clip (from ElevenLabs set) played when the DM grants Inspiration.
+let lastInspAt = 0;
+export function playInspirationChime(volume: number) {
+  if (volume <= 0) return;
+  const now = performance.now();
+  if (now - lastInspAt < 400) return;
+  lastInspAt = now;
+  const ctx = audio();
+  if (!ctx) return;
+  playClip(ctx, volume, "inspiration");
 }
 
 // What this screen played, as it played: the loudest sample a meter on the

@@ -70,16 +70,32 @@ export function useChatPlacement(dock: RefObject<HTMLElement | null>, out: Windo
     }
     document.documentElement.classList.add("window-dragging");
     // In CSS pixels (a player's UI scale zooms the page).
-    const start = { x: cssX(event.clientX), y: cssY(event.clientY), w: dock.current.offsetWidth, h: dock.current.offsetHeight };
+    const rect = cssRect(dock.current);
     const room = cssRect(dock.current.parentElement);
+    const originX = chatPos ? chatPos.x : rect && room ? Math.round(rect.left - room.left) : 8;
+    const originY = chatPos ? chatPos.y : rect && room ? Math.round(rect.top - room.top) : 8;
+    const start = {
+      x: cssX(event.clientX),
+      y: cssY(event.clientY),
+      w: dock.current.offsetWidth,
+      h: dock.current.offsetHeight,
+      bottom: originY + dock.current.offsetHeight,
+      originX,
+      detached: Boolean(chatPos),
+    };
     let rafId = 0;
-    let pending: { w: number; h: number } | null = null;
+    let pending: { w: number; h: number; y?: number } | null = null;
+    let lastPos: { x: number; y: number } | null = null;
     const flush = () => {
       rafId = 0;
       if (!pending) return;
       const next = pending;
       pending = null;
-      setSize(next);
+      setSize({ w: next.w, h: next.h });
+      if (next.y !== undefined) {
+        lastPos = { x: start.originX, y: next.y };
+        setChatPos(lastPos);
+      }
     };
     const move = (moveEvent: PointerEvent) => {
       if (moveEvent.pointerId !== pointerId) return;
@@ -87,9 +103,20 @@ export function useChatPlacement(dock: RefObject<HTMLElement | null>, out: Windo
         up();
         return;
       }
-      const w = Math.round(Math.min((room?.width ?? window.innerWidth / pageZoom()) - 24, Math.max(280, start.w + cssX(moveEvent.clientX) - start.x)));
-      const h = Math.round(Math.min((room?.height ?? window.innerHeight / pageZoom()) - 24, Math.max(220, start.h - (cssY(moveEvent.clientY) - start.y))));
-      pending = { w, h };
+      const maxW = (room?.width ?? window.innerWidth / pageZoom()) - 24;
+      const maxH = (room?.height ?? window.innerHeight / pageZoom()) - 24;
+      const w = Math.round(Math.min(maxW, Math.max(280, start.w + cssX(moveEvent.clientX) - start.x)));
+      const wantedH = Math.round(Math.max(220, start.h - (cssY(moveEvent.clientY) - start.y)));
+      if (start.detached) {
+        // Keep the bottom edge fixed when dragging the top-right grip upward so the chat expands UP, not down.
+        const minTop = 8;
+        const nextY = Math.round(Math.max(minTop, Math.min(start.bottom - 220, start.bottom - wantedH)));
+        const h = Math.round(Math.min(maxH, start.bottom - nextY));
+        pending = { w, h, y: nextY };
+      } else {
+        const h = Math.round(Math.min(maxH, wantedH));
+        pending = { w, h };
+      }
       if (!rafId) rafId = window.requestAnimationFrame(flush);
     };
     const onPointerEnd = (endEvent: PointerEvent) => {
@@ -102,7 +129,11 @@ export function useChatPlacement(dock: RefObject<HTMLElement | null>, out: Windo
         rafId = 0;
       }
       if (pending) {
-        setSize(pending);
+        setSize({ w: pending.w, h: pending.h });
+        if (pending.y !== undefined) {
+          lastPos = { x: start.originX, y: pending.y };
+          setChatPos(lastPos);
+        }
         pending = null;
       }
       try {
@@ -119,6 +150,13 @@ export function useChatPlacement(dock: RefObject<HTMLElement | null>, out: Windo
     };
     const up = () => {
       cleanup();
+      if (lastPos) {
+        try {
+          window.localStorage.setItem("kraken-chat-pos", JSON.stringify(lastPos));
+        } catch {
+          /* ignore */
+        }
+      }
       setSize((now) => {
         try {
           window.localStorage.setItem("kraken-chat-size", JSON.stringify(now));

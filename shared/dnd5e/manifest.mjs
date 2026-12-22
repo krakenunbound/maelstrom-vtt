@@ -167,9 +167,10 @@ export default {
                     ],
                   },
                   { label: "Passive Perception", show: "value", path: "passive", hook: "passive" },
-                  // Inspiration (2014) or Heroic Inspiration (2024): the GM gives it, the player spends it for advantage.
-                  // FG's Inspiration counter: as many as the house rule HRIS allows (1, 2, 3 or 5); a change goes to the chat.
-                  { label: "Inspiration", show: "field", path: "inspiration", hook: "inspiration", title: "Inspiration: the GM gives it; spend it for advantage on a roll", field: { path: "inspiration", kind: "number", label: "Inspiration", title: "How many Inspiration (the GM's house rule sets the most)" } },
+                  // Inspiration (2014) or Heroic Inspiration (2024): clickable star toggle/pips; GM can award, player can spend to reroll.
+                  { custom: "dnd5e.inspiration", when: { feature: "deathSaves" } },
+                  // Optional DM House Rule (HRLUCK): Tales of the Valiant Luck (0-5) or Lucky Points (0-3 / long rest). Hidden when Off.
+                  { custom: "dnd5e.luck", when: { feature: "deathSaves" } },
                   // Hit dice: the die, how many are left, and one rolled (spent) apart from a rest.
                   { custom: "dnd5e.hitDice", when: { feature: "deathSaves" } },
                   // FG's Classes window: each class, its level and hit die, a level more in it, another class.
@@ -336,6 +337,7 @@ export default {
       "resources.*.(max|used)",
       "deathsaves.(success|failure)",
       "inspiration",
+      "luck",
       "hitdice.used",
       "dread",
       "exhaustion",
@@ -363,6 +365,7 @@ export default {
     { key: "HRAS", group: "Character", label: "Attunement slots", kind: "select", default: "3", options: [{ value: "3", label: "3" }, { value: "4", label: "4" }, { value: "5", label: "5" }, { value: "prof", label: "Proficiency bonus" }, { value: "2", label: "2" }], hint: "How many magic items a character may be attuned to, before class and other slots." },
     { key: "HRBASTION", group: "Character", label: "Bastions", kind: "toggle", default: false, hint: "Each character keeps a bastion (2024): its facilities take orders on the party sheet's Bastion tab, and the GM advances the bastion turn." },
     { key: "HRIS", group: "Character", label: "Inspiration", kind: "select", default: "", options: [{ value: "", label: "Standard (1)" }, { value: "2", label: "2" }, { value: "3", label: "3" }, { value: "5", label: "5" }], hint: "How many Inspiration a character may hold." },
+    { key: "HRLUCK", group: "Character", label: "Luck points (optional)", kind: "select", default: "", options: [{ value: "", label: "Off" }, { value: "tov", label: "Tales of the Valiant (max 5 · +1 or 3 to reroll)" }, { value: "lucky", label: "Lucky pool (3 / long rest · extra d20)" }], hint: "Optional 5E Luck rule: ToV grants +1 Luck on failed attacks or saves (max 5; spend 1 for +1, or 3 to reroll). Lucky pool gives 3 points per long rest (spend 1 for an extra d20)." },
     { key: "HRST", group: "Combat", label: "Auto death saves", kind: "toggle", default: true, hint: "A dying character rolls its death saving throw at the start of its turn." },
     { key: "NPCD", group: "Combat", label: "NPC damage", kind: "select", default: "off", options: [{ value: "off", label: "Rolled" }, { value: "fixed", label: "Fixed (average)" }] },
     { key: "HRFFM", group: "Combat", label: "Ranged attack next to an enemy at disadvantage", kind: "toggle", default: true, hint: "Unless the attacker has Sharpshooter (2024), Spell Sniper (2024, spells) or Crossbow Expert (2014)." },

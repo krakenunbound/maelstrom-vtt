@@ -9,6 +9,7 @@ import arcaneWp from "../assets/theme-wallpapers/arcane.webp";
 import ironWp from "../assets/theme-wallpapers/iron.webp";
 import modernLightWp from "../assets/theme-wallpapers/modern-light.webp";
 import pathfinderChronicleWp from "../assets/theme-wallpapers/pathfinder-chronicle.webp";
+import savageWorldsWp from "../assets/theme-wallpapers/savage-worlds.webp";
 import { rulesetThemeProfile } from "../../shared/rulesetThemes.mjs";
 import { PRESETS, type DiceLook } from "../dice/diceStore";
 import type { DicePackSet } from "../dice/dicePacks";
@@ -28,6 +29,7 @@ export type TableTheme = {
   muted: string;
   wallpaper: string;
   tileSize: number;
+  wallpaperFit?: "cover" | "tile";
   decal: string;
   towerStyle: string;
   gmIcon: string;
@@ -47,6 +49,7 @@ export const TABLE_THEMES: TableTheme[] = [
   { id: "iron", label: "Starship HUD", mode: "dark", blurb: "Brushed titanium & cyan telemetry · Sci-Fi", accent: "#58d5f7", panel: "#121820", edge: "#2a4559", text: "#e5f1f8", muted: "#8ba5b8", wallpaper: ironWp, tileSize: 448, decal: "kraken/Traveller 2e/Free Trader.webp", towerStyle: "kraken/08 Jump Core.png", gmIcon: "kraken/14 Star Navigator.png", diceSet: "Galaxy Trails", diceFallback: "Starfall" },
   { id: "modern-light", label: "Modern Light", mode: "light", blurb: "Crisp daylight slate & ivory", accent: "#2b628c", panel: "#f4f6f9", edge: "#c3cdd9", text: "#18212f", muted: "#536478", wallpaper: modernLightWp, tileSize: 512, decal: "kraken/Floating Keep.webp", towerStyle: "kraken/05 Elven Birch.png", gmIcon: "kraken/12 Hourglass of Fate.png", diceSet: "Classic Ruby", diceFallback: "Classic Ruby" },
   { id: "pathfinder-chronicle", label: "Chronicle & Compass", mode: "dark", blurb: "Crimson leather, antique brass & parchment · Pathfinder 1E", accent: "#e3b457", panel: "#211013", edge: "#6e3b38", text: "#f6ebd9", muted: "#c6ab96", wallpaper: pathfinderChronicleWp, tileSize: 512, decal: "kraken/D&D 3.5e/Iron Grimoire.webp", towerStyle: "kraken/02 Wizard Spire.png", gmIcon: "kraken/07 Quill and Scroll.png", diceSet: "Classic Ruby", diceFallback: "Gilded" },
+  { id: "savage-worlds", label: "Savage Frontier & Rifts", mode: "dark", blurb: "Gunmetal plate, burnished amber & ley-line emerald · Savage Worlds / Rifts", accent: "#f0a83a", panel: "#15181d", edge: "#4e422e", text: "#f0ece2", muted: "#a4acb5", wallpaper: savageWorldsWp, tileSize: 448, wallpaperFit: "cover", decal: "kraken/Savage Worlds/Savage Rift Portal.webp", towerStyle: "kraken/08 Jump Core.png", gmIcon: "kraken/12 Hourglass of Fate.png", diceSet: "Rune Steel", diceFallback: "Classic Ruby" },
 ];
 
 export function themeInfoOf(themeId: string): TableTheme {

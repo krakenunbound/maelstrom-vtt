@@ -1,4 +1,5 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import type { ChatLine, Session } from "../../session/useSession";
 import { rolling } from "../../dice/diceStore";
 import { NUMBER_DRAG } from "../ModifierBox";
@@ -77,12 +78,61 @@ export function Line({ line, gmIcon, session }: { line: ChatLine; gmIcon: string
   // type, healing, an attack's total and d20, or an effect's words.
   const dropped = !isRolling && session.role === "dm" ? rollDrop(line) : null;
   const myVote = line.vote ? (line.vote.yes.includes(me) ? "yes" : line.vote.no.includes(me) ? "no" : "") : "";
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const close = () => setMenu(null);
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMenu(null); };
+    window.addEventListener("pointerdown", close);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("pointerdown", close);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [menu]);
+
+  // Eligibility for GM right-click Reveal and 5E Inspiration / Luck rerolls
+  const canReveal = Boolean(
+    session.role === "dm" &&
+    !isRolling &&
+    line.msgId &&
+    (line.secret || line.tower) &&
+    !line.self
+  );
+  const isD20Roll = Boolean(
+    !isRolling &&
+    line.msgId &&
+    line.roll &&
+    ((Array.isArray(line.roll.terms) && line.roll.terms.some((t) => t.kind === "dice" && t.sides === 20)) || /\bd20\b/i.test(line.roll.formula ?? ""))
+  );
+  const actorRec = (() => {
+    if (!isD20Roll) return null;
+    if (line.recordId && session.records[line.recordId]?.type === "character") return session.records[line.recordId];
+    const byName = String(line.roll?.by || line.from || "").toLowerCase();
+    if (!byName) return null;
+    return Object.values(session.records).find((r) => r.type === "character" && r.name.toLowerCase() === byName) ?? null;
+  })();
+  const canSpendActor = Boolean(
+    actorRec &&
+    (session.role === "dm" || (me && actorRec.owner?.toLowerCase() === me.toLowerCase()))
+  );
+  const actorInsp = canSpendActor ? Math.max(0, Math.round(Number(actorRec?.data?.inspiration) || 0)) : 0;
+  const luckMode = String((session.options as { rules?: Record<string, unknown> }).rules?.HRLUCK ?? "");
+  const actorLuck = canSpendActor && luckMode ? Math.max(0, Math.round(Number(actorRec?.data?.luck) || 0)) : 0;
+
   return (
     <div
       className={classes}
       data-from={line.from}
+      data-msg-id={line.msgId}
       data-kind={line.kind ?? (line.roll ? "roll" : "say")}
       data-dice-body={(line.roll as { look?: { body?: string } } | undefined)?.look?.body}
+      onContextMenu={(event) => {
+        if (isRolling) return;
+        event.preventDefault();
+        event.stopPropagation();
+        setMenu({ x: Math.min(event.clientX, window.innerWidth - 220), y: Math.min(event.clientY, window.innerHeight - 180) });
+      }}
       // Every line drags (FG's chat entries): its words into a note (or the Notes
       // list, a new note); a damage or healing roll also onto a creature (the
       // tracker, its token) to apply it, as in FG.
@@ -127,8 +177,13 @@ export function Line({ line, gmIcon, session }: { line: ChatLine; gmIcon: string
         </span>
       ) : null}
       {line.tower ? (
-        <span className="chat-tag chat-tag-secret" title={GM("Dice tower roll — hidden from players, visible to GM only")}>
+        <span className="chat-tag chat-tag-secret" title={GM("Dice tower roll — hidden from players, visible to GM only (right-click to reveal)")}>
           <Icon name="eye-off" size={12} /> {GM("To the GM")}
+        </span>
+      ) : null}
+      {line.revealed ? (
+        <span className="chat-tag chat-tag-revealed" title="Revealed to the table by the GM">
+          <Icon name="eye" size={12} /> Revealed
         </span>
       ) : null}
       {!line.secret && !line.self && !line.tower && !line.to && session.role === "dm" && (line.roll?.tableText || line.roll?.tableColumns?.length) ? (
@@ -289,6 +344,94 @@ export function Line({ line, gmIcon, session }: { line: ChatLine; gmIcon: string
           {line.vote.yes.length + line.vote.no.length > 0 ? <small>{[...line.vote.yes.map((who) => `${who} yes`), ...line.vote.no.map((who) => `${who} no`)].join(", ")}</small> : null}
         </span>
       ) : null}
+      {menu
+        ? createPortal(
+            <div
+              className="chat-context-menu"
+              role="menu"
+              style={{ left: menu.x, top: menu.y }}
+              onPointerDown={(e) => e.stopPropagation()}
+            >
+              {canReveal ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-action="chat-reveal"
+                  onClick={() => {
+                    session.revealChat(line.msgId!);
+                    setMenu(null);
+                  }}
+                >
+                  <Icon name="eye" size={14} /> Reveal to table
+                </button>
+              ) : null}
+              {actorInsp >= 1 ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-action="roll-reroll-inspiration"
+                  onClick={() => {
+                    session.rerollChat(line.msgId!, "inspiration");
+                    setMenu(null);
+                  }}
+                >
+                  ★ Spend Inspiration to reroll ({actorInsp} left)
+                </button>
+              ) : null}
+              {luckMode === "tov" && actorLuck >= 1 ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-action="roll-luck-plus"
+                  onClick={() => {
+                    session.rerollChat(line.msgId!, "luck-plus");
+                    setMenu(null);
+                  }}
+                >
+                  ✦ Spend 1 Luck (+1 to roll · {actorLuck} left)
+                </button>
+              ) : null}
+              {luckMode === "tov" && actorLuck >= 3 ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-action="roll-luck-reroll"
+                  onClick={() => {
+                    session.rerollChat(line.msgId!, "luck-reroll");
+                    setMenu(null);
+                  }}
+                >
+                  ✦ Spend 3 Luck to reroll ({actorLuck} left)
+                </button>
+              ) : null}
+              {luckMode === "lucky" && actorLuck >= 1 ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-action="roll-luck-reroll"
+                  onClick={() => {
+                    session.rerollChat(line.msgId!, "luck-reroll");
+                    setMenu(null);
+                  }}
+                >
+                  ✦ Spend 1 Luck (extra d20 · {actorLuck} left)
+                </button>
+              ) : null}
+              <button
+                type="button"
+                role="menuitem"
+                data-action="chat-copy"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(chatWords(line)).catch(() => undefined);
+                  setMenu(null);
+                }}
+              >
+                Copy text
+              </button>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

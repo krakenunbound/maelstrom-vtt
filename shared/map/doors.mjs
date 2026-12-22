@@ -49,6 +49,22 @@ export const DOOR_KINDS = [
     fallback: { open: "sfx/Effects/Doors/Portcullis", close: "sfx/Effects/Doors/Portcullis" },
     make: { open: "an iron portcullis grate being raised, rattling chains and a clanking winch", close: "an iron portcullis grate dropping shut with a rattle of chains and a heavy iron crash" },
   },
+  {
+    kind: "scifi",
+    label: "Sci-Fi bulkhead",
+    noun: "bulkhead door",
+    folder: "Sci-Fi",
+    fallback: { open: "sfx/Effects/Doors/Sci-Fi Door/Open", close: "sfx/Effects/Doors/Sci-Fi Door/Close" },
+    make: { open: "a futuristic starship sliding bulkhead door opening with a crisp pneumatic hiss and smooth hydraulic metallic swoosh", close: "a futuristic starship sliding bulkhead door closing with a smooth hydraulic slide and crisp magnetic seal click" },
+  },
+  {
+    kind: "airlock",
+    label: "Airlock",
+    noun: "airlock",
+    folder: "Airlock",
+    fallback: { open: "sfx/Effects/Doors/Airlock/Open", close: "sfx/Effects/Doors/Airlock/Close" },
+    make: { open: "a heavy spacecraft airlock door depressurising and unsealing with pneumatic locks and hydraulic hiss", close: "a heavy spacecraft airlock door sealing shut with hydraulic pistons and pressurized lock clamps" },
+  },
 ];
 export const WINDOW_KINDS = [
   {
@@ -125,6 +141,29 @@ export const WINDOW_LOCK_SOUNDS = {
   },
 };
 
+export const SCIFI_DOOR_LOCK_SOUNDS = {
+  locked: {
+    folder: "sfx/Doors/Sci-Fi/Locked",
+    seconds: 1.8,
+    prompt: "futuristic starship electronic bulkhead door locked access denied, sharp low-pitched sci-fi computer rejection double-beep followed by a dull pneumatic lock clunk",
+  },
+  unlock: {
+    folder: "sfx/Doors/Sci-Fi/Unlock",
+    seconds: 1.8,
+    prompt: "futuristic starship electronic keypad door unlocking, bright ascending sci-fi confirmation chime followed by a crisp pneumatic latch release click",
+  },
+};
+
+const SCIFI_CAMPAIGN_RE = /traveller|mgt2|astra|starforged|starfinder|star wars|stars without number|sci-fi|scifi|mothership|alien|cyberpunk|rifts|eclipse phase|coriolis|lancer|shadowrun/i;
+
+// True when this campaign uses a sci-fi ruleset or sci-fi theme (e.g. Traveller, Starforged, Apeira Astra, Savage Rifts).
+// Plain doors (no explicit wood/metal kind set by the module) automatically use electronic/hydraulic sci-fi bulkhead sounds.
+export function isSciFiCampaign(ruleset = "", theme = "", campaignName = "") {
+  const th = String(theme ?? "").trim().toLowerCase();
+  if (th === "iron" || th === "savage-worlds") return true;
+  return SCIFI_CAMPAIGN_RE.test(`${ruleset ?? ""} ${campaignName ?? ""}`);
+}
+
 // A door or window kind as kept on a wall ("" for none).
 export function cleanDoorKind(value) {
   const kind = String(value ?? "").trim().toLowerCase();
@@ -157,34 +196,56 @@ export function cleanDoorSounds(value) {
 }
 
 // The sound folders to try, in order, for a door or window opened, closed, tried while locked, or unlocked.
-export function doorSoundFolders(kind, action, secret = false, own = null, isWindow = false) {
-  if (action === "locked") return [...new Set(isWindow ? [WINDOW_LOCK_SOUNDS.locked.folder, DOOR_LOCK_SOUNDS.locked.folder, "sfx/Effects/Doors/Locked"] : [DOOR_LOCK_SOUNDS.locked.folder, "sfx/Effects/Doors/Locked"])];
-  if (action === "unlock") return [...new Set(isWindow ? [WINDOW_LOCK_SOUNDS.unlock.folder, DOOR_LOCK_SOUNDS.unlock.folder, "sfx/Effects/Lock Pick"] : [DOOR_LOCK_SOUNDS.unlock.folder, "sfx/Effects/Lock Pick"])];
+// When scifi is true and a door has no explicit kind (e.g. Traveller, Starforged, Apeira Astra, Savage Rifts),
+// plain doors default to electronic/hydraulic sci-fi bulkhead sounds rather than wooden door creaks.
+export function doorSoundFolders(kind, action, secret = false, own = null, isWindow = false, scifi = false) {
+  const cleanedKind = cleanDoorKind(kind);
+  const useSciFi = !isWindow && (cleanedKind === "scifi" || cleanedKind === "airlock" || (scifi && !cleanedKind));
+  if (action === "locked") {
+    if (useSciFi) return [...new Set([SCIFI_DOOR_LOCK_SOUNDS.locked.folder, DOOR_LOCK_SOUNDS.locked.folder, "sfx/Effects/Doors/Locked"])];
+    return [...new Set(isWindow ? [WINDOW_LOCK_SOUNDS.locked.folder, DOOR_LOCK_SOUNDS.locked.folder, "sfx/Effects/Doors/Locked"] : [DOOR_LOCK_SOUNDS.locked.folder, "sfx/Effects/Doors/Locked"])];
+  }
+  if (action === "unlock") {
+    if (useSciFi) return [...new Set([SCIFI_DOOR_LOCK_SOUNDS.unlock.folder, "sfx/Effects/Sci-Fi/Locks", DOOR_LOCK_SOUNDS.unlock.folder, "sfx/Effects/Lock Pick"])];
+    return [...new Set(isWindow ? [WINDOW_LOCK_SOUNDS.unlock.folder, DOOR_LOCK_SOUNDS.unlock.folder, "sfx/Effects/Lock Pick"] : [DOOR_LOCK_SOUNDS.unlock.folder, "sfx/Effects/Lock Pick"])];
+  }
   const which = action === "close" ? "close" : "open";
   const word = which === "close" ? "Close" : "Open";
   const out = [];
   const mine = cleanDoorSounds(own)?.[which];
   if (mine) out.push(mine);
   if (isWindow) {
-    const win = BY_WINDOW_KIND.get(cleanDoorKind(kind));
+    const win = BY_WINDOW_KIND.get(cleanedKind);
     if (win) out.push(`sfx/Windows/${win.folder}/${word}`);
     out.push(`sfx/Windows/${PLAIN_WINDOW.folder}/${word}`);
     out.push(PLAIN_WINDOW.fallback[which]);
     out.push(PLAIN_DOOR.fallback[which]);
     return [...new Set(out)];
   }
-  const item = BY_KIND.get(cleanDoorKind(kind));
+  const effectiveKind = cleanedKind || (scifi ? "scifi" : "");
+  const item = BY_KIND.get(effectiveKind);
   if (item) out.push(`sfx/Doors/${item.folder}/${word}`);
-  if (!item && secret && which === "open") out.push("sfx/Effects/Secret Door");
+  if (!cleanedKind && !scifi && secret && which === "open") out.push("sfx/Effects/Secret Door");
+  if (useSciFi) {
+    if (item) out.push(item.fallback[which]);
+    out.push(`sfx/Doors/Sci-Fi/${word}`);
+    out.push(`sfx/Effects/Doors/Sci-Fi Door/${word}`);
+    out.push(`sfx/Doors/Airlock/${word}`);
+    out.push(`sfx/Effects/Sci-Fi/Airlock/${word}`);
+  }
   out.push(`sfx/Doors/${PLAIN_DOOR.folder}/${word}`);
-  if (item) out.push(item.fallback[which]);
+  if (item && !useSciFi) out.push(item.fallback[which]);
   out.push(PLAIN_DOOR.fallback[which]);
   return [...new Set(out)];
 }
 
-// Foundry's door sound (a wall's doorSound, Foundry's CONFIG.Wall.doorSounds) as a kind; "" when it names
-// none of ours (stoneBasic, stoneRocky, stoneSandy, magicDoor, magicWall, slidingModern, futuristic*).
-const FOUNDRY = { woodBasic: "wood", woodCreaky: "wood", woodHeavy: "wood", slidingWood: "wood", metal: "metal", slidingMetal: "metal", slidingMetalHeavy: "metal", industrial: "metal", industrialCreaky: "rusty", jail: "grate", jailCreaky: "grate", jailHeavy: "grate" };
+// Foundry's door sound (a wall's doorSound, Foundry's CONFIG.Wall.doorSounds) as a kind.
+const FOUNDRY = {
+  woodBasic: "wood", woodCreaky: "wood", woodHeavy: "wood", slidingWood: "wood",
+  metal: "metal", slidingMetal: "metal", slidingMetalHeavy: "metal", industrial: "metal",
+  industrialCreaky: "rusty", jail: "grate", jailCreaky: "grate", jailHeavy: "grate",
+  slidingModern: "scifi", futuristic: "scifi", futuristicFast: "scifi", futuristicForcefield: "scifi", futuristicHeavy: "airlock",
+};
 export function doorKindFromFoundry(doorSound) {
   return FOUNDRY[String(doorSound ?? "")] ?? "";
 }

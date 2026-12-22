@@ -649,6 +649,9 @@ export function useSession(requireTable: () => Promise<void>) {
             return;
           }
           if (msg.type === "chat") return updates.chat(msg as unknown as ChatLine);
+          if (msg.type === "chat-reveal" && typeof msg.msgId === "string" && msg.line && typeof msg.line === "object") {
+            return updates.revealChat(msg.msgId, msg.line as ChatLine, rulesetNow.current);
+          }
           // Every record this seat may see, again (the GM shared a book with the players, or stopped).
           if (msg.type === "records" && Array.isArray(msg.records)) setRecords(Object.fromEntries((msg.records as TableRecord[]).map((record) => [record.id, record])));
           if (msg.type === "records-page" && Array.isArray(msg.records)) {
@@ -1039,6 +1042,7 @@ export function useSession(requireTable: () => Promise<void>) {
     // The modifier box beside the tray (the host keeps it, every roll this seat starts reads it).
     modifiers,
     modify: (change: { action: "add" | "remove" | "set" | "clear" | "key" | "mode"; value?: number; label?: string; index?: number; key?: string; on?: boolean; mode?: RollMode }) => send({ type: "modifiers", ...change }),
+    swadeBenny: (change: { action: "gm-spend" | "gm-add" | "gm-reset" | "award" | "pc-spend"; recordId?: string; count?: number }) => send({ type: "swade-benny", ...change }),
     quickSlots,
     setQuickSlots: (slots: (QuickSlot | null)[]) => {
       setQuickSlotsState(slots);

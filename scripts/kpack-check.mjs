@@ -57,9 +57,10 @@ function linkedWithoutPath(records, name, paths) {
   return out;
 }
 
-async function check(file) {
+async function check(file, externalGame = null) {
   const errors = [];
   const warnings = [];
+  const knownTypes = new Set(TYPES);
   let files;
   try {
     files = unzipSync(new Uint8Array(readFileSync(file)));
@@ -88,9 +89,12 @@ async function check(file) {
       if (game.name !== m.ruleset) errors.push(`${gameFileName} defines "${game.name}" but the pack's ruleset is "${m.ruleset}"`);
       // Verify the manifest builds cleanly (catches invalid custom sheet/edit/roll structures).
       manifestOf(game);
+      for (const recType of Object.keys(game.records ?? {})) knownTypes.add(recType);
     } catch (error) {
       errors.push(`${gameFileName}: ${error instanceof Error ? error.message : String(error)}`);
     }
+  } else if (externalGame && externalGame.name === m.ruleset) {
+    for (const recType of Object.keys(externalGame.records ?? {})) knownTypes.add(recType);
   } else if (!RULESETS.includes(m.ruleset)) warnings.push(`ruleset "${m.ruleset}" is not one of Maelstrom's own games (${RULESETS.join(", ")}): the pack shows in its campaigns once a pack's game.json defines "${m.ruleset}" (docs/pack-games.md), else in Worldbuilding's`);
   if (m.calendar !== undefined && !CALENDARS.includes(m.calendar)) errors.push(`calendar must be one of ${CALENDARS.join(", ")}`);
   if (Number(m.version) >= 3) {
@@ -132,7 +136,7 @@ async function check(file) {
     else if (ids.has(record.id)) errors.push(`${at}: id ${record.id} is used twice`);
     else ids.add(record.id);
     if (!record.type) errors.push(`${at}: no type`);
-    else if (!TYPES.has(record.type)) unknown.set(record.type, (unknown.get(record.type) ?? 0) + 1);
+    else if (!knownTypes.has(record.type)) unknown.set(record.type, (unknown.get(record.type) ?? 0) + 1);
     if (!["gm", "all", "owner"].includes(record.visibility ?? "gm")) warnings.push(`${at}: visibility is gm, all or owner`);
     if (record.source && record.source !== m.name) warnings.push(`${at}: source "${record.source}" differs from the pack's name`);
     if (record.data == null || typeof record.data !== "object") errors.push(`${at}: no data object`);
@@ -173,14 +177,34 @@ async function check(file) {
   return { errors, warnings, filed, records: records.length, media: media.size };
 }
 
-const files = process.argv.slice(2);
+const argv = process.argv.slice(2);
+const files = [];
+let externalGamePath = "";
+for (let i = 0; i < argv.length; i += 1) {
+  if (argv[i] === "--game" && i + 1 < argv.length) {
+    externalGamePath = argv[i + 1];
+    i += 1;
+  } else {
+    files.push(argv[i]);
+  }
+}
 if (!files.length) {
-  console.log('Usage: node scripts/kpack-check.mjs "Book.kpack" [...]');
+  console.log('Usage: node scripts/kpack-check.mjs [--game "path/to/game.json"] "Book.kpack" [...]');
   process.exit(2);
+}
+let externalGame = null;
+if (externalGamePath) {
+  try {
+    const { readGame } = await import("../shared/packgame/definition.mjs");
+    externalGame = readGame(JSON.parse(readFileSync(externalGamePath, "utf8")));
+  } catch (error) {
+    console.error(`Invalid --game file "${externalGamePath}": ${error instanceof Error ? error.message : String(error)}`);
+    process.exit(2);
+  }
 }
 let failed = false;
 for (const file of files) {
-  const { errors, warnings, filed, records = 0, media = 0 } = await check(file);
+  const { errors, warnings, filed, records = 0, media = 0 } = await check(file, externalGame);
   const size = (() => {
     try {
       return `${Math.round(statSync(file).size / 1024 / 1024)} MB`;

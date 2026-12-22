@@ -703,13 +703,26 @@ function parseModule(file, only) {
   const sidecarDiagnostics = { expectedPairs: 0, synthesized: 0, issues: [] };
   const wantImages = !only || only.has("image");
   if (wantImages) {
-    const existingBitmaps = new Set();
+    const existingByBitmap = new Map();
+    const recordLayer = (bm, entry) => {
+      if (!bm) return;
+      if (!existingByBitmap.has(bm)) existingByBitmap.set(bm, []);
+      existingByBitmap.get(bm).push(entry);
+    };
     for (const r of records) {
-      if (r.type !== "image") continue;
-      const rawLayers = r.data?.image?.layers?.layer;
+      if (r.type !== "image" || !r.data?.image || typeof r.data.image !== "object") continue;
+      const rawLayers = r.data.image.layers?.layer;
+      let foundLayer = false;
       for (const layer of Array.isArray(rawLayers) ? rawLayers : rawLayers ? [rawLayers] : []) {
-        const bm = String(layer?.bitmap ?? "").split("@")[0].replaceAll("\\", "/").toLowerCase();
-        if (bm) existingBitmaps.add(bm);
+        const bm = String(layer?.bitmap ?? "").split("@")[0].replaceAll("\\", "/").replace(/^\/+/, "").toLowerCase();
+        if (bm) {
+          recordLayer(bm, { record: r, layer });
+          foundLayer = true;
+        }
+      }
+      if (!foundLayer && typeof r.data.image.bitmap === "string") {
+        const bm = r.data.image.bitmap.split("@")[0].replaceAll("\\", "/").replace(/^\/+/, "").toLowerCase();
+        if (bm) recordLayer(bm, { record: r, layer: null });
       }
     }
     const xmlByStem = new Map();
@@ -728,7 +741,6 @@ function parseModule(file, only) {
     for (const imgEntry of images) {
       if (!/\.(png|jpe?g|webp|gif)$/i.test(imgEntry)) continue;
       const lowerImg = imgEntry.toLowerCase();
-      if (existingBitmaps.has(lowerImg)) continue;
       const stemExact = imgEntry.replace(/\.[^.]+$/, "");
       const stemLower = lowerImg.replace(/\.[^.]+$/, "");
       let sidecarPath = xmlByStemExact.get(stemExact) ?? null;
@@ -741,6 +753,30 @@ function parseModule(file, only) {
         }
       }
       if (!sidecarPath) continue;
+      // If db.xml already declares this image, merge the sidecar's LOS occluders, lights, ambient, and grid into it
+      // rather than skipping the sidecar (FG Unity stores LOS/lighting in sidecar XMLs alongside db.xml image records).
+      if (existingByBitmap.has(lowerImg)) {
+        const sidecarBytes = files.get(sidecarPath);
+        if (!sidecarBytes) continue;
+        try {
+          const sidecarRoot = parseXml(xmlText(sidecarBytes), xmlHealed);
+          const sidecar = convert(sidecarRoot);
+          if (!sidecar || typeof sidecar !== "object" || Object.keys(sidecar).length === 0) continue;
+          for (const { record, layer } of existingByBitmap.get(lowerImg)) {
+            const imgObj = record.data.image;
+            for (const [k, v] of Object.entries(sidecar)) {
+              if (k === "occluders" || k === "lights" || k === "layers") continue;
+              if (v !== undefined && !hasOwn(imgObj, k)) imgObj[k] = v;
+            }
+            const target = layer ?? imgObj;
+            if (hasOwn(sidecar, "occluders") && !hasOwn(target, "occluders")) target.occluders = sidecar.occluders;
+            if (hasOwn(sidecar, "lights") && !hasOwn(target, "lights")) target.lights = sidecar.lights;
+          }
+        } catch (err) {
+          sidecarDiagnostics.issues.push({ code: "SIDECAR_PARSE_ERROR", bitmap: imgEntry, sidecar: sidecarPath, message: err instanceof Error ? err.message : String(err) });
+        }
+        continue;
+      }
       sidecarDiagnostics.expectedPairs += 1;
       const sidecarBytes = files.get(sidecarPath);
       if (!sidecarBytes) {

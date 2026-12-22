@@ -4,7 +4,7 @@ export type RollTerm =
 
 // What the modifier stack added to a roll (its slots and keys), listed on the card.
 export type RollMod = { label: string; value?: number; key?: string };
-export type RollResult = { formula: string; label: string; total: number; terms: RollTerm[]; tag?: string; result?: string; outcomeLabel?: string; outcomeTone?: string; displayTotal?: number; diceBadges?: { label: string; value: string | number; chosen?: boolean }[]; target?: string; against?: number; by?: string; card?: string; apply?: DamageCard; mods?: RollMod[]; links?: { class: string; recordname: string; name: string }[]; tableName?: string; tableText?: string; tableColumns?: { label?: string; text: string }[] };
+export type RollResult = { formula: string; label: string; total: number; terms: RollTerm[]; tag?: string; result?: string; outcomeLabel?: string; outcomeTone?: string; displayTotal?: number; luckBonus?: number; diceBadges?: { label: string; value: string | number; chosen?: boolean }[]; target?: string; against?: number; by?: string; card?: string; apply?: DamageCard; mods?: RollMod[]; links?: { class: string; recordname: string; name: string }[]; tableName?: string; tableText?: string; tableColumns?: { label?: string; text: string }[] };
 
 // The seat's modifier stack (FG's modifier box): up to six labelled numbers, their total, and the keys on (ADV, Cover...).
 // mode: who sees this seat's rolls (the chat bar's roll mode, kept by the host).
@@ -34,6 +34,7 @@ export type ChatKritApproval = {
   applied?: string[];
 };
 export type ChatLine = {
+  msgId?: string;
   id: string;
   from: string;
   text: string;
@@ -42,6 +43,7 @@ export type ChatLine = {
   secret?: boolean;
   shownTo?: string;
   tower?: boolean;
+  revealed?: boolean;
   gm?: boolean;
   kind?: ChatKind;
   mood?: string;

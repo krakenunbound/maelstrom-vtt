@@ -12,6 +12,7 @@ function createTrapHandlers(ctx) {
     getCombat,
     getSoundTriggers,
     getAgentHandle,
+    getSciFiContext,
     entryOfToken,
     effects,
     addChat,
@@ -45,7 +46,9 @@ function createTrapHandlers(ctx) {
     const isWindow = wall.kind === "window" || (wall.door === 1 && wall.sight === 0 && wall.move > 0);
     const trigger = soundTriggers.find((item) => item.on === "door" && item.enabled !== false);
     const mine = doorKinds.cleanDoorSounds(own)?.[action];
-    const folders = !trigger ? [] : trigger.sound && trigger.sound !== "sfx/Doors" ? [...(mine ? [mine] : []), trigger.sound] : doorKinds.doorSoundFolders(kind, action, wall.door === 2, own, isWindow);
+    const sc = typeof getSciFiContext === "function" ? getSciFiContext() : {};
+    const scifi = doorKinds.isSciFiCampaign(sc.ruleset, sc.theme, sc.name);
+    const folders = !trigger ? [] : trigger.sound && trigger.sound !== "sfx/Doors" ? [...(mine ? [mine] : []), trigger.sound] : doorKinds.doorSoundFolders(kind, action, wall.door === 2, own, isWindow, scifi);
     const picked = sounds ? (folders.map((folder) => sounds.pick(folder)).find(Boolean) ?? null) : null;
     // The GM speaking as a hidden creature (its voice following the tracker's turn): the players hear the door, only the GM reads who.
     const unseen = seat.role === "dm" && who && (combat.entries().some((entry) => entry.name === who && entry.hidden) || map.tokens().some((token) => token.name === who && token.hidden));

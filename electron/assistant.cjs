@@ -56,6 +56,66 @@ function serviceBase(text) {
 // players' accounts (it reads what players write, so it never resets a password),
 // and code mode (kraken_code could call either of the other two).
 const WITHHELD = new Set(["kraken_ui_eval", "kraken_accounts", "kraken_code", "kraken_sound_pack_maker"]);
+// Dev, disk-import/export, pack-building and UI-chrome tools omitted from the
+// assistant's prompt schema so every turn stays fast and well within provider
+// token-per-minute limits (e.g. Gemini free tier).
+const PROMPT_OMIT = new Set([
+  "kraken_ui_screenshot", "kraken_ui_text", "kraken_logs", "kraken_getting_started", "kraken_updates", "kraken_assistant",
+  "kraken_folders", "kraken_studio", "kraken_map_studio", "kraken_packs", "kraken_pack_import", "kraken_pack_verify",
+  "kraken_ruleset_tools", "kraken_migrate_scan", "kraken_migrate_campaign", "kraken_foundry_import",
+  "kraken_fg_modules", "kraken_import_fg_module", "kraken_open_fg_module", "kraken_module_export",
+  "kraken_character_import", "kraken_character_export", "kraken_open_adventure",
+  "kraken_npc_import", "kraken_race_import", "kraken_item_import",
+  "kraken_dice_packs", "kraken_art_packs", "kraken_sound_packs", "kraken_campaign_assets",
+  "kraken_campaign_create", "kraken_campaign_ruleset", "kraken_host", "kraken_leave",
+  "kraken_dice_settings", "kraken_decal", "kraken_tower", "kraken_death_markers",
+  "kraken_windows", "kraken_sidebar", "kraken_quickslots",
+]);
+// Ruleset-specific tools included only when the hosted campaign uses that ruleset.
+const RULESET_ONLY_TOOLS = {
+  kraken_ironsworn: /ironsworn|starforged/i,
+  kraken_forged: /forged|blades|scum/i,
+  kraken_clocks: /forged|blades|scum/i,
+  kraken_cairn: /cairn/i,
+  kraken_fate: /fate/i,
+  kraken_siege_check: /castles|crusades|siege/i,
+  kraken_traveller_lifepath: /traveller|cepheus/i,
+  kraken_starship: /traveller|cepheus/i,
+  kraken_bastion: /5e|d&d|descending darkness/i,
+};
+
+function clipText(value, max) {
+  const s = String(value ?? "").replace(/\s+/g, " ").trim();
+  return s.length > max ? `${s.slice(0, max - 1)}…` : s;
+}
+
+function compactSchema(node, maxDesc = 120) {
+  if (!node || typeof node !== "object") return node;
+  if (Array.isArray(node)) return node.map((item) => compactSchema(item, maxDesc));
+  const out = {};
+  for (const [k, v] of Object.entries(node)) {
+    if (k === "description" && typeof v === "string") out[k] = clipText(v, maxDesc);
+    else out[k] = compactSchema(v, maxDesc);
+  }
+  return out;
+}
+
+function activeRulesetOf(ctx) {
+  try {
+    const t = ctx?.table?.();
+    return String(t?.agent?.ruleset?.() ?? t?.ruleset?.() ?? "");
+  } catch {
+    return "";
+  }
+}
+
+function compactToolDescription(tool, ruleset, max = 320) {
+  if (tool.name === "kraken_build_character") {
+    const rs = ruleset || "the active ruleset";
+    return `Build a playable character for ${rs} into the hosted campaign. Pass spec: { pregen: <record id or name of a pregen/archetype/pregencharsheet>, name?, released? } to instantiate an active book's sample/archetype character directly, OR pass a ruleset-specific creation spec (name, race/ancestry, class/framework, abilities, skills, gear, notes).`;
+  }
+  return clipText(tool.description, max);
+}
 // Nor does it read or write the GM's files by a path: what players write (a
 // note, a backstory, chat) could ask it to. It works on the table's own records,
 // books and libraries; the GM imports and exports files themself.
@@ -121,27 +181,39 @@ function envKey(dir, provider = "anthropic") {
 }
 
 // A key the GM typed in, kept encrypted in the app's data folder.
+function cleanApiKey(raw) {
+  return String(raw ?? "")
+    .trim()
+    .replace(/^bearer\s+/i, "")
+    .replace(/^["']+|["']+$/g, "")
+    .replace(/[\r\n]+/g, "")
+    .trim();
+}
+
 function keyStore(file, safeStorage) {
   return {
     get() {
       try {
         if (!fs.existsSync(file)) return null;
         const bytes = fs.readFileSync(file);
-        return safeStorage?.isEncryptionAvailable() ? safeStorage.decryptString(bytes) : null;
+        const val = safeStorage?.isEncryptionAvailable() ? safeStorage.decryptString(bytes) : null;
+        return val ? cleanApiKey(val) : null;
       } catch {
         return null;
       }
     },
     set(key) {
-      if (!key) {
+      const cleaned = cleanApiKey(key);
+      if (!cleaned) {
         fs.rmSync(file, { force: true });
-        return;
+        return "";
       }
       if (!safeStorage?.isEncryptionAvailable()) throw new Error("This computer cannot keep the key encrypted; put it in .env.local instead.");
       fs.mkdirSync(path.dirname(file), { recursive: true });
       const tmp = `${file}.tmp.${process.pid}`;
-      fs.writeFileSync(tmp, safeStorage.encryptString(String(key).trim()), { mode: 0o600, flush: true });
+      fs.writeFileSync(tmp, safeStorage.encryptString(cleaned), { mode: 0o600, flush: true });
       fs.renameSync(tmp, file);
+      return cleaned;
     },
   };
 }
@@ -155,8 +227,10 @@ function resultContent(result) {
   );
 }
 // The same as plain text, for an OpenAI-style tool message (pictures are named, not sent).
-function resultText(result) {
-  return (result.content ?? []).map((item) => (item.type === "image" ? "[a picture]" : String(item.text ?? ""))).join("\n") || (result.isError ? "Failed." : "Done.");
+// Cap very large tool payloads so one bulky book record never blows through a provider's TPM quota.
+function resultText(result, maxChars = 18000) {
+  const full = (result.content ?? []).map((item) => (item.type === "image" ? "[a picture]" : String(item.text ?? ""))).join("\n") || (result.isError ? "Failed." : "Done.");
+  return full.length > maxChars ? `${full.slice(0, maxChars)}\n... [truncated ${full.length - maxChars} chars]` : full;
 }
 
 function summary(result) {
@@ -164,13 +238,41 @@ function summary(result) {
   return text.length > 240 ? `${text.slice(0, 240)}...` : text;
 }
 
+function parseProviderError(data, text, status) {
+  const first = Array.isArray(data) ? data[0] : data;
+  const raw = String(first?.error?.message ?? first?.message ?? text ?? `HTTP ${status}`);
+  return raw.replace(/\s+/g, " ").trim().slice(0, 400);
+}
+
 // An OpenAI-style API: one request (fetchImpl: tests pass a stand-in).
-async function openaiRequest(fetchImpl, base, key, route, body) {
-  const response = await fetchImpl(`${String(base).replace(/\/+$/, "")}${route}`, {
-    method: body ? "POST" : "GET",
-    headers: { "Content-Type": "application/json", ...(key ? { Authorization: `Bearer ${key}` } : {}) },
-    ...(body ? { body: JSON.stringify(body) } : {}),
-  });
+async function openaiRequest(fetchImpl, base, key, route, body, { signal, timeoutMs = 120000 } = {}) {
+  const controller = typeof AbortController === "function" ? new AbortController() : null;
+  const onAbort = () => controller?.abort();
+  if (signal && controller) {
+    if (signal.aborted) controller.abort();
+    else signal.addEventListener("abort", onAbort, { once: true });
+  }
+  const timer = controller && timeoutMs > 0 ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  let response;
+  try {
+    response = await fetchImpl(`${String(base).replace(/\/+$/, "")}${route}`, {
+      method: body ? "POST" : "GET",
+      headers: { "Content-Type": "application/json", ...(key ? { Authorization: `Bearer ${key}` } : {}) },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+      ...(controller ? { signal: controller.signal } : {}),
+    });
+  } catch (err) {
+    if (signal?.aborted) {
+      const e = new Error("Stopped.");
+      e.aborted = true;
+      throw e;
+    }
+    if (controller?.signal?.aborted) throw new Error(`The AI provider took too long to reply (timed out after ${Math.round(timeoutMs / 1000)}s).`);
+    throw err;
+  } finally {
+    if (timer) clearTimeout(timer);
+    if (signal && controller) signal.removeEventListener("abort", onAbort);
+  }
   const text = await response.text();
   let data = null;
   try {
@@ -179,11 +281,37 @@ async function openaiRequest(fetchImpl, base, key, route, body) {
     data = null;
   }
   if (!response.ok) {
-    const error = new Error(String(data?.error?.message ?? data?.message ?? text ?? `HTTP ${response.status}`).slice(0, 400));
+    const message = parseProviderError(data, text, response.status);
+    const error = new Error(message);
     error.status = response.status;
+    const retryHeader = Number(response.headers?.get?.("retry-after"));
+    const retryMatch = /retry in\s+(\d+(?:\.\d+)?)\s*s/i.exec(message);
+    const waitSec = Number.isFinite(retryHeader) && retryHeader > 0 ? retryHeader : retryMatch ? Number(retryMatch[1]) : 0;
+    if (waitSec > 0) error.retryAfterSec = Math.ceil(waitSec);
     throw error;
   }
   return data;
+}
+
+function waitAbortable(ms, signal) {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      const e = new Error("Stopped.");
+      e.aborted = true;
+      return reject(e);
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener?.("abort", onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      const e = new Error("Stopped.");
+      e.aborted = true;
+      reject(e);
+    };
+    signal?.addEventListener?.("abort", onAbort, { once: true });
+  });
 }
 
 /**
@@ -200,13 +328,29 @@ function createAssistant({ ctx, onEvent = () => {}, makeClient, key, settings = 
   let log = [];
   let busy = false;
   let stopped = false;
+  let activeAbort = null;
   const emit = (event) => {
     log.push(event);
     if (log.length > 400) log = log.slice(-400);
     onEvent(event);
   };
-  const toolList = () => listTools().filter((tool) => !WITHHELD.has(tool.name));
-  const tools = () => toolList().map((tool) => ({ name: tool.name, description: tool.description, input_schema: tool.inputSchema }));
+  const toolList = () => {
+    const ruleset = activeRulesetOf(ctx);
+    return listTools().filter((tool) => {
+      if (WITHHELD.has(tool.name) || PROMPT_OMIT.has(tool.name)) return false;
+      const onlyFor = RULESET_ONLY_TOOLS[tool.name];
+      if (onlyFor && ruleset && !onlyFor.test(ruleset)) return false;
+      return true;
+    });
+  };
+  const tools = () => {
+    const ruleset = activeRulesetOf(ctx);
+    return toolList().map((tool) => ({
+      name: tool.name,
+      description: compactToolDescription(tool, ruleset, 600),
+      input_schema: compactSchema(tool.inputSchema, 160),
+    }));
+  };
   const current = () => {
     const chosen = settings() ?? {};
     const id = PROVIDERS[chosen.provider] ? chosen.provider : "anthropic";
@@ -286,11 +430,34 @@ function createAssistant({ ctx, onEvent = () => {}, makeClient, key, settings = 
     if (!base) throw new Error("Give the local AI's address (Ollama: 127.0.0.1:11434, or the IP:port of the computer running it).");
     if (!model) throw new Error("Choose a model for the assistant first.");
     const apiKey = keyFor(id);
-    const functions = toolList().map((tool) => ({ type: "function", function: { name: tool.name, description: tool.description.slice(0, 1024), parameters: tool.inputSchema } }));
+    const ruleset = activeRulesetOf(ctx);
+    const functions = toolList().map((tool) => ({
+      type: "function",
+      function: {
+        name: tool.name,
+        description: compactToolDescription(tool, ruleset, 220),
+        parameters: compactSchema(tool.inputSchema, 70),
+      },
+    }));
+    const signal = activeAbort?.signal;
     for (let round = 0; round < MAX_ROUNDS; round++) {
       if (stopped) return emit({ kind: "note", text: "Stopped." });
       emit({ kind: "thinking" });
-      const data = await openaiRequest(fetchImpl, base, apiKey, "/chat/completions", { model, messages: [{ role: "system", content: skillText() }, ...messages], tools: functions, tool_choice: "auto" });
+      const payload = { model, messages: [{ role: "system", content: skillText() }, ...messages], tools: functions, tool_choice: "auto" };
+      let data;
+      try {
+        data = await openaiRequest(fetchImpl, base, apiKey, "/chat/completions", payload, { signal });
+      } catch (err) {
+        if (err?.aborted || stopped) return emit({ kind: "note", text: "Stopped." });
+        if (err?.status === 429 && err.retryAfterSec && err.retryAfterSec <= 25 && !stopped) {
+          emit({ kind: "note", text: `Rate limit hit — retrying in ${err.retryAfterSec}s...` });
+          await waitAbortable(err.retryAfterSec * 1000, signal);
+          if (stopped) return emit({ kind: "note", text: "Stopped." });
+          data = await openaiRequest(fetchImpl, base, apiKey, "/chat/completions", payload, { signal });
+        } else {
+          throw err;
+        }
+      }
       const choice = data?.choices?.[0];
       const reply = choice?.message ?? { role: "assistant", content: "" };
       messages.push({ role: "assistant", content: reply.content ?? "", ...(reply.tool_calls?.length ? { tool_calls: reply.tool_calls } : {}) });
@@ -328,6 +495,7 @@ function createAssistant({ ctx, onEvent = () => {}, makeClient, key, settings = 
     if (busy) throw new Error("The assistant is still working on the last request.");
     busy = true;
     stopped = false;
+    activeAbort = typeof AbortController === "function" ? new AbortController() : null;
     emit({ kind: "user", text: said, at: Date.now() });
     const now = current();
     if (historyOf && historyOf !== now.provider.kind) {
@@ -340,11 +508,16 @@ function createAssistant({ ctx, onEvent = () => {}, makeClient, key, settings = 
       if (now.provider.kind === "anthropic") await anthropicRounds(now.model || MODEL);
       else await openaiRounds(now);
     } catch (error) {
-      // The history stays as it is: every tool call already has its result,
-      // so the next request carries on from here.
-      const message = error instanceof Error ? error.message : String(error);
-      emit({ kind: "error", text: error?.status === 401 || error?.status === 403 ? `The ${now.provider.name} API key was refused: ${message}` : message });
+      if (error?.aborted || stopped) {
+        emit({ kind: "note", text: "Stopped." });
+      } else {
+        // The history stays as it is: every tool call already has its result,
+        // so the next request carries on from here.
+        const message = error instanceof Error ? error.message : String(error);
+        emit({ kind: "error", text: error?.status === 401 || error?.status === 403 ? `The ${now.provider.name} API key was refused: ${message}` : message });
+      }
     } finally {
+      activeAbort = null;
       busy = false;
       emit({ kind: "done" });
     }
@@ -377,9 +550,10 @@ function createAssistant({ ctx, onEvent = () => {}, makeClient, key, settings = 
     ask,
     view,
     models,
-    // Stops after the round under way.
+    // Stops immediately (aborts any in-flight HTTP request as well as the round loop).
     stop() {
       stopped = true;
+      try { activeAbort?.abort(); } catch { /* ignore */ }
       return view();
     },
     // A fresh conversation.

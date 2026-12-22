@@ -1717,7 +1717,8 @@ const calls = {
   "assistant-reset": () => assistant.reset(),
   // The key the GM typed (kept encrypted by the window's process): known here for this run.
   "assistant-typed-key": (key, provider = "anthropic") => {
-    typedKeys[assistantModule.PROVIDERS[provider] ? provider : "anthropic"] = typeof key === "string" ? key : "";
+    const cleaned = String(key ?? "").trim().replace(/^bearer\s+/i, "").replace(/^["']+|["']+$/g, "").replace(/[\r\n]+/g, "").trim();
+    typedKeys[assistantModule.PROVIDERS[provider] ? provider : "anthropic"] = cleaned;
     return assistantStatus();
   },
   // The GM's choice of provider, model and (another OpenAI-style service) its address.

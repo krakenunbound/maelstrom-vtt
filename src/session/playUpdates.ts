@@ -1,9 +1,12 @@
 import { createMapReader } from "../../shared/map/stream.mjs";
+import { naturalCheered } from "../../shared/rulesets/naturals.mjs";
+import { rulesetFor } from "../../shared/rulesets/registry.mjs";
 import type { ChatLine } from "./chatTypes";
 import type { CombatView } from "./combatState";
 import type { Bubble, Float, TableMap } from "./mapState";
 import type { PartyView } from "../party/partyTypes";
-import type { rolling as diceRolls } from "../dice/diceStore";
+import { diceStore, type rolling as diceRolls } from "../dice/diceStore";
+import { playInspirationChime, playNatural } from "../dice/critSound";
 import type { sound as soundEngine } from "../sound/soundEngine";
 
 type SetState<T> = React.Dispatch<React.SetStateAction<T>>;
@@ -121,6 +124,11 @@ export function createPlayUpdates({
       rolling.arrived(line);
       // Its triggered sound plays as its result shows.
       sound.lineArrived(line);
+      // Celestial chime when Inspiration is granted!
+      if (!line.roll && /^\[INSPIRATION\]\s+.+:\s+gains Inspiration/i.test(body)) {
+        const s = diceStore.settings();
+        if (s.sound && s.volume > 0) playInspirationChime(s.volume);
+      }
       setChat((current) => [...current, line].slice(-1000));
       // Spoken (or emoted) as a character or creature, to the table: a bubble over its token.
       if (line.recordId && !line.roll && !line.to?.length && !line.secret && line.text.trim() && (!line.kind || ["say", "emote", "mood"].includes(line.kind))) {
@@ -133,5 +141,35 @@ export function createPlayUpdates({
     }
   }
 
-  return { map, party, combat, showFloat, chat };
+  function revealChat(msgId: string, line: ChatLine, ruleset = "") {
+    let wasNewOrHidden = false;
+    setChat((current) => {
+      const idx = current.findIndex((item) => item.msgId && item.msgId === msgId);
+      if (idx >= 0) {
+        wasNewOrHidden = Boolean(current[idx].secret || current[idx].tower);
+        const next = [...current];
+        next[idx] = { ...line, msgId };
+        return next;
+      }
+      wasNewOrHidden = true;
+      return [...current, { ...line, msgId }].slice(-1000);
+    });
+    // If a hidden / Dice Tower d20 roll was just revealed to the table and it's a Nat 20 or Nat 1,
+    // play the celebration / fail sound now that it's public!
+    if (line.revealed && line.roll) {
+      const s = diceStore.settings();
+      const d20Terms = (line.roll.terms ?? []).filter((t): t is Extract<typeof t, { kind: "dice" }> => t.kind === "dice" && t.sides === 20);
+      const naturalTests = (rulesetFor(ruleset) as { actions?: { naturalTests?: string[] } } | undefined)?.actions?.naturalTests;
+      if (s.sound && s.volume > 0 && d20Terms.length === 1 && d20Terms[0].rolls.length === 1 && naturalCheered(line.roll.label, naturalTests)) {
+        const face = d20Terms[0].rolls[0];
+        if (face === 20 && (line.naturalCheer || wasNewOrHidden)) {
+          playNatural("high", s.volume, line.naturalCheer ?? "player", ruleset);
+        } else if (face === 1) {
+          playNatural("low", s.volume, undefined, ruleset);
+        }
+      }
+    }
+  }
+
+  return { map, party, combat, showFloat, chat, revealChat };
 }

@@ -101,6 +101,7 @@ export function RollCard({ roll: given, pending = false }: { roll: RollResult; p
         </span>
       ) : null}
       {badgeText ? <span className={`roll-result ${toneClass}`} data-outcome-tone={badgeTone}>{badgeText}</span> : null}
+      {roll.luckBonus ? <span className="roll-badge chosen" title={`+${roll.luckBonus} from Luck`}>+{roll.luckBonus} Luck</span> : null}
       {fate ? (
         // Fate: the total on the ladder (Good +3), as the rules read it.
         <b className="roll-total" data-ladder={ladder(shownTotal)} title={ladder(shownTotal)}>

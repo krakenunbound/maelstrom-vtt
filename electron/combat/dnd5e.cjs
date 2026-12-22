@@ -8,6 +8,18 @@ function create(services) {
     shipDistance, spendApplied, state, table, targetsOf, vitals,
   } = services;
 
+  // Tales of the Valiant optional Luck rule (HRLUCK === "tov"): failing an attack or save grants +1 Luck (max 5).
+  function grantTovLuckOnFail(entry) {
+    if (String(table().houseRule?.("HRLUCK") ?? "") !== "tov") return;
+    const rec = record(entry);
+    if (!rec || rec.type !== "character") return;
+    const cur = Math.max(0, Math.round(Number(rec.data?.luck) || 0));
+    if (cur >= 5) return;
+    const next = cur + 1;
+    table().records.update(rec.id, { data: { ...rec.data, luck: next } }, table().seat, { replace: true });
+    table().say?.(`[LUCK] ${rec.name} gains 1 Luck (${next} of 5) from a failed roll.`, "Combat", Boolean(entry?.hidden));
+  }
+
   // Attack advantage and disadvantage from ADVATK, DISATK, the target's GRANTADVATK and GRANTDISATK (each may name melee or ranged), the conditions (an
   // attacker blinded, frightened, poisoned, prone or restrained has disadvantage, an invisible one advantage; a
   // target blinded, paralyzed, petrified, restrained, stunned or unconscious grants advantage, an invisible one
@@ -176,6 +188,7 @@ function create(services) {
       const label = `[ATTACK]${kind} ${plan.name}${advantage ? " [ADVANTAGE]" : edge.disadvantage ? " [DISADVANTAGE]" : ""}${edge.notes.length ? ` ${edge.notes.join(" ")}` : ""} [AC ${ac}] [${verdict} ${rolled.total} vs ${ac}]${converted ? " [CONVERTED TO CRIT]" : ""} -> [at ${target.name}]`;
       postResult(rolled, label, `[ATTACK] ${plan.name} -> [at ${target.name}]`, from, Boolean(target.hidden) || gmSecret(plan.entry), { result: crit ? "CRITICAL" : hit ? "HIT" : "MISS", by: plan.actor, against: ac, target: target.name }, plan.entry, target);
       if (source) source.hitOn[target.id] = crit ? "crit" : hit ? "hit" : "miss";
+      if (!hit) grantTovLuckOnFail(plan.entry);
       const krit = crit ? await resolveModuleKrit("crit", source, target, plan, opts) : die === 1 && allowFumble ? await resolveModuleKrit("fumble", source, target, plan, opts) : null;
       results.push({ target: target.name, total: rolled.total, ac, hit, crit, natural: die, advantage, disadvantage: edge.disadvantage, ...(krit ? { krit } : {}) });
     }
@@ -327,6 +340,7 @@ function create(services) {
     const name = `${stat[0].toUpperCase()}${stat.slice(1)}`;
     const label = `[SAVE] ${castName ? `${castName} (${name})` : name}${shaken.dread ? " [DREAD]" : ""}${advantage ? ` [${advantage.toUpperCase()}]` : ""}${autoFail ? " [AUTOMATIC FAILURE]" : ""}${dc ? ` [DC ${dc}] [${success ? "SUCCESS" : "FAILURE"} ${rolled.total} vs ${dc}]` : ""}`;
     if (!silent) postResult(rolled, label, `[SAVE] ${castName ? `${castName} (${name})` : name}`, from ?? entry.name, Boolean(entry.hidden) || gmSecret(entry), { ...(dc ? { result: success ? "SAVED" : "FAILED" } : {}), by: entry.name }, entry, null);
+    if (success === false) grantTovLuckOnFail(entry);
     return { name: entry.name, success, total: rolled.total, dc };
   }
   // A 5E spell (the SRD's actions as FG keeps them): a slot of its level spent
@@ -536,6 +550,7 @@ function create(services) {
           if (converted) crit = true;
           const edgeTags = [advantage ? "[ADVANTAGE]" : disadvantage ? "[DISADVANTAGE]" : "", ...edge.notes].filter(Boolean).join(" ");
           table().postRoll(rolled, `[ATTACK] (${atkType[0].toUpperCase()}) ${spell.name}${edgeTags ? ` ${edgeTags}` : ""} [AC ${ac}] [${crit ? "CRITICAL HIT" : landed ? "HIT" : "MISS"} ${rolled.total} vs ${ac}]${converted ? " [CONVERTED TO CRIT]" : ""} -> [at ${target.name}]`, say, Boolean(target.hidden), { result: crit ? "CRITICAL" : landed ? "HIT" : "MISS", by: caster.name, against: ac, target: target.name });
+          if (!landed) grantTovLuckOnFail(casterEntry);
         }
         if (saveRow) {
           const saved = await save5e(target, String(saveRow.savetype ?? "dexterity").toLowerCase(), dc, null, spell.name);

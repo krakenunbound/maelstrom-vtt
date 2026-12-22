@@ -193,6 +193,14 @@ async function edit5e(table, record, changes, seat) {
     const before = Math.round(Number(record.data.inspiration) || 0);
     if (data.inspiration !== before) table.say?.(`[INSPIRATION] ${name}: ${data.inspiration > before ? "gains" : "spends"} Inspiration (${data.inspiration} of ${most}).`, seat.role === "dm" ? "GM" : name);
   }
+  // Optional DM Luck house rule (HRLUCK): "tov" (max 5) or "lucky" (max 3).
+  if (changes.some((change) => change?.path === "luck")) {
+    const mode = String(table.houseRule?.("HRLUCK") ?? "");
+    const most = mode === "tov" ? 5 : 3;
+    data.luck = Math.max(0, Math.min(most, Math.round(Number(data.luck) || 0)));
+    const before = Math.round(Number(record.data.luck) || 0);
+    if (data.luck !== before) table.say?.(`[LUCK] ${name}: ${data.luck > before ? "gains" : "spends"} Luck (${data.luck} of ${most}).`, seat.role === "dm" ? "GM" : name);
+  }
   return table.records.update(record.id, { name, data: rules.derive(data) }, table.seat, { replace: true });
 }
 

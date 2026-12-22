@@ -18,6 +18,8 @@ export function useTableActions({
   // The calendar: the GM sets or moves the date; anyone writes notes on a day (calendar.cjs).
   // The GM reads boxed text aloud: to chat, and over the map as a bubble for everyone.
   const sendReadAloud = useCallback((text: string, title?: string) => send({ type: "read-aloud", text, title }), [send]);
+  const revealChat = useCallback((msgId: string) => send({ type: "chat-reveal", msgId }), [send]);
+  const rerollChat = useCallback((msgId: string, resource: "inspiration" | "luck-reroll" | "luck-plus") => send({ type: "roll-reroll", msgId, resource, ...throwIntent() }), [send]);
   const dismissReadAloud = useCallback(() => setReadAloudNow(null), []);
   const calendarOp = useCallback((message: Record<string, unknown>) => send({ type: "calendar", ...message }), [send]);
   // The clocks: the GM adds, ticks, changes, removes them; and sets the Score panel (clocks.cjs).
@@ -72,7 +74,7 @@ export function useTableActions({
   const partyRoll = useCallback((spec: { kind: "check" | "save" | "skill"; attribute?: string; skill?: string; dc?: number; mode: "roll" | "ask"; members?: string[] }) => send({ type: "party-group", ...spec }), [send]);
 
   return {
-    sendReadAloud, dismissReadAloud, calendarOp, clocksOp, forgedAction, kickPlayer, unbanPlayer, ringPlayer,
+    sendReadAloud, revealChat, rerollChat, dismissReadAloud, calendarOp, clocksOp, forgedAction, kickPlayer, unbanPlayer, ringPlayer,
     setPresence, pullView, viewAs, setPaused, ct, setTableOptions, torchAction, partyAwardXP, partyAttack,
     partyAward, partyAddAward, partyDistribute, partySell, partyIdentify, partyGroup, partyRoll,
     theaterCommand: (payload: Record<string, unknown>) => send({ type: "theater", ...payload }),

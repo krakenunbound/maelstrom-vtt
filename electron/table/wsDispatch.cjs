@@ -73,6 +73,8 @@ function createWsDispatch(ctx) {
     sharedText,
     understoodBy,
     addChat,
+    revealChat,
+    rerollChat,
     setOptions,
     torchAction,
     manualOf,
@@ -374,6 +376,70 @@ function createWsDispatch(ctx) {
     if (msg.type === "chat-clear") {
       chatCleared.set(clearKey(client), Date.now());
       onChange("table");
+      return;
+    }
+
+    if (msg.type === "chat-reveal") {
+      try {
+        revealChat(msg.msgId, seatOf(client));
+      } catch (error) {
+        send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not reveal that roll." });
+      }
+      return;
+    }
+
+    if (msg.type === "roll-reroll") {
+      try {
+        rerollChat(msg.msgId, msg.resource, client);
+      } catch (error) {
+        send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not reroll that." });
+      }
+      return;
+    }
+
+    if (msg.type === "swade-benny") {
+      try {
+        const action = String(msg.action ?? "").trim();
+        const opts = getOptions() ?? {};
+        const curGm = Number.isFinite(Number(opts.gmBennies)) ? Math.max(0, Math.round(Number(opts.gmBennies))) : 2;
+        if (action === "gm-spend") {
+          if (client.role !== "dm") throw new Error("Only the GM can spend GM Bennies.");
+          if (curGm <= 0) throw new Error("No GM Bennies remaining.");
+          const next = curGm - 1;
+          setOptions({ gmBennies: next });
+          addChat({ id: client.id, from: "GM", text: `[BENNY] GM spends a Benny (${next} GM Bennies remaining).`, at: Date.now(), kind: "system" });
+        } else if (action === "gm-add") {
+          if (client.role !== "dm") throw new Error("Only the GM can add GM Bennies.");
+          const next = Math.min(99, curGm + 1);
+          setOptions({ gmBennies: next });
+        } else if (action === "gm-reset") {
+          if (client.role !== "dm") throw new Error("Only the GM can reset GM Bennies.");
+          const pcs = records.list({ type: "character" }).length;
+          const next = Number.isFinite(Number(msg.count)) ? Math.max(0, Math.min(99, Math.round(Number(msg.count)))) : Math.max(2, 2 + pcs);
+          setOptions({ gmBennies: next });
+          addChat({ id: client.id, from: "GM", text: `[BENNY] GM Bennies refreshed to ${next}.`, at: Date.now(), kind: "system" });
+        } else if (action === "award") {
+          if (client.role !== "dm") throw new Error("Only the GM can award Bennies.");
+          const rec = records.get(String(msg.recordId ?? ""));
+          if (!rec || rec.type !== "character") throw new Error("Choose a character to receive the Benny.");
+          const next = Math.min(99, Math.max(0, Math.round(Number(rec.data?.bennies ?? 0))) + 1);
+          records.update(rec.id, { data: { ...rec.data, bennies: next } }, seatOf(client));
+          addChat({ id: client.id, from: "GM", text: `[INSPIRATION] ${rec.name} gains Inspiration — +1 Benny (${next} Bennies)!`, at: Date.now(), kind: "system" });
+        } else if (action === "pc-spend") {
+          const rec = records.get(String(msg.recordId ?? ""));
+          if (!rec || rec.type !== "character") throw new Error("No active character found.");
+          if (client.role !== "dm" && rec.owner !== client.name) throw new Error("You can only spend Bennies for your own character.");
+          const cur = Math.max(0, Math.round(Number(rec.data?.bennies ?? 0)));
+          if (cur <= 0) throw new Error(`${rec.name} has no Bennies remaining.`);
+          const next = cur - 1;
+          records.update(rec.id, { data: { ...rec.data, bennies: next } }, seatOf(client));
+          addChat({ id: client.id, from: rec.name, text: `[BENNY] ${rec.name} spends a Benny (${next} remaining).`, at: Date.now(), kind: "system" });
+        } else {
+          throw new Error(`Unknown swade-benny action "${action}".`);
+        }
+      } catch (error) {
+        send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not update Bennies." });
+      }
       return;
     }
 

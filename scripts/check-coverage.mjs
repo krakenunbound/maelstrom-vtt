@@ -13,6 +13,7 @@ const { listTools } = require("../electron/agent/tools.cjs");
 const MESSAGES = {
   chat: "kraken_chat_send",
   "chat-clear": "kraken_chat_log",
+  "chat-reveal": "kraken_chat_send",
   "chat-log": "kraken_chat_log",
   quickslots: "kraken_quickslots",
   modifiers: "kraken_modifiers",
@@ -27,6 +28,8 @@ const MESSAGES = {
   "image-share": "kraken_books",
   "image-unshare": "kraken_books",
   roll: "kraken_roll",
+  "roll-reroll": "kraken_roll",
+  "swade-benny": "kraken_pack_action",
   op: "kraken_record_update",
   "record-copy": "kraken_record_duplicate",
   "record-revert": "kraken_record_revert",

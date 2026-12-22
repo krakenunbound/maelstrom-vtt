@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T01:59:02.349Z",
+  "generatedAt": "2026-12-17T03:47:13.778Z",
   "mode": "desktop",
-  "verdict": "QUALIFIED",
+  "verdict": "BLOCKED",
   "env": {
     "version": "1.4.5",
     "electronVersion": "45.2.1",
     "nodeVersion": "v25.2.1",
-    "gitCommit": "71301f2e",
-    "gitCommitFull": "71301f2e806a725e69b368a0daa5e4a6a566024a",
+    "gitCommit": "ef0bc9c6",
+    "gitCommitFull": "ef0bc9c6c976b9add8ff14fb81f68164f99a231f",
     "gitBranch": "main",
     "gitDirty": true,
-    "workingTreeFingerprint": "4a122f9348e39e99",
+    "workingTreeFingerprint": "83c7a5d794a2c0c3",
     "platform": "win32 10.0.26300 (x64)",
     "cpu": "Intel(R) Core(TM) i7-14700K",
     "cores": 28,
@@ -19,22 +19,22 @@
   },
   "bundle": {
     "present": true,
-    "totalJsBytes": 4187945,
-    "totalJsGzipBytes": 1410713,
-    "totalCssBytes": 652271,
+    "totalJsBytes": 4191382,
+    "totalJsGzipBytes": 1411985,
+    "totalCssBytes": 652534,
     "largestJs": {
-      "name": "tabletop-Cja_sWLh.js",
-      "bytes": 594789,
-      "gzipBytes": 179330
+      "name": "tabletop-ojBIe_0U.js",
+      "bytes": 595682,
+      "gzipBytes": 179691
     },
     "chunks": 60
   },
-  "logsFolder": "mvtt-qualify-NEVEmD",
+  "logsFolder": "mvtt-qualify-yxPdQZ",
   "totals": {
-    "passed": 115,
-    "failed": 0,
+    "passed": 114,
+    "failed": 1,
     "total": 115,
-    "durationMs": 359925
+    "durationMs": 376389
   },
   "uncategorized": [],
   "categories": [
@@ -46,278 +46,278 @@
       "passed": 39,
       "failed": 0,
       "total": 39,
-      "durationMs": 94839,
+      "durationMs": 94928,
       "checks": [
         {
           "name": "attack",
           "ok": true,
-          "ms": 282,
+          "ms": 286,
           "log": "attack.log",
           "error": ""
         },
         {
           "name": "bookkeeping",
           "ok": true,
-          "ms": 2037,
+          "ms": 1928,
           "log": "bookkeeping.log",
           "error": ""
         },
         {
           "name": "cards",
           "ok": true,
-          "ms": 865,
+          "ms": 873,
           "log": "cards.log",
           "error": ""
         },
         {
           "name": "cast-text",
           "ok": true,
-          "ms": 253,
+          "ms": 250,
           "log": "cast-text.log",
           "error": ""
         },
         {
           "name": "chat",
           "ok": true,
-          "ms": 4645,
+          "ms": 4823,
           "log": "chat.log",
           "error": ""
         },
         {
           "name": "combat-delay",
           "ok": true,
-          "ms": 182,
+          "ms": 248,
           "log": "combat-delay.log",
           "error": ""
         },
         {
           "name": "combat-display",
           "ok": true,
-          "ms": 196,
+          "ms": 212,
           "log": "combat-display.log",
           "error": ""
         },
         {
           "name": "combat-fixes",
           "ok": true,
-          "ms": 432,
+          "ms": 422,
           "log": "combat-fixes.log",
           "error": ""
         },
         {
           "name": "combat",
           "ok": true,
-          "ms": 311,
+          "ms": 302,
           "log": "combat.log",
           "error": ""
         },
         {
           "name": "effects",
           "ok": true,
-          "ms": 1262,
+          "ms": 1202,
           "log": "effects.log",
           "error": ""
         },
         {
           "name": "game-options",
           "ok": true,
-          "ms": 1048,
+          "ms": 1043,
           "log": "game-options.log",
           "error": ""
         },
         {
           "name": "hidden-combat",
           "ok": true,
-          "ms": 227,
+          "ms": 225,
           "log": "hidden-combat.log",
           "error": ""
         },
         {
           "name": "krits",
           "ok": true,
-          "ms": 220,
+          "ms": 215,
           "log": "krits.log",
           "error": ""
         },
         {
           "name": "map-play",
           "ok": true,
-          "ms": 2135,
+          "ms": 2099,
           "log": "map-play.log",
           "error": ""
         },
         {
           "name": "modifiers",
           "ok": true,
-          "ms": 5003,
+          "ms": 4975,
           "log": "modifiers.log",
           "error": ""
         },
         {
           "name": "offscene-effects",
           "ok": true,
-          "ms": 1234,
+          "ms": 1237,
           "log": "offscene-effects.log",
           "error": ""
         },
         {
           "name": "party",
           "ok": true,
-          "ms": 640,
+          "ms": 644,
           "log": "party.log",
           "error": ""
         },
         {
           "name": "play-updates",
           "ok": true,
-          "ms": 73,
+          "ms": 62,
           "log": "play-updates.log",
           "error": ""
         },
         {
           "name": "spell-parse",
           "ok": true,
-          "ms": 85,
+          "ms": 84,
           "log": "spell-parse.log",
           "error": ""
         },
         {
           "name": "spell-uses",
           "ok": true,
-          "ms": 41,
+          "ms": 42,
           "log": "spell-uses.log",
           "error": ""
         },
         {
           "name": "spells",
           "ok": true,
-          "ms": 1261,
+          "ms": 1245,
           "log": "spells.log",
           "error": ""
         },
         {
           "name": "starships",
           "ok": true,
-          "ms": 227,
+          "ms": 219,
           "log": "starships.log",
           "error": ""
         },
         {
           "name": "targeting",
           "ok": true,
-          "ms": 329,
+          "ms": 304,
           "log": "targeting.log",
           "error": ""
         },
         {
           "name": "templates",
           "ok": true,
-          "ms": 394,
+          "ms": 359,
           "log": "templates.log",
           "error": ""
         },
         {
           "name": "turn-timer",
           "ok": true,
-          "ms": 17806,
+          "ms": 17829,
           "log": "turn-timer.log",
           "error": ""
         },
         {
           "name": "map",
           "ok": true,
-          "ms": 875,
+          "ms": 743,
           "log": "map.log",
           "error": ""
         },
         {
           "name": "dice",
           "ok": true,
-          "ms": 4390,
+          "ms": 4340,
           "log": "dice.log",
           "error": ""
         },
         {
           "name": "first-run",
           "ok": true,
-          "ms": 117,
+          "ms": 112,
           "log": "first-run.log",
           "error": ""
         },
         {
           "name": "dice-chat-fg",
           "ok": true,
-          "ms": 4685,
+          "ms": 4739,
           "log": "dice-chat-fg.log",
           "error": ""
         },
         {
           "name": "books",
           "ok": true,
-          "ms": 3575,
+          "ms": 3569,
           "log": "books.log",
           "error": ""
         },
         {
           "name": "book-search",
           "ok": true,
-          "ms": 460,
+          "ms": 461,
           "log": "book-search.log",
           "error": ""
         },
         {
           "name": "character-owner",
           "ok": true,
-          "ms": 490,
+          "ms": 497,
           "log": "character-owner.log",
           "error": ""
         },
         {
           "name": "sound",
           "ok": true,
-          "ms": 17353,
+          "ms": 17323,
           "log": "sound.log",
           "error": ""
         },
         {
           "name": "table-audio",
           "ok": true,
-          "ms": 50,
+          "ms": 43,
           "log": "table-audio.log",
           "error": ""
         },
         {
           "name": "feature-parity",
           "ok": true,
-          "ms": 803,
+          "ms": 819,
           "log": "feature-parity.log",
           "error": ""
         },
         {
           "name": "dice-rails",
           "ok": true,
-          "ms": 676,
+          "ms": 769,
           "log": "dice-rails.log",
           "error": ""
         },
         {
           "name": "studio-editor-polish-ui",
           "ok": true,
-          "ms": 8107,
+          "ms": 8224,
           "log": "studio-editor-polish-ui.log",
           "error": ""
         },
         {
           "name": "window-book-ux-ui",
           "ok": true,
-          "ms": 8278,
+          "ms": 8443,
           "log": "window-book-ux-ui.log",
           "error": ""
         },
         {
           "name": "feature-parity-ui",
           "ok": true,
-          "ms": 3792,
+          "ms": 3718,
           "log": "feature-parity-ui.log",
           "error": ""
         }
@@ -331,26 +331,26 @@
       "passed": 3,
       "failed": 0,
       "total": 3,
-      "durationMs": 38513,
+      "durationMs": 38203,
       "checks": [
         {
           "name": "build",
           "ok": true,
-          "ms": 15140,
+          "ms": 15383,
           "log": "build.log",
           "error": ""
         },
         {
           "name": "performance-scale",
           "ok": true,
-          "ms": 7691,
+          "ms": 7574,
           "log": "performance-scale.log",
           "error": ""
         },
         {
           "name": "performance-ui",
           "ok": true,
-          "ms": 15682,
+          "ms": 15246,
           "log": "performance-ui.log",
           "error": ""
         }
@@ -364,47 +364,47 @@
       "passed": 6,
       "failed": 0,
       "total": 6,
-      "durationMs": 10813,
+      "durationMs": 10842,
       "checks": [
         {
           "name": "media-memory",
           "ok": true,
-          "ms": 158,
+          "ms": 153,
           "log": "media-memory.log",
           "error": ""
         },
         {
           "name": "map-memory",
           "ok": true,
-          "ms": 139,
+          "ms": 161,
           "log": "map-memory.log",
           "error": ""
         },
         {
           "name": "undo-memory",
           "ok": true,
-          "ms": 503,
+          "ms": 499,
           "log": "undo-memory.log",
           "error": ""
         },
         {
           "name": "table-memory",
           "ok": true,
-          "ms": 550,
+          "ms": 569,
           "log": "table-memory.log",
           "error": ""
         },
         {
           "name": "dice-memory",
           "ok": true,
-          "ms": 2426,
+          "ms": 2449,
           "log": "dice-memory.log",
           "error": ""
         },
         {
           "name": "memory-ui",
           "ok": true,
-          "ms": 7037,
+          "ms": 7011,
           "log": "memory-ui.log",
           "error": ""
         }
@@ -414,79 +414,79 @@
       "id": "visual",
       "title": "Visual Regression",
       "description": "Multi-resolution layout, scaling, themes, desktop ergonomics, books, studio, and interactive UI polish.",
-      "status": "PASS",
-      "passed": 10,
-      "failed": 0,
+      "status": "FAIL",
+      "passed": 9,
+      "failed": 1,
       "total": 10,
-      "durationMs": 65734,
+      "durationMs": 79390,
       "checks": [
         {
           "name": "startup-ui",
-          "ok": true,
-          "ms": 7739,
+          "ok": false,
+          "ms": 21194,
           "log": "startup-ui.log",
           "error": ""
         },
         {
           "name": "studio-tools",
           "ok": true,
-          "ms": 11284,
+          "ms": 12286,
           "log": "studio-tools.log",
           "error": ""
         },
         {
           "name": "studio-editor-polish-ui",
           "ok": true,
-          "ms": 8107,
+          "ms": 8224,
           "log": "studio-editor-polish-ui.log",
           "error": ""
         },
         {
           "name": "migrate-ui",
           "ok": true,
-          "ms": 3019,
+          "ms": 2920,
           "log": "migrate-ui.log",
           "error": ""
         },
         {
           "name": "book-desktop",
           "ok": true,
-          "ms": 12369,
+          "ms": 11996,
           "log": "book-desktop.log",
           "error": ""
         },
         {
           "name": "desktop-layout",
           "ok": true,
-          "ms": 2650,
+          "ms": 2522,
           "log": "desktop-layout.log",
           "error": ""
         },
         {
           "name": "visual-polish-ui",
           "ok": true,
-          "ms": 6649,
+          "ms": 6357,
           "log": "visual-polish-ui.log",
           "error": ""
         },
         {
           "name": "window-book-ux-ui",
           "ok": true,
-          "ms": 8278,
+          "ms": 8443,
           "log": "window-book-ux-ui.log",
           "error": ""
         },
         {
           "name": "feature-parity-ui",
           "ok": true,
-          "ms": 3792,
+          "ms": 3718,
           "log": "feature-parity-ui.log",
           "error": ""
         },
         {
           "name": "disaster-recovery-ui",
           "ok": true,
-          "ms": 1847,
+          "ms": 1730,
           "log": "disaster-recovery-ui.log",
           "error": ""
         }
@@ -500,75 +500,75 @@
       "passed": 10,
       "failed": 0,
       "total": 10,
-      "durationMs": 33608,
+      "durationMs": 32736,
       "checks": [
         {
           "name": "item-rejoin",
           "ok": true,
-          "ms": 82,
+          "ms": 69,
           "log": "item-rejoin.log",
           "error": ""
         },
         {
           "name": "ready-check",
           "ok": true,
-          "ms": 2505,
+          "ms": 2479,
           "log": "ready-check.log",
           "error": ""
         },
         {
           "name": "session",
           "ok": true,
-          "ms": 842,
+          "ms": 847,
           "log": "session.log",
           "error": ""
         },
         {
           "name": "session-requests",
           "ok": true,
-          "ms": 84,
+          "ms": 81,
           "log": "session-requests.log",
           "error": ""
         },
         {
           "name": "map-stream",
           "ok": true,
-          "ms": 59,
+          "ms": 54,
           "log": "map-stream.log",
           "error": ""
         },
         {
           "name": "map-wire",
           "ok": true,
-          "ms": 673,
+          "ms": 682,
           "log": "map-wire.log",
           "error": ""
         },
         {
           "name": "session-tools",
           "ok": true,
-          "ms": 2484,
+          "ms": 2475,
           "log": "session-tools.log",
           "error": ""
         },
         {
           "name": "resilience",
           "ok": true,
-          "ms": 4454,
+          "ms": 4472,
           "log": "resilience.log",
           "error": ""
         },
         {
           "name": "resilience-ui",
           "ok": true,
-          "ms": 8513,
+          "ms": 7953,
           "log": "resilience-ui.log",
           "error": ""
         },
         {
           "name": "item-rejoin-ui",
           "ok": true,
-          "ms": 13912,
+          "ms": 13624,
           "log": "item-rejoin-ui.log",
           "error": ""
         }
@@ -582,124 +582,124 @@
       "passed": 17,
       "failed": 0,
       "total": 17,
-      "durationMs": 69296,
+      "durationMs": 72432,
       "checks": [
         {
           "name": "campaign-files",
           "ok": true,
-          "ms": 1607,
+          "ms": 1947,
           "log": "campaign-files.log",
           "error": ""
         },
         {
           "name": "saving",
           "ok": true,
-          "ms": 589,
+          "ms": 668,
           "log": "saving.log",
           "error": ""
         },
         {
           "name": "campaign-hooks",
           "ok": true,
-          "ms": 246,
+          "ms": 232,
           "log": "campaign-hooks.log",
           "error": ""
         },
         {
           "name": "campaign-assets",
           "ok": true,
-          "ms": 578,
+          "ms": 589,
           "log": "campaign-assets.log",
           "error": ""
         },
         {
           "name": "studio-save",
           "ok": true,
-          "ms": 190,
+          "ms": 248,
           "log": "studio-save.log",
           "error": ""
         },
         {
           "name": "5e-sheet",
           "ok": true,
-          "ms": 7835,
+          "ms": 7884,
           "log": "5e-sheet.log",
           "error": ""
         },
         {
           "name": "5e-sheet-details",
           "ok": true,
-          "ms": 4756,
+          "ms": 4718,
           "log": "5e-sheet-details.log",
           "error": ""
         },
         {
           "name": "migration-converters",
           "ok": true,
-          "ms": 128,
+          "ms": 141,
           "log": "migration-converters.log",
           "error": ""
         },
         {
           "name": "campaign-migration",
           "ok": true,
-          "ms": 190,
+          "ms": 208,
           "log": "campaign-migration.log",
           "error": ""
         },
         {
           "name": "migration-tools",
           "ok": true,
-          "ms": 191,
+          "ms": 189,
           "log": "migration-tools.log",
           "error": ""
         },
         {
           "name": "migration-torture",
           "ok": true,
-          "ms": 212,
+          "ms": 227,
           "log": "migration-torture.log",
           "error": ""
         },
         {
           "name": "stage5b",
           "ok": true,
-          "ms": 741,
+          "ms": 847,
           "log": "stage5b.log",
           "error": ""
         },
         {
           "name": "migrate-ui",
           "ok": true,
-          "ms": 3019,
+          "ms": 2920,
           "log": "migrate-ui.log",
           "error": ""
         },
         {
           "name": "character",
           "ok": true,
-          "ms": 8148,
+          "ms": 8083,
           "log": "character.log",
           "error": ""
         },
         {
           "name": "wizard",
           "ok": true,
-          "ms": 32476,
+          "ms": 34991,
           "log": "wizard.log",
           "error": ""
         },
         {
           "name": "wizard-pages",
           "ok": true,
-          "ms": 5897,
+          "ms": 6077,
           "log": "wizard-pages.log",
           "error": ""
         },
         {
           "name": "saving-ui",
           "ok": true,
-          "ms": 2493,
+          "ms": 2463,
           "log": "saving-ui.log",
           "error": ""
         }
@@ -713,7 +713,7 @@
       "passed": 27,
       "failed": 0,
       "total": 27,
-      "durationMs": 64957,
+      "durationMs": 65333,
       "checks": [
         {
           "name": "adnd2e",
@@ -725,182 +725,182 @@
         {
           "name": "astra",
           "ok": true,
-          "ms": 129,
+          "ms": 138,
           "log": "astra.log",
           "error": ""
         },
         {
           "name": "bfrpg-spells",
           "ok": true,
-          "ms": 402,
+          "ms": 545,
           "log": "bfrpg-spells.log",
           "error": ""
         },
         {
           "name": "bfrpg",
           "ok": true,
-          "ms": 476,
+          "ms": 469,
           "log": "bfrpg.log",
           "error": ""
         },
         {
           "name": "cairn",
           "ok": true,
-          "ms": 524,
+          "ms": 626,
           "log": "cairn.log",
           "error": ""
         },
         {
           "name": "dnd35",
           "ok": true,
-          "ms": 235,
+          "ms": 234,
           "log": "dnd35.log",
           "error": ""
         },
         {
           "name": "dnd5e-apply",
           "ok": true,
-          "ms": 426,
+          "ms": 421,
           "log": "dnd5e-apply.log",
           "error": ""
         },
         {
           "name": "dnd5e",
           "ok": true,
-          "ms": 330,
+          "ms": 328,
           "log": "dnd5e.log",
           "error": ""
         },
         {
           "name": "fate",
           "ok": true,
-          "ms": 342,
+          "ms": 345,
           "log": "fate.log",
           "error": ""
         },
         {
           "name": "forged",
           "ok": true,
-          "ms": 308,
+          "ms": 306,
           "log": "forged.log",
           "error": ""
         },
         {
           "name": "ironsworn",
           "ok": true,
-          "ms": 647,
+          "ms": 642,
           "log": "ironsworn.log",
           "error": ""
         },
         {
           "name": "manifests",
           "ok": true,
-          "ms": 404,
+          "ms": 434,
           "log": "manifests.log",
           "error": ""
         },
         {
           "name": "mgt2",
           "ok": true,
-          "ms": 206,
+          "ms": 233,
           "log": "mgt2.log",
           "error": ""
         },
         {
           "name": "pack-game",
           "ok": true,
-          "ms": 694,
+          "ms": 690,
           "log": "pack-game.log",
           "error": ""
         },
         {
           "name": "srd5e",
           "ok": true,
-          "ms": 612,
+          "ms": 595,
           "log": "srd5e.log",
           "error": ""
         },
         {
           "name": "universal-ruleset",
           "ok": true,
-          "ms": 792,
+          "ms": 779,
           "log": "universal-ruleset.log",
           "error": ""
         },
         {
           "name": "ruleset-independence",
           "ok": true,
-          "ms": 850,
+          "ms": 878,
           "log": "ruleset-independence.log",
           "error": ""
         },
         {
           "name": "combat-rulesets",
           "ok": true,
-          "ms": 96,
+          "ms": 94,
           "log": "combat-rulesets.log",
           "error": ""
         },
         {
           "name": "damage-scales",
           "ok": true,
-          "ms": 510,
+          "ms": 517,
           "log": "damage-scales.log",
           "error": ""
         },
         {
           "name": "worldbuilding",
           "ok": true,
-          "ms": 478,
+          "ms": 470,
           "log": "worldbuilding.log",
           "error": ""
         },
         {
           "name": "pack-play",
           "ok": true,
-          "ms": 292,
+          "ms": 306,
           "log": "pack-play.log",
           "error": ""
         },
         {
           "name": "pack-gates",
           "ok": true,
-          "ms": 731,
+          "ms": 659,
           "log": "pack-gates.log",
           "error": ""
         },
         {
           "name": "migration-converters",
           "ok": true,
-          "ms": 128,
+          "ms": 141,
           "log": "migration-converters.log",
           "error": ""
         },
         {
           "name": "migration-torture",
           "ok": true,
-          "ms": 212,
+          "ms": 227,
           "log": "migration-torture.log",
           "error": ""
         },
         {
           "name": "stage5b",
           "ok": true,
-          "ms": 741,
+          "ms": 847,
           "log": "stage5b.log",
           "error": ""
         },
         {
           "name": "damage-scales-ui",
           "ok": true,
-          "ms": 49125,
+          "ms": 49183,
           "log": "damage-scales-ui.log",
           "error": ""
         },
         {
           "name": "ruleset-independence-ui",
           "ok": true,
-          "ms": 4987,
+          "ms": 4946,
           "log": "ruleset-independence-ui.log",
           "error": ""
         }
@@ -910,51 +910,51 @@
       "id": "install",
       "title": "Installation & Upgrades",
       "description": "Production build, desktop module architecture, folder safety, updater policy, and content packaging.",
-      "status": "PASS",
-      "passed": 6,
-      "failed": 0,
+      "status": "FAIL",
+      "passed": 5,
+      "failed": 1,
       "total": 6,
-      "durationMs": 27650,
+      "durationMs": 41646,
       "checks": [
         {
           "name": "build",
           "ok": true,
-          "ms": 15140,
+          "ms": 15383,
           "log": "build.log",
           "error": ""
         },
         {
           "name": "upgrade",
           "ok": true,
-          "ms": 51,
+          "ms": 58,
           "log": "upgrade.log",
           "error": ""
         },
         {
           "name": "desktop-modules",
           "ok": true,
-          "ms": 552,
+          "ms": 585,
           "log": "desktop-modules.log",
           "error": ""
         },
         {
           "name": "host-architecture",
           "ok": true,
-          "ms": 3142,
+          "ms": 3428,
           "log": "host-architecture.log",
           "error": ""
         },
         {
           "name": "content",
           "ok": true,
-          "ms": 1026,
+          "ms": 998,
           "log": "content.log",
           "error": ""
         },
         {
           "name": "startup-ui",
-          "ok": true,
-          "ms": 7739,
+          "ok": false,
+          "ms": 21194,
           "log": "startup-ui.log",
           "error": ""
         }
@@ -968,68 +968,68 @@
       "passed": 9,
       "failed": 0,
       "total": 9,
-      "durationMs": 8068,
+      "durationMs": 8559,
       "checks": [
         {
           "name": "campaign-files",
           "ok": true,
-          "ms": 1607,
+          "ms": 1947,
           "log": "campaign-files.log",
           "error": ""
         },
         {
           "name": "upgrade",
           "ok": true,
-          "ms": 51,
+          "ms": 58,
           "log": "upgrade.log",
           "error": ""
         },
         {
           "name": "saving",
           "ok": true,
-          "ms": 589,
+          "ms": 668,
           "log": "saving.log",
           "error": ""
         },
         {
           "name": "disaster-recovery",
           "ok": true,
-          "ms": 338,
+          "ms": 411,
           "log": "disaster-recovery.log",
           "error": ""
         },
         {
           "name": "campaign-migration",
           "ok": true,
-          "ms": 190,
+          "ms": 208,
           "log": "campaign-migration.log",
           "error": ""
         },
         {
           "name": "migration-torture",
           "ok": true,
-          "ms": 212,
+          "ms": 227,
           "log": "migration-torture.log",
           "error": ""
         },
         {
           "name": "stage5b",
           "ok": true,
-          "ms": 741,
+          "ms": 847,
           "log": "stage5b.log",
           "error": ""
         },
         {
           "name": "disaster-recovery-ui",
           "ok": true,
-          "ms": 1847,
+          "ms": 1730,
           "log": "disaster-recovery-ui.log",
           "error": ""
         },
         {
           "name": "saving-ui",
           "ok": true,
-          "ms": 2493,
+          "ms": 2463,
           "log": "saving-ui.log",
           "error": ""
         }
@@ -1043,123 +1043,131 @@
       "passed": 6,
       "failed": 0,
       "total": 6,
-      "durationMs": 1524,
+      "durationMs": 1754,
       "checks": [
         {
           "name": "coverage",
           "ok": true,
-          "ms": 81,
+          "ms": 78,
           "log": "coverage.log",
           "error": ""
         },
         {
           "name": "studio-grid",
           "ok": true,
-          "ms": 183,
+          "ms": 319,
           "log": "studio-grid.log",
           "error": ""
         },
         {
           "name": "studio-server",
           "ok": true,
-          "ms": 974,
+          "ms": 1070,
           "log": "studio-server.log",
           "error": ""
         },
         {
           "name": "studio-web",
           "ok": true,
-          "ms": 48,
+          "ms": 47,
           "log": "studio-web.log",
           "error": ""
         },
         {
           "name": "release-qualification",
           "ok": true,
-          "ms": 47,
+          "ms": 51,
           "log": "release-qualification.log",
           "error": ""
         },
         {
           "name": "migration-tools",
           "ok": true,
-          "ms": 191,
+          "ms": 189,
           "log": "migration-tools.log",
           "error": ""
         }
       ]
     }
   ],
-  "failedChecks": [],
+  "failedChecks": [
+    {
+      "name": "startup-ui",
+      "ok": false,
+      "ms": 21194,
+      "log": "startup-ui.log",
+      "code": 1
+    }
+  ],
   "slowest": [
     {
       "name": "damage-scales-ui",
       "ok": true,
-      "ms": 49125,
+      "ms": 49183,
       "log": "damage-scales-ui.log",
       "code": 0
     },
     {
       "name": "wizard",
       "ok": true,
-      "ms": 32476,
+      "ms": 34991,
       "log": "wizard.log",
       "code": 0
     },
     {
+      "name": "startup-ui",
+      "ok": false,
+      "ms": 21194,
+      "log": "startup-ui.log",
+      "code": 1
+    },
+    {
       "name": "turn-timer",
       "ok": true,
-      "ms": 17806,
+      "ms": 17829,
       "log": "turn-timer.log",
       "code": 0
     },
     {
       "name": "sound",
       "ok": true,
-      "ms": 17353,
+      "ms": 17323,
       "log": "sound.log",
-      "code": 0
-    },
-    {
-      "name": "performance-ui",
-      "ok": true,
-      "ms": 15682,
-      "log": "performance-ui.log",
       "code": 0
     },
     {
       "name": "build",
       "ok": true,
-      "ms": 15140,
+      "ms": 15383,
       "log": "build.log",
+      "code": 0
+    },
+    {
+      "name": "performance-ui",
+      "ok": true,
+      "ms": 15246,
+      "log": "performance-ui.log",
       "code": 0
     },
     {
       "name": "item-rejoin-ui",
       "ok": true,
-      "ms": 13912,
+      "ms": 13624,
       "log": "item-rejoin-ui.log",
-      "code": 0
-    },
-    {
-      "name": "book-desktop",
-      "ok": true,
-      "ms": 12369,
-      "log": "book-desktop.log",
       "code": 0
     },
     {
       "name": "studio-tools",
       "ok": true,
-      "ms": 11284,
+      "ms": 12286,
       "log": "studio-tools.log",
       "code": 0
     },
     {
-      "name": "resilience-ui",
+      "name": "book-desktop",
       "ok": true,
-      "ms": 8513,
-      "log": "resilience-ui.log",
+      "ms": 11996,
+      "log": "book-desktop.log",
       "code": 0
     }
   ],
@@ -1167,7 +1175,7 @@
     {
       "name": "build",
       "ok": true,
-      "ms": 15140,
+      "ms": 15383,
       "log": "build.log",
       "code": 0
     },
@@ -1181,791 +1189,791 @@
     {
       "name": "astra",
       "ok": true,
-      "ms": 129,
+      "ms": 138,
       "log": "astra.log",
       "code": 0
     },
     {
       "name": "attack",
       "ok": true,
-      "ms": 282,
+      "ms": 286,
       "log": "attack.log",
       "code": 0
     },
     {
       "name": "bfrpg-spells",
       "ok": true,
-      "ms": 402,
+      "ms": 545,
       "log": "bfrpg-spells.log",
       "code": 0
     },
     {
       "name": "bfrpg",
       "ok": true,
-      "ms": 476,
+      "ms": 469,
       "log": "bfrpg.log",
       "code": 0
     },
     {
       "name": "bookkeeping",
       "ok": true,
-      "ms": 2037,
+      "ms": 1928,
       "log": "bookkeeping.log",
       "code": 0
     },
     {
       "name": "cairn",
       "ok": true,
-      "ms": 524,
+      "ms": 626,
       "log": "cairn.log",
       "code": 0
     },
     {
       "name": "campaign-files",
       "ok": true,
-      "ms": 1607,
+      "ms": 1947,
       "log": "campaign-files.log",
       "code": 0
     },
     {
       "name": "upgrade",
       "ok": true,
-      "ms": 51,
+      "ms": 58,
       "log": "upgrade.log",
       "code": 0
     },
     {
       "name": "cards",
       "ok": true,
-      "ms": 865,
+      "ms": 873,
       "log": "cards.log",
       "code": 0
     },
     {
       "name": "cast-text",
       "ok": true,
-      "ms": 253,
+      "ms": 250,
       "log": "cast-text.log",
       "code": 0
     },
     {
       "name": "chat",
       "ok": true,
-      "ms": 4645,
+      "ms": 4823,
       "log": "chat.log",
       "code": 0
     },
     {
       "name": "combat-delay",
       "ok": true,
-      "ms": 182,
+      "ms": 248,
       "log": "combat-delay.log",
       "code": 0
     },
     {
       "name": "combat-display",
       "ok": true,
-      "ms": 196,
+      "ms": 212,
       "log": "combat-display.log",
       "code": 0
     },
     {
       "name": "combat-fixes",
       "ok": true,
-      "ms": 432,
+      "ms": 422,
       "log": "combat-fixes.log",
       "code": 0
     },
     {
       "name": "combat",
       "ok": true,
-      "ms": 311,
+      "ms": 302,
       "log": "combat.log",
       "code": 0
     },
     {
       "name": "coverage",
       "ok": true,
-      "ms": 81,
+      "ms": 78,
       "log": "coverage.log",
       "code": 0
     },
     {
       "name": "desktop-modules",
       "ok": true,
-      "ms": 552,
+      "ms": 585,
       "log": "desktop-modules.log",
       "code": 0
     },
     {
       "name": "host-architecture",
       "ok": true,
-      "ms": 3142,
+      "ms": 3428,
       "log": "host-architecture.log",
       "code": 0
     },
     {
       "name": "dnd35",
       "ok": true,
-      "ms": 235,
+      "ms": 234,
       "log": "dnd35.log",
       "code": 0
     },
     {
       "name": "dnd5e-apply",
       "ok": true,
-      "ms": 426,
+      "ms": 421,
       "log": "dnd5e-apply.log",
       "code": 0
     },
     {
       "name": "dnd5e",
       "ok": true,
-      "ms": 330,
+      "ms": 328,
       "log": "dnd5e.log",
       "code": 0
     },
     {
       "name": "effects",
       "ok": true,
-      "ms": 1262,
+      "ms": 1202,
       "log": "effects.log",
       "code": 0
     },
     {
       "name": "fate",
       "ok": true,
-      "ms": 342,
+      "ms": 345,
       "log": "fate.log",
       "code": 0
     },
     {
       "name": "forged",
       "ok": true,
-      "ms": 308,
+      "ms": 306,
       "log": "forged.log",
       "code": 0
     },
     {
       "name": "game-options",
       "ok": true,
-      "ms": 1048,
+      "ms": 1043,
       "log": "game-options.log",
       "code": 0
     },
     {
       "name": "hidden-combat",
       "ok": true,
-      "ms": 227,
+      "ms": 225,
       "log": "hidden-combat.log",
       "code": 0
     },
     {
       "name": "ironsworn",
       "ok": true,
-      "ms": 647,
+      "ms": 642,
       "log": "ironsworn.log",
       "code": 0
     },
     {
       "name": "item-rejoin",
       "ok": true,
-      "ms": 82,
+      "ms": 69,
       "log": "item-rejoin.log",
       "code": 0
     },
     {
       "name": "krits",
       "ok": true,
-      "ms": 220,
+      "ms": 215,
       "log": "krits.log",
       "code": 0
     },
     {
       "name": "manifests",
       "ok": true,
-      "ms": 404,
+      "ms": 434,
       "log": "manifests.log",
       "code": 0
     },
     {
       "name": "map-play",
       "ok": true,
-      "ms": 2135,
+      "ms": 2099,
       "log": "map-play.log",
       "code": 0
     },
     {
       "name": "mgt2",
       "ok": true,
-      "ms": 206,
+      "ms": 233,
       "log": "mgt2.log",
       "code": 0
     },
     {
       "name": "modifiers",
       "ok": true,
-      "ms": 5003,
+      "ms": 4975,
       "log": "modifiers.log",
       "code": 0
     },
     {
       "name": "offscene-effects",
       "ok": true,
-      "ms": 1234,
+      "ms": 1237,
       "log": "offscene-effects.log",
       "code": 0
     },
     {
       "name": "pack-game",
       "ok": true,
-      "ms": 694,
+      "ms": 690,
       "log": "pack-game.log",
       "code": 0
     },
     {
       "name": "party",
       "ok": true,
-      "ms": 640,
+      "ms": 644,
       "log": "party.log",
       "code": 0
     },
     {
       "name": "play-updates",
       "ok": true,
-      "ms": 73,
+      "ms": 62,
       "log": "play-updates.log",
       "code": 0
     },
     {
       "name": "ready-check",
       "ok": true,
-      "ms": 2505,
+      "ms": 2479,
       "log": "ready-check.log",
       "code": 0
     },
     {
       "name": "saving",
       "ok": true,
-      "ms": 589,
+      "ms": 668,
       "log": "saving.log",
       "code": 0
     },
     {
       "name": "session",
       "ok": true,
-      "ms": 842,
+      "ms": 847,
       "log": "session.log",
       "code": 0
     },
     {
       "name": "session-requests",
       "ok": true,
-      "ms": 84,
+      "ms": 81,
       "log": "session-requests.log",
       "code": 0
     },
     {
       "name": "spell-parse",
       "ok": true,
-      "ms": 85,
+      "ms": 84,
       "log": "spell-parse.log",
       "code": 0
     },
     {
       "name": "spell-uses",
       "ok": true,
-      "ms": 41,
+      "ms": 42,
       "log": "spell-uses.log",
       "code": 0
     },
     {
       "name": "spells",
       "ok": true,
-      "ms": 1261,
+      "ms": 1245,
       "log": "spells.log",
       "code": 0
     },
     {
       "name": "srd5e",
       "ok": true,
-      "ms": 612,
+      "ms": 595,
       "log": "srd5e.log",
       "code": 0
     },
     {
       "name": "starships",
       "ok": true,
-      "ms": 227,
+      "ms": 219,
       "log": "starships.log",
       "code": 0
     },
     {
       "name": "targeting",
       "ok": true,
-      "ms": 329,
+      "ms": 304,
       "log": "targeting.log",
       "code": 0
     },
     {
       "name": "templates",
       "ok": true,
-      "ms": 394,
+      "ms": 359,
       "log": "templates.log",
       "code": 0
     },
     {
       "name": "turn-timer",
       "ok": true,
-      "ms": 17806,
+      "ms": 17829,
       "log": "turn-timer.log",
       "code": 0
     },
     {
       "name": "universal-ruleset",
       "ok": true,
-      "ms": 792,
+      "ms": 779,
       "log": "universal-ruleset.log",
       "code": 0
     },
     {
       "name": "ruleset-independence",
       "ok": true,
-      "ms": 850,
+      "ms": 878,
       "log": "ruleset-independence.log",
       "code": 0
     },
     {
       "name": "combat-rulesets",
       "ok": true,
-      "ms": 96,
+      "ms": 94,
       "log": "combat-rulesets.log",
       "code": 0
     },
     {
       "name": "damage-scales",
       "ok": true,
-      "ms": 510,
+      "ms": 517,
       "log": "damage-scales.log",
       "code": 0
     },
     {
       "name": "map",
       "ok": true,
-      "ms": 875,
+      "ms": 743,
       "log": "map.log",
       "code": 0
     },
     {
       "name": "campaign-hooks",
       "ok": true,
-      "ms": 246,
+      "ms": 232,
       "log": "campaign-hooks.log",
       "code": 0
     },
     {
       "name": "map-stream",
       "ok": true,
-      "ms": 59,
+      "ms": 54,
       "log": "map-stream.log",
       "code": 0
     },
     {
       "name": "map-wire",
       "ok": true,
-      "ms": 673,
+      "ms": 682,
       "log": "map-wire.log",
       "code": 0
     },
     {
       "name": "worldbuilding",
       "ok": true,
-      "ms": 478,
+      "ms": 470,
       "log": "worldbuilding.log",
       "code": 0
     },
     {
       "name": "dice",
       "ok": true,
-      "ms": 4390,
+      "ms": 4340,
       "log": "dice.log",
       "code": 0
     },
     {
       "name": "first-run",
       "ok": true,
-      "ms": 117,
+      "ms": 112,
       "log": "first-run.log",
       "code": 0
     },
     {
       "name": "campaign-assets",
       "ok": true,
-      "ms": 578,
+      "ms": 589,
       "log": "campaign-assets.log",
       "code": 0
     },
     {
       "name": "studio-save",
       "ok": true,
-      "ms": 190,
+      "ms": 248,
       "log": "studio-save.log",
       "code": 0
     },
     {
       "name": "dice-chat-fg",
       "ok": true,
-      "ms": 4685,
+      "ms": 4739,
       "log": "dice-chat-fg.log",
       "code": 0
     },
     {
       "name": "session-tools",
       "ok": true,
-      "ms": 2484,
+      "ms": 2475,
       "log": "session-tools.log",
       "code": 0
     },
     {
       "name": "pack-play",
       "ok": true,
-      "ms": 292,
+      "ms": 306,
       "log": "pack-play.log",
       "code": 0
     },
     {
       "name": "books",
       "ok": true,
-      "ms": 3575,
+      "ms": 3569,
       "log": "books.log",
       "code": 0
     },
     {
       "name": "book-search",
       "ok": true,
-      "ms": 460,
+      "ms": 461,
       "log": "book-search.log",
       "code": 0
     },
     {
       "name": "character-owner",
       "ok": true,
-      "ms": 490,
+      "ms": 497,
       "log": "character-owner.log",
       "code": 0
     },
     {
       "name": "sound",
       "ok": true,
-      "ms": 17353,
+      "ms": 17323,
       "log": "sound.log",
       "code": 0
     },
     {
       "name": "table-audio",
       "ok": true,
-      "ms": 50,
+      "ms": 43,
       "log": "table-audio.log",
       "code": 0
     },
     {
       "name": "pack-gates",
       "ok": true,
-      "ms": 731,
+      "ms": 659,
       "log": "pack-gates.log",
       "code": 0
     },
     {
       "name": "studio-grid",
       "ok": true,
-      "ms": 183,
+      "ms": 319,
       "log": "studio-grid.log",
       "code": 0
     },
     {
       "name": "studio-server",
       "ok": true,
-      "ms": 974,
+      "ms": 1070,
       "log": "studio-server.log",
       "code": 0
     },
     {
       "name": "content",
       "ok": true,
-      "ms": 1026,
+      "ms": 998,
       "log": "content.log",
       "code": 0
     },
     {
       "name": "studio-web",
       "ok": true,
-      "ms": 48,
+      "ms": 47,
       "log": "studio-web.log",
       "code": 0
     },
     {
       "name": "5e-sheet",
       "ok": true,
-      "ms": 7835,
+      "ms": 7884,
       "log": "5e-sheet.log",
       "code": 0
     },
     {
       "name": "5e-sheet-details",
       "ok": true,
-      "ms": 4756,
+      "ms": 4718,
       "log": "5e-sheet-details.log",
       "code": 0
     },
     {
       "name": "performance-scale",
       "ok": true,
-      "ms": 7691,
+      "ms": 7574,
       "log": "performance-scale.log",
       "code": 0
     },
     {
       "name": "feature-parity",
       "ok": true,
-      "ms": 803,
+      "ms": 819,
       "log": "feature-parity.log",
       "code": 0
     },
     {
       "name": "resilience",
       "ok": true,
-      "ms": 4454,
+      "ms": 4472,
       "log": "resilience.log",
       "code": 0
     },
     {
       "name": "disaster-recovery",
       "ok": true,
-      "ms": 338,
+      "ms": 411,
       "log": "disaster-recovery.log",
       "code": 0
     },
     {
       "name": "release-qualification",
       "ok": true,
-      "ms": 47,
+      "ms": 51,
       "log": "release-qualification.log",
       "code": 0
     },
     {
       "name": "migration-converters",
       "ok": true,
-      "ms": 128,
+      "ms": 141,
       "log": "migration-converters.log",
       "code": 0
     },
     {
       "name": "campaign-migration",
       "ok": true,
-      "ms": 190,
+      "ms": 208,
       "log": "campaign-migration.log",
       "code": 0
     },
     {
       "name": "migration-tools",
       "ok": true,
-      "ms": 191,
+      "ms": 189,
       "log": "migration-tools.log",
       "code": 0
     },
     {
       "name": "migration-torture",
       "ok": true,
-      "ms": 212,
+      "ms": 227,
       "log": "migration-torture.log",
       "code": 0
     },
     {
       "name": "stage5b",
       "ok": true,
-      "ms": 741,
+      "ms": 847,
       "log": "stage5b.log",
       "code": 0
     },
     {
       "name": "dice-rails",
       "ok": true,
-      "ms": 676,
+      "ms": 769,
       "log": "dice-rails.log",
       "code": 0
     },
     {
       "name": "media-memory",
       "ok": true,
-      "ms": 158,
+      "ms": 153,
       "log": "media-memory.log",
       "code": 0
     },
     {
       "name": "map-memory",
       "ok": true,
-      "ms": 139,
+      "ms": 161,
       "log": "map-memory.log",
       "code": 0
     },
     {
       "name": "undo-memory",
       "ok": true,
-      "ms": 503,
+      "ms": 499,
       "log": "undo-memory.log",
       "code": 0
     },
     {
       "name": "table-memory",
       "ok": true,
-      "ms": 550,
+      "ms": 569,
       "log": "table-memory.log",
       "code": 0
     },
     {
       "name": "startup-ui",
-      "ok": true,
-      "ms": 7739,
+      "ok": false,
+      "ms": 21194,
       "log": "startup-ui.log",
-      "code": 0
+      "code": 1
     },
     {
       "name": "studio-tools",
       "ok": true,
-      "ms": 11284,
+      "ms": 12286,
       "log": "studio-tools.log",
       "code": 0
     },
     {
       "name": "studio-editor-polish-ui",
       "ok": true,
-      "ms": 8107,
+      "ms": 8224,
       "log": "studio-editor-polish-ui.log",
       "code": 0
     },
     {
       "name": "migrate-ui",
       "ok": true,
-      "ms": 3019,
+      "ms": 2920,
       "log": "migrate-ui.log",
       "code": 0
     },
     {
       "name": "book-desktop",
       "ok": true,
-      "ms": 12369,
+      "ms": 11996,
       "log": "book-desktop.log",
       "code": 0
     },
     {
       "name": "desktop-layout",
       "ok": true,
-      "ms": 2650,
+      "ms": 2522,
       "log": "desktop-layout.log",
       "code": 0
     },
     {
       "name": "visual-polish-ui",
       "ok": true,
-      "ms": 6649,
+      "ms": 6357,
       "log": "visual-polish-ui.log",
       "code": 0
     },
     {
       "name": "window-book-ux-ui",
       "ok": true,
-      "ms": 8278,
+      "ms": 8443,
       "log": "window-book-ux-ui.log",
       "code": 0
     },
     {
       "name": "performance-ui",
       "ok": true,
-      "ms": 15682,
+      "ms": 15246,
       "log": "performance-ui.log",
       "code": 0
     },
     {
       "name": "feature-parity-ui",
       "ok": true,
-      "ms": 3792,
+      "ms": 3718,
       "log": "feature-parity-ui.log",
       "code": 0
     },
     {
       "name": "resilience-ui",
       "ok": true,
-      "ms": 8513,
+      "ms": 7953,
       "log": "resilience-ui.log",
       "code": 0
     },
     {
       "name": "disaster-recovery-ui",
       "ok": true,
-      "ms": 1847,
+      "ms": 1730,
       "log": "disaster-recovery-ui.log",
       "code": 0
     },
     {
       "name": "character",
       "ok": true,
-      "ms": 8148,
+      "ms": 8083,
       "log": "character.log",
       "code": 0
     },
     {
       "name": "wizard",
       "ok": true,
-      "ms": 32476,
+      "ms": 34991,
       "log": "wizard.log",
       "code": 0
     },
     {
       "name": "wizard-pages",
       "ok": true,
-      "ms": 5897,
+      "ms": 6077,
       "log": "wizard-pages.log",
       "code": 0
     },
     {
       "name": "saving-ui",
       "ok": true,
-      "ms": 2493,
+      "ms": 2463,
       "log": "saving-ui.log",
       "code": 0
     },
     {
       "name": "item-rejoin-ui",
       "ok": true,
-      "ms": 13912,
+      "ms": 13624,
       "log": "item-rejoin-ui.log",
       "code": 0
     },
     {
       "name": "damage-scales-ui",
       "ok": true,
-      "ms": 49125,
+      "ms": 49183,
       "log": "damage-scales-ui.log",
       "code": 0
     },
     {
       "name": "ruleset-independence-ui",
       "ok": true,
-      "ms": 4987,
+      "ms": 4946,
       "log": "ruleset-independence-ui.log",
       "code": 0
     },
     {
       "name": "dice-memory",
       "ok": true,
-      "ms": 2426,
+      "ms": 2449,
       "log": "dice-memory.log",
       "code": 0
     },
     {
       "name": "memory-ui",
       "ok": true,
-      "ms": 7037,
+      "ms": 7011,
       "log": "memory-ui.log",
       "code": 0
     }
@@ -1973,12 +1981,14 @@
   "comparison": {
     "hasBaseline": true,
     "baselineCommit": "71301f2e",
-    "baselineAt": "2026-12-17T01:58:17.367Z",
-    "blockers": [],
+    "baselineAt": "2026-12-17T01:59:02.349Z",
+    "blockers": [
+      "1 check(s) failed in this release candidate."
+    ],
     "warnings": [],
     "notes": [
-      "Total JS gzipped delta vs baseline: +0% (1377.6 KB vs 1377.6 KB).",
-      "Total suite duration vs baseline: +0% (359.9s vs 359.9s)."
+      "Total JS gzipped delta vs baseline: +0.1% (1378.9 KB vs 1377.6 KB).",
+      "Total suite duration vs baseline: +4.6% (376.4s vs 359.9s)."
     ]
   }
 }

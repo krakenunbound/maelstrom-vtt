@@ -16,6 +16,7 @@ import { pointerMotionHandlers } from "./map/pointerMotion";
 import { mapDropHandlers } from "./map/dropHandlers";
 import { MapMenus } from "./map/MapMenus";
 import { MapStatus, MapApprovals } from "./map/MapStatus";
+import { PlaytestBar } from "./PlaytestBar";
 import { MapEditorPanel } from "./map/MapEditorPanel";
 import { cssRect } from "../ui/pageZoom";
 import { PLAYER_SQUARE_PX } from "./map/camera";
@@ -202,6 +203,7 @@ function MapViewInner(props: MapViewProps) {
           ) : null}
         </div>
       ) : null}
+      {gmSeat && map.testing && map.test ? <PlaytestBar test={map.test} actions={actions} /> : null}
       <div
         className={panning ? "viewport dragging" : "viewport"}
         data-ctrl={ctrlHeld ? "1" : undefined}

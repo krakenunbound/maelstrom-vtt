@@ -1882,6 +1882,7 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
       return {
         round: state.round,
         active: shownIds.has(state.active) ? state.active : null,
+        ...(Array.isArray(state.deck) ? { deckCount: state.deck.length } : {}),
         entries: shown.map((entry) => {
           const rec = record(entry);
           const isChar = rec?.type === "character";

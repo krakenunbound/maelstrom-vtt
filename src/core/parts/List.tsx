@@ -81,7 +81,8 @@ export function List({ spec, formats }: { spec: Extract<Part, { part: "list" }>;
           const name = String(at(item, spec.name.path) ?? spec.name.else ?? "");
           // A row's details read the row alone (as an FG list item's fields): an item with no "ac" never shows the character's.
           const own: Scope = { row: item, extra: { key }, data: {} };
-          const details = (spec.details ?? []).filter((detail) => holds(detail.when, own, sheet)).map((detail) => (detail.format ? (formats[detail.format]?.(item) ?? "") : fill(detail.text ?? "", own))).filter(Boolean);
+          const rawDetails = Array.isArray(spec.details) ? spec.details : typeof spec.details === "string" ? [{ text: spec.details }] : [];
+          const details = rawDetails.filter((detail) => holds(detail.when, own, sheet)).map((detail) => (detail.format ? (formats[detail.format]?.(item) ?? "") : fill(detail.text ?? "", own))).filter(Boolean);
           const title = spec.name.title?.map((path) => String(at(item, path) ?? "")).find(Boolean) ?? (spec.name.title ? "" : undefined);
           const words = (
             <>

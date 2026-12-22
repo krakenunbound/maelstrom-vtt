@@ -156,7 +156,9 @@ export function remembered(kind: WindowKind, payload?: string): Placement {
     // (where auto-popups are blocked or hidden behind the IDE/browser), opens inside the desktop instead.
     const parked = !window.kraken || (saved?.out && (saved.out.sx <= -30000 || saved.out.sy <= -30000));
     if (saved && [saved.x, saved.y, saved.w, saved.h].every((value) => Number.isFinite(value))) {
-      return { x: saved.x, y: saved.y, w: saved.w, h: saved.h, out: parked ? null : (saved.out ?? null), ...(saved.pinned ? { pinned: true } : {}), ...(saved.onTop ? { onTop: true } : {}) };
+      // Windows always open unpinned by default so they can be moved and resized freely;
+      // Pin locks a window only while it stays open.
+      return { x: saved.x, y: saved.y, w: saved.w, h: saved.h, out: parked ? null : (saved.out ?? null) };
     }
   } catch {
     /* no memory: defaults */
@@ -168,7 +170,7 @@ export function remember(kind: WindowKind, placement: Placement, payload?: strin
   try {
     window.localStorage.setItem(
       `kraken-window:${memoryOf(kind, payload)}`,
-      JSON.stringify({ x: placement.x, y: placement.y, w: placement.w, h: placement.h, out: placement.out ?? null, ...(placement.pinned ? { pinned: true } : {}), ...(placement.onTop ? { onTop: true } : {}) }),
+      JSON.stringify({ x: placement.x, y: placement.y, w: placement.w, h: placement.h, out: placement.out ?? null }),
     );
   } catch {
     /* only the position is lost */
@@ -204,7 +206,7 @@ export function fitToScreen(place: Placement): Placement {
   };
 }
 
-export type ResizeDir = "se" | "sw" | "ne" | "nw" | "e" | "s" | "w";
+export type ResizeDir = "se" | "sw" | "ne" | "nw" | "n" | "e" | "s" | "w";
 
 function resizeBounds() {
   const zoom = typeof window === "undefined" ? 1 : pageZoom();
@@ -243,7 +245,7 @@ export function clampResize(place: Placement, dir: ResizeDir, dx: number, dy: nu
   if (dir === "se" || dir === "sw" || dir === "s") {
     const maxHFromY = Math.max(MIN_H, Math.min(bounds.maxH, bounds.maxBottom - y));
     h = Math.round(Math.min(maxHFromY, Math.max(MIN_H, place.h + dy)));
-  } else if (dir === "ne" || dir === "nw") {
+  } else if (dir === "n" || dir === "ne" || dir === "nw") {
     const bottom = place.y + place.h;
     const minTop = Math.max(bounds.minY, bottom - bounds.maxH);
     const nextY = Math.round(Math.min(bottom - MIN_H, Math.max(minTop, place.y + dy)));

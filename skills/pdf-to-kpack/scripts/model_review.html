@@ -45,6 +45,16 @@ tr:nth-child(even){background:#f4f6f2}
 .evidence div{border:1px solid #cfddda;border-radius:6px;padding:7px;background:#fff;font:17px/1.45 Consolas,monospace}
 .evidence small{color:#58716d;font:12px 'Segoe UI',sans-serif;letter-spacing:0}
 .detail{display:block;color:#6b6250;font-size:12px;margin-top:6px}
+.gcard{border:1px solid #cfddda;border-radius:8px;padding:12px 14px;background:#fff;margin-bottom:10px}
+.gscore{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.gscore strong{font-size:24px;color:#112e35}
+.gbadge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;background:#e6f4ef;color:#105d55}
+.gbadge.warn{background:#fde9d8;color:#92400e}
+.gmeter{margin:8px 0}
+.gmeter-head{display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px}
+.gbar{height:8px;border-radius:999px;background:#e5ecea;overflow:hidden}
+.gbar span{display:block;height:100%;background:#0e7c6b}
+.gbar.warn span{background:#c2610c}
 footer{font-size:12px;color:#526b68;border-top:1px solid #dce3de}
 footer b{color:#92510b}
 @media(max-width:850px){main{grid-template-columns:1fr;grid-template-rows:45% 55%}header,nav,.bar{padding:5px 9px;gap:5px}.bar{min-height:38px}header b{font-size:14px}header small,footer,#count{display:none}body{font-size:12px}#book{max-width:53vw}#filter{max-width:39vw}.info{font-size:11px;padding:4px 10px}}
@@ -69,7 +79,11 @@ const $=id=>document.getElementById(id);
 function el(tag,text){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e}
 function opt(key,text){const o=el('option',text);o.value=key;return o}
 let book,page,subset,zoom=94,showOrder=true,onlyTables=false,active=-1,rows=[];
-const labels={original:'Extraction',layout:'Docling',focused:'Chandra · regions',numbers:'Numeric cross-check'};
+const labels={original:'Extraction',layout:'Docling',focused:'Chandra · regions',geminiVisual:'Gemini · visual',geminiAudit:'Gemini · Decision 2',numbers:'Numeric cross-check'};
+function modeCount(p,k){
+  if(k==='geminiAudit')return p.geminiAudit?1:0;
+  return Array.isArray(p[k])?p[k].length:0;
+}
 function setBook(index,target){
   book=books[index];$('book').value=index;
   $('filter').replaceChildren(opt('','All readings'));
@@ -92,11 +106,16 @@ function choose(p){
   $('scan').src=p.preview;$('paper').scrollTop=0;$('paper').scrollLeft=0;
   const old=$('mode').value;
   $('mode').replaceChildren(...Object.entries(labels).map(([k,v])=>{
-    const o=opt(k,v+' ('+p[k].length+')');o.disabled=!p[k].length;return o
+    const c=modeCount(p,k);
+    const o=opt(k,k==='geminiAudit'?(c?v+' ('+p.geminiAudit.fidelityScore.toFixed(2)+'/3)':v+' (0)'):v+' ('+c+')');
+    o.disabled=!c;return o
   }));
-  $('mode').value=p[old]?.length?old:p.focused.length?'focused':p.layout.length?'layout':'original';
-  if(p.comparisons[$('filter').value]||($('filter').value==='Numeric checks'&&p.numbers.length))$('mode').value='numbers';
-  if($('filter').value==='Focused readings')$('mode').value='focused';
+  $('mode').value=modeCount(p,old)?old:p.focused.length?'focused':p.layout.length?'layout':(p.geminiVisual&&p.geminiVisual.length)?'geminiVisual':p.geminiAudit?'geminiAudit':'original';
+  const flt=$('filter').value;
+  if(p.comparisons[flt]||(flt==='Numeric checks'&&p.numbers.length))$('mode').value='numbers';
+  if(flt==='Focused readings')$('mode').value='focused';
+  if(flt==='Gemini visual'&&p.geminiVisual&&p.geminiVisual.length)$('mode').value='geminiVisual';
+  if((flt==='Gemini audited'||flt.startsWith('Gemini:'))&&p.geminiAudit)$('mode').value='geminiAudit';
   location.hash=book.folder+'/'+p.page;
   display()
 }
@@ -120,17 +139,56 @@ function locate(i,toPage){
     view.scrollLeft=sheet.offsetLeft+(x+r)*sheet.offsetWidth/2-view.clientWidth/2
   }else $('blocks').children[i].scrollIntoView({block:'center'})
 }
+function renderGeminiAudit(root,a){
+  const card=el('div');card.className='gcard';
+  const head=el('div');head.className='gscore';
+  head.append(el('strong',a.fidelityScore.toFixed(2)+' / 3.00'));
+  const cat=el('span',(a.category||'unknown').replaceAll('_',' ')+' ('+Math.round((a.categoryConfidence||0)*100)+'%)');
+  cat.className='gbadge';head.append(cat);
+  if(a.fidelityScore<2.0){const w=el('span','Needs review');w.className='gbadge warn';head.append(w)}
+  card.append(head);
+  const meta=el('span',a.model+' · '+a.elapsedMs+' ms · '+(a.inputTokens||0).toLocaleString()+' input tokens · '+(a.outputTokens||0)+' output tokens');
+  meta.className='detail';card.append(meta);
+  const checks=a.checks||{};
+  const specs=[
+    ['Reading order matches print',checks.readingOrderOk,false],
+    ['Tables complete',checks.tablesComplete,false],
+    ['Numbers & dice accurate',checks.numbersAndDiceOk,false],
+    ['All visible text present',checks.textComplete,false],
+    ['OCR glitches detected',checks.hasOcrGlitches,true],
+  ];
+  for(const [label,val,invert] of specs){
+    if(val===undefined||val===null)continue;
+    const pct=Math.round(val*100);
+    const bad=invert?val>=0.55:val<0.65;
+    const m=el('div');m.className='gmeter';
+    const mh=el('div');mh.className='gmeter-head';
+    mh.append(el('span',label),el('b',pct+'%'));
+    const bar=el('div');bar.className='gbar'+(bad?' warn':'');
+    const fill=el('span');fill.style.width=pct+'%';bar.append(fill);
+    m.append(mh,bar);card.append(m);
+  }
+  root.append(card);
+}
 function display(){
   const mode=$('mode').value,root=$('blocks');
-  $('info').textContent='Tables · extraction '+page.draftTables+'   /   Docling '+(page.counts.table||0)+(page.focused.length?'   /   Chandra '+page.focusedTables+' in selected areas':'')+'   ·   '+page.numericChecks+' numeric checks';
+  $('info').textContent='Tables · extraction '+page.draftTables+'   /   Docling '+(page.counts.table||0)+(page.focused.length?'   /   Chandra '+page.focusedTables+' in selected areas':'')+(page.geminiAudit?'   /   Gemini fidelity '+page.geminiAudit.fidelityScore.toFixed(2)+'/3':'')+'   ·   '+page.numericChecks+' numeric checks';
   active=-1;root.replaceChildren();root.scrollTop=0;
-  $('tables').disabled=mode==='numbers';
+  $('tables').disabled=mode==='numbers'||mode==='geminiAudit';
+  if(mode==='geminiAudit'){
+    $('info').textContent='Gemini Decision 2 compares the raw PDF page against the extracted draft with 0 output tokens. Treat low scores as review pointers—always verify against print.';
+    rows=[];draw();
+    if(page.geminiAudit)renderGeminiAudit(root,page.geminiAudit);
+    else root.append(el('p','No Gemini Decision 2 audit on this page.'));
+    return;
+  }
   if(mode==='numbers'){
     $('info').textContent='The PDF layer and Docling can share text. Tesseract and PP-OCR read pixels independently. Check the print before changing any value.';
     rows=page.numbers.filter(b=>!page.comparisons[$('filter').value]||b.status===$('filter').value)
   }else{
     if(mode==='layout')$('info').textContent+=' · Uses PDF text';
-    rows=page[mode].filter(b=>!onlyTables||b.kind==='table')
+    if(mode==='geminiVisual')$('info').textContent+=' · Independent visual reading via Gemini (verify against print)';
+    rows=(page[mode]||[]).filter(b=>!onlyTables||b.kind==='table')
   }
   draw();
   if(!rows.length)root.append(el('p',onlyTables?'No tables in this reading. Try another reading or show all blocks.':'No blocks detected.'));

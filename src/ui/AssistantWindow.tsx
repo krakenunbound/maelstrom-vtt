@@ -98,6 +98,9 @@ export function AssistantWindow() {
   const [busy, setBusy] = useState(false);
   const [text, setText] = useState("");
   const [key, setKey] = useState("");
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [confirmForget, setConfirmForget] = useState(false);
+  const [keyVersion, setKeyVersion] = useState(0);
   const [problem, setProblem] = useState("");
   // The chosen provider's models (its own list), and a service's address being typed.
   const [models, setModels] = useState<string[] | null>(null);
@@ -110,10 +113,13 @@ export function AssistantWindow() {
       setStatus(value);
       setLog(value.log);
       setBusy(value.busy);
+      if (!value.hasKey && value.provider !== "custom") setSettingsOpen(true);
     });
     const off: unknown = api.onEvent((event: AssistantEvent) => {
-      if (event.kind === "reset") setLog([]);
-      else if (event.kind === "thinking") setBusy(true);
+      if (event.kind === "reset") {
+        setLog([]);
+        setProblem("");
+      } else if (event.kind === "thinking") setBusy(true);
       else if (event.kind === "done") setBusy(false);
       else setLog((items) => [...items, event].slice(-400));
     });
@@ -135,21 +141,33 @@ export function AssistantWindow() {
       .then((list: string[]) => live && setModels(list))
       .catch((error: unknown) => {
         if (!live) return;
+        const msg = error instanceof Error ? error.message : String(error);
         setModels([]);
-        setProblem(`The model list could not be read: ${error instanceof Error ? error.message : String(error)}`);
+        setProblem(`The model list could not be read: ${msg}`);
+        if (/api key|invalid.*key|unauthorized|401|403/i.test(msg)) setSettingsOpen(true);
       });
     return () => {
       live = false;
     };
-  }, [api, status?.provider, status?.hasKey, status?.base]);
+  }, [api, status?.provider, status?.hasKey, status?.base, keyVersion]);
   useEffect(() => setBase(status?.base ?? ""), [status?.base]);
 
   if (!api) return <p className="assistant-empty">{GM("The assistant runs in the GM's Maelstrom app.")}</p>;
+
+  const lastPrompt = (() => {
+    for (let i = log.length - 1; i >= 0; i--) {
+      const ev = log[i];
+      if (ev.kind === "user" && ev.text.trim()) return ev.text;
+    }
+    return "";
+  })();
 
   const send = async (said = text) => {
     if (!said.trim() || busy) return;
     setText("");
     setProblem("");
+    setSettingsOpen(false);
+    setConfirmForget(false);
     setBusy(true);
     try {
       await api.ask(said);
@@ -162,7 +180,10 @@ export function AssistantWindow() {
   const choose = async (patch: { provider?: string; model?: string; base?: string }) => {
     try {
       setProblem("");
-      setStatus(await api.settings(patch));
+      setConfirmForget(false);
+      const next = await api.settings(patch);
+      setStatus(next);
+      if (!next.hasKey && next.provider !== "custom") setSettingsOpen(true);
     } catch (error) {
       setProblem(error instanceof Error ? error.message : String(error));
     }
@@ -170,74 +191,156 @@ export function AssistantWindow() {
   const provider = status?.providers.find((item) => item.id === status.provider) ?? null;
   const saveKey = async () => {
     try {
-      setStatus(await api.setKey(key, status?.provider));
+      const next = await api.setKey(key, status?.provider);
+      setStatus(next);
       setKey("");
+      setConfirmForget(false);
+      setProblem("");
+      setKeyVersion((v) => v + 1);
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : String(error));
+    }
+  };
+  const forgetKey = async () => {
+    if (!status) return;
+    try {
+      const next = await api.setKey("", status.provider);
+      setStatus(next);
+      setConfirmForget(false);
       setProblem("");
     } catch (error) {
       setProblem(error instanceof Error ? error.message : String(error));
     }
   };
+  const clearChat = async () => {
+    try {
+      setProblem("");
+      const next = await api.reset();
+      setLog([]);
+      if (next && typeof next === "object") {
+        setStatus((prev) => (prev ? { ...prev, ...next, log: [] } : prev));
+      }
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const showSettings = Boolean(status && (settingsOpen || (!status.hasKey && status.provider !== "custom")));
 
   return (
     <div className="assistant" data-assistant={busy ? "busy" : "idle"}>
       {status ? (
-        <div className="assistant-setup">
-          <label>
-            Provider{" "}
-            <select data-assistant="provider" value={status.provider} disabled={busy} onChange={(event) => void choose({ provider: event.target.value })}>
-              {status.providers.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                  {item.hasKey ? "" : " (no key)"}
-                </option>
-              ))}
-            </select>
-          </label>
-          {status.provider === "custom" ? (
-            <label title="Where the local AI answers: Ollama on this computer is 127.0.0.1:11434; on another computer, its IP and port (192.168.1.20:11434). LM Studio is port 1234. A full URL works too.">
-              Address{" "}
-              <input
-                data-assistant="base"
-                value={base}
-                placeholder="127.0.0.1:11434"
-                onChange={(event) => setBase(event.target.value)}
-                onBlur={() => base !== status.base && void choose({ base })}
-                onKeyDown={(event) => event.key === "Enter" && !event.nativeEvent.isComposing && base !== status.base && void choose({ base })}
-                spellCheck={false}
-              />
-            </label>
-          ) : null}
-          {status.hasKey ? (
-            <label>
-              Model{" "}
-              {models && models.length ? (
-                <select data-assistant="model" value={status.model} disabled={busy} onChange={(event) => void choose({ model: event.target.value })}>
-                  {status.model && !models.includes(status.model) ? <option value={status.model}>{status.model}</option> : null}
-                  {status.model ? null : <option value="">Choose a model…</option>}
-                  {models.map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <input data-assistant="model" defaultValue={status.model} key={`${status.provider}-${status.model}`} placeholder={models ? "the model's name" : "reading its models…"} onBlur={(event) => event.target.value !== status.model && void choose({ model: event.target.value.trim() })} spellCheck={false} />
-              )}
-            </label>
-          ) : null}
+        <div className="assistant-header">
+          <div className="assistant-header-info" title={`${provider?.name ?? status.provider}${status.model ? ` — ${status.model}` : ""}`}>
+            <span className="assistant-provider-pill">{provider?.name ?? status.provider}</span>
+            {status.model ? <span className="assistant-model-pill">{status.model}</span> : null}
+            {!status.hasKey && status.provider !== "custom" ? <span className="assistant-nokey-pill">No key</span> : null}
+          </div>
+          <button
+            type="button"
+            className={`ghost assistant-settings-toggle${showSettings ? " active" : ""}`}
+            title="Provider, model, and API key settings"
+            onClick={() => {
+              setSettingsOpen((v) => !v);
+              setConfirmForget(false);
+            }}
+          >
+            <Icon name="settings" size={13} /> Settings
+          </button>
         </div>
       ) : null}
-      {status && !status.hasKey && provider ? (
-        <div className="assistant-key">
-          <p>
-            The assistant works with any AI provider you have a key for. Paste your {provider.name} API key: it stays on this computer, encrypted, and is never shown to players.
-          </p>
-          <div className="assistant-key-row">
-            <input type="password" value={key} onChange={(event) => setKey(event.target.value)} placeholder={provider.placeholder} aria-label={`${provider.name} API key`} autoComplete="off" spellCheck={false} />
-            <button type="button" onClick={() => void saveKey()} disabled={!key.trim()}>
-              Save key
-            </button>
+
+      {status && showSettings ? (
+        <div className="assistant-settings">
+          <div className="assistant-setup">
+            <label>
+              Provider{" "}
+              <select data-assistant="provider" value={status.provider} disabled={busy} onChange={(event) => void choose({ provider: event.target.value })}>
+                {status.providers.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                    {item.hasKey ? "" : " (no key)"}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {status.provider === "custom" ? (
+              <label title="Where the local AI answers: Ollama on this computer is 127.0.0.1:11434; on another computer, its IP and port (192.168.1.20:11434). LM Studio is port 1234. A full URL works too.">
+                Address{" "}
+                <input
+                  data-assistant="base"
+                  value={base}
+                  placeholder="127.0.0.1:11434"
+                  onChange={(event) => setBase(event.target.value)}
+                  onBlur={() => base !== status.base && void choose({ base })}
+                  onKeyDown={(event) => event.key === "Enter" && !event.nativeEvent.isComposing && base !== status.base && void choose({ base })}
+                  spellCheck={false}
+                />
+              </label>
+            ) : null}
+            {status.hasKey ? (
+              <label>
+                Model{" "}
+                {models && models.length ? (
+                  <select data-assistant="model" value={status.model} disabled={busy} onChange={(event) => void choose({ model: event.target.value })}>
+                    {status.model && !models.includes(status.model) ? <option value={status.model}>{status.model}</option> : null}
+                    {status.model ? null : <option value="">Choose a model…</option>}
+                    {models.map((item) => (
+                      <option key={item} value={item}>
+                        {item}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input data-assistant="model" defaultValue={status.model} key={`${status.provider}-${status.model}`} placeholder={models ? "the model's name" : "reading its models…"} onBlur={(event) => event.target.value !== status.model && void choose({ model: event.target.value.trim() })} spellCheck={false} />
+                )}
+              </label>
+            ) : null}
           </div>
+
+          {provider && status.provider !== "custom" ? (
+            <div className="assistant-key">
+              <p>
+                {status.hasKey
+                  ? `${provider.name} API key is active (${status.keyFrom === "app" ? "saved encrypted in app" : `loaded from ${status.keyFrom ?? "config"}`}). Paste a new key below to replace it.`
+                  : `Paste your ${provider.name} API key: it stays on this computer, encrypted, and is never shown to players.`}
+              </p>
+              <div className="assistant-key-row">
+                <input
+                  type="password"
+                  value={key}
+                  onChange={(event) => setKey(event.target.value)}
+                  onKeyDown={(event) => event.key === "Enter" && !event.nativeEvent.isComposing && key.trim() && void saveKey()}
+                  placeholder={provider.placeholder}
+                  aria-label={`${provider.name} API key`}
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+                <button type="button" onClick={() => void saveKey()} disabled={!key.trim()}>
+                  Save key
+                </button>
+              </div>
+              {status.hasKey && status.keyFrom === "app" ? (
+                <div className="assistant-key-danger">
+                  {confirmForget ? (
+                    <>
+                      <span>Remove saved {provider.name} key?</span>
+                      <button type="button" className="ghost danger" disabled={busy} onClick={() => void forgetKey()}>
+                        Confirm forget
+                      </button>
+                      <button type="button" className="ghost" onClick={() => setConfirmForget(false)}>
+                        Cancel
+                      </button>
+                    </>
+                  ) : (
+                    <button type="button" className="ghost" disabled={busy} onClick={() => setConfirmForget(true)}>
+                      Forget saved key…
+                    </button>
+                  )}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       ) : null}
 
@@ -274,6 +377,13 @@ export function AssistantWindow() {
           ) : event.kind === "note" || event.kind === "error" ? (
             <div key={index} className={`assistant-note ${event.kind}`}>
               {event.text}
+              {event.kind === "error" && !busy && lastPrompt && index === log.length - 1 ? (
+                <div className="assistant-retry-inline">
+                  <button type="button" className="ghost" onClick={() => void send(lastPrompt)}>
+                    Retry last question
+                  </button>
+                </div>
+              ) : null}
             </div>
           ) : null,
         )}
@@ -296,30 +406,41 @@ export function AssistantWindow() {
             if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
               event.preventDefault();
               void send();
+            } else if (event.key === "ArrowUp" && !text.trim() && lastPrompt) {
+              event.preventDefault();
+              setText(lastPrompt);
             }
           }}
-          placeholder="Ask the assistant..."
+          placeholder="Ask the assistant… (↑ to recall last prompt)"
           aria-label="Ask the assistant"
           rows={2}
         />
         <div className="assistant-buttons">
-          {busy ? (
-            <button type="button" className="ghost" onClick={() => void api.stop()}>
-              Stop
-            </button>
-          ) : (
-            <button type="submit" disabled={!text.trim()}>
-              Send
-            </button>
-          )}
-          <button type="button" className="ghost" title="Start a fresh conversation" disabled={busy} onClick={() => void api.reset().then(() => setLog([]))}>
-            New chat
+          <button
+            type="button"
+            className="ghost assistant-clear-btn"
+            title="Clear the conversation history and start fresh"
+            disabled={busy || (log.length === 0 && !problem)}
+            onClick={() => void clearChat()}
+          >
+            Clear chat
           </button>
-          {status?.hasKey && status.keyFrom === "app" ? (
-            <button type="button" className="ghost" title={`Forget the saved ${provider?.name ?? ""} key`} disabled={busy} onClick={() => void api.setKey("", status.provider).then(setStatus)}>
-              Forget key
-            </button>
-          ) : null}
+          <div className="assistant-buttons-right">
+            {!busy && lastPrompt ? (
+              <button type="button" className="ghost" title={`Resubmit: ${lastPrompt.slice(0, 80)}`} onClick={() => void send(lastPrompt)}>
+                Retry
+              </button>
+            ) : null}
+            {busy ? (
+              <button type="button" className="ghost" onClick={() => void api.stop()}>
+                Stop
+              </button>
+            ) : (
+              <button type="submit" disabled={!text.trim()}>
+                Send
+              </button>
+            )}
+          </div>
         </div>
       </form>
     </div>
