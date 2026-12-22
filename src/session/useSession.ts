@@ -9,6 +9,7 @@ import { sound, type Soundscape } from "../sound/soundEngine";
 import { rulesetFor } from "../../shared/rulesets/registry.mjs";
 import { registerPackGame } from "../../shared/packgame/register.mjs";
 import { diceStore, rolling, shadow, throwIntent, type DiceThrow } from "../dice/diceStore";
+import { playInspirationChime, playNatural } from "../dice/critSound";
 import { rulerStore } from "../table/Ruler";
 import { exploredStore } from "../table/explored";
 import { GM } from "../ui/gmTitle";
@@ -338,6 +339,9 @@ export function useSession(requireTable: () => Promise<void>) {
             if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: "map-resync" }));
           },
           speechSeconds: () => Number(diceStore.settings().speechSeconds) || 0,
+          diceSettings: () => diceStore.settings(),
+          playInspirationChime,
+          playNatural,
           rolling, sound, pingCounter, applyMap, setCombat, setParty, setChat, setFloats, setBubbles,
         });
         const timer = window.setTimeout(() => {

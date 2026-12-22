@@ -5,8 +5,8 @@ import type { ChatLine } from "./chatTypes";
 import type { CombatView } from "./combatState";
 import type { Bubble, Float, TableMap } from "./mapState";
 import type { PartyView } from "../party/partyTypes";
-import { diceStore, type rolling as diceRolls } from "../dice/diceStore";
-import { playInspirationChime, playNatural } from "../dice/critSound";
+import type { rolling as diceRolls } from "../dice/diceStore";
+import type { NaturalCheer } from "../dice/critSound";
 import type { sound as soundEngine } from "../sound/soundEngine";
 
 type SetState<T> = React.Dispatch<React.SetStateAction<T>>;
@@ -16,6 +16,9 @@ type PlayUpdates = {
   rolling: Pick<typeof diceRolls, "busy" | "whenSettled" | "whenLastRollLanded" | "arrived">;
   sound: Pick<typeof soundEngine, "setPlaced" | "lineArrived">;
   speechSeconds: () => number;
+  diceSettings?: () => { sound: boolean; volume: number };
+  playInspirationChime?: (volume: number) => void;
+  playNatural?: (kind: "high" | "low", volume: number, cheer?: NaturalCheer, ruleset?: string) => void;
   pingCounter: React.RefObject<number>;
   applyMap: (map: TableMap) => void;
   setCombat: SetState<CombatView>;
@@ -28,7 +31,7 @@ type PlayUpdates = {
 // Allocate one receiver per connection. Advance the wire state on every message,
 // even when the player should see the result only after the dice land.
 export function createPlayUpdates({
-  isCurrent, requestFullMap, rolling, sound, speechSeconds, pingCounter,
+  isCurrent, requestFullMap, rolling, sound, speechSeconds, diceSettings, playInspirationChime, playNatural, pingCounter,
   applyMap, setCombat, setParty, setChat, setFloats, setBubbles,
 }: PlayUpdates) {
   const readMap = createMapReader(requestFullMap);
@@ -126,8 +129,8 @@ export function createPlayUpdates({
       sound.lineArrived(line);
       // Celestial chime when Inspiration is granted!
       if (!line.roll && /^\[INSPIRATION\]\s+.+:\s+gains Inspiration/i.test(body)) {
-        const s = diceStore.settings();
-        if (s.sound && s.volume > 0) playInspirationChime(s.volume);
+        const s = diceSettings?.();
+        if (s?.sound && s.volume > 0) playInspirationChime?.(s.volume);
       }
       setChat((current) => [...current, line].slice(-1000));
       // Spoken (or emoted) as a character or creature, to the table: a bubble over its token.
@@ -157,15 +160,15 @@ export function createPlayUpdates({
     // If a hidden / Dice Tower d20 roll was just revealed to the table and it's a Nat 20 or Nat 1,
     // play the celebration / fail sound now that it's public!
     if (line.revealed && line.roll) {
-      const s = diceStore.settings();
+      const s = diceSettings?.();
       const d20Terms = (line.roll.terms ?? []).filter((t): t is Extract<typeof t, { kind: "dice" }> => t.kind === "dice" && t.sides === 20);
       const naturalTests = (rulesetFor(ruleset) as { actions?: { naturalTests?: string[] } } | undefined)?.actions?.naturalTests;
-      if (s.sound && s.volume > 0 && d20Terms.length === 1 && d20Terms[0].rolls.length === 1 && naturalCheered(line.roll.label, naturalTests)) {
+      if (s?.sound && s.volume > 0 && d20Terms.length === 1 && d20Terms[0].rolls.length === 1 && naturalCheered(line.roll.label, naturalTests)) {
         const face = d20Terms[0].rolls[0];
         if (face === 20 && (line.naturalCheer || wasNewOrHidden)) {
-          playNatural("high", s.volume, line.naturalCheer ?? "player", ruleset);
+          playNatural?.("high", s.volume, line.naturalCheer ?? "player", ruleset);
         } else if (face === 1) {
-          playNatural("low", s.volume, undefined, ruleset);
+          playNatural?.("low", s.volume, undefined, ruleset);
         }
       }
     }
