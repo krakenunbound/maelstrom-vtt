@@ -17,8 +17,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="/style.css?v=6">
-<script src="/site.js?v=3" defer></script>
+<link rel="stylesheet" href="/style.css?v=7">
+<script src="/site.js?v=4" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the page</a>
@@ -77,10 +77,11 @@
       <h1>Maelstrom <span>VTT</span></h1>
       <p class="lede">A free virtual tabletop. The GM runs Maelstrom on their own PC and hosts the table. Players join from their browser, with nothing to install, or from Maelstrom on their own Windows or Linux PC.</p>
       <div class="actions">
-        <a class="btn" href="#download">Download</a>
+        <a class="btn" data-asset="Setup.exe" href="https://github.com/krakenunbound/maelstrom-vtt/releases/latest/download/Maelstrom-VTT-Setup.exe">Download for Windows</a>
+        <a class="btn linux" data-asset=".AppImage" href="https://github.com/krakenunbound/maelstrom-vtt/releases/latest">Download for Linux</a>
         <a class="btn ghost" href="https://discord.gg/8jj4v8UdXr">Join the Discord</a>
       </div>
-      <p class="version" data-version>Latest release on <a href="https://github.com/krakenunbound/maelstrom-vtt/releases">GitHub</a></p>
+      <p class="version"><span data-version>Latest release on <a href="https://github.com/krakenunbound/maelstrom-vtt/releases/latest">GitHub</a></span> · <a data-asset=".deb" href="https://github.com/krakenunbound/maelstrom-vtt/releases/latest">Debian / Ubuntu (.deb)</a> · <a href="#download">All downloads</a></p>
     </div>
   </section>
 
@@ -148,9 +149,9 @@
     <h2>Download</h2>
     <p class="center">Free to use. Maelstrom updates itself from its start screen.</p>
     <div class="downloads">
-      <a class="dl" data-asset="Setup.exe" href="https://github.com/krakenunbound/maelstrom-vtt/releases"><strong>Windows</strong><span>Installer (.exe)</span></a>
-      <a class="dl" data-asset=".AppImage" href="https://github.com/krakenunbound/maelstrom-vtt/releases"><strong>Linux</strong><span>AppImage, any x64 distribution</span></a>
-      <a class="dl" data-asset=".deb" href="https://github.com/krakenunbound/maelstrom-vtt/releases"><strong>Debian / Ubuntu</strong><span>.deb package</span></a>
+      <a class="dl" data-asset="Setup.exe" href="https://github.com/krakenunbound/maelstrom-vtt/releases/latest/download/Maelstrom-VTT-Setup.exe"><strong>Download for Windows</strong><span data-asset-meta="Setup.exe">Installer (.exe)</span></a>
+      <a class="dl" data-asset=".AppImage" href="https://github.com/krakenunbound/maelstrom-vtt/releases/latest"><strong>Download for Linux</strong><span data-asset-meta=".AppImage">AppImage, any x64 distribution</span></a>
+      <a class="dl" data-asset=".deb" href="https://github.com/krakenunbound/maelstrom-vtt/releases/latest"><strong>Debian / Ubuntu</strong><span data-asset-meta=".deb">.deb package (x64)</span></a>
     </div>
     <p class="note center">The Windows installer isn't code-signed yet: if SmartScreen stops it, choose <em>More info</em>, then <em>Run anyway</em>.</p>
     <h3 class="center">Art packs</h3>

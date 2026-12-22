@@ -1,15 +1,28 @@
-// The download buttons point at the newest version's files (a v... release with an installer; never the art-packs
-// release beside them), and the hero names its version.
-// Without the GitHub API (offline, rate limit) they stay on the releases page.
+// The download buttons point straight at the newest version's files (Windows .exe, Linux .AppImage, Debian .deb;
+// never the art-packs release beside them), and the hero names its version.
+// Without the GitHub API (offline, rate limit) Windows still downloads via releases/latest/download and Linux falls back to Releases.
 (async () => {
   try {
     const api = "https://api.github.com/repos/krakenunbound/maelstrom-vtt";
-    const usable = (item) => item && /^v\d/.test(item.tag_name) && !item.draft && item.assets.some((asset) => asset.name.endsWith("Setup.exe"));
+    const usable = (item) =>
+      item &&
+      /^v\d/.test(item.tag_name) &&
+      !item.draft &&
+      Array.isArray(item.assets) &&
+      item.assets.some((asset) => asset.name.endsWith("Setup.exe") || asset.name.endsWith(".AppImage"));
+    const fmtSize = (bytes) => {
+      if (!bytes) return "";
+      const mb = bytes / (1024 * 1024);
+      return mb >= 1024 ? `${(mb / 1024).toFixed(2)} GB` : `${Math.round(mb)} MB`;
+    };
     // The highest version tag's release, asked for by its tag (GitHub's list of releases can lag behind a new one),
     // else the newest usable one in the list.
     let release = null;
     const tags = await fetch(`${api}/tags?per_page=30`).then((res) => (res.ok ? res.json() : [])).catch(() => []);
-    const newest = tags.map((tag) => tag.name).filter((name) => /^v\d/.test(name)).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))[0];
+    const newest = tags
+      .map((tag) => tag.name)
+      .filter((name) => /^v\d/.test(name))
+      .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))[0];
     if (newest) release = await fetch(`${api}/releases/tags/${newest}`).then((res) => (res.ok ? res.json() : null)).catch(() => null);
     if (!usable(release)) {
       const r = await fetch(`${api}/releases?per_page=20`);
@@ -18,16 +31,33 @@
     }
     if (!release) return;
     for (const a of document.querySelectorAll("[data-asset]")) {
-      const asset = release.assets.find((x) => x.name.endsWith(a.dataset.asset));
-      if (asset) a.href = asset.browser_download_url;
+      const suffix = a.dataset.asset;
+      const asset = release.assets.find((x) => x.name.endsWith(suffix));
+      if (asset) {
+        a.href = asset.browser_download_url;
+        a.setAttribute("download", asset.name);
+        a.title = `Download ${asset.name}${asset.size ? ` (${fmtSize(asset.size)})` : ""}`;
+      } else {
+        a.href = release.html_url;
+      }
+    }
+    for (const span of document.querySelectorAll("[data-asset-meta]")) {
+      const suffix = span.dataset.assetMeta;
+      const asset = release.assets.find((x) => x.name.endsWith(suffix));
+      if (asset && asset.size) {
+        const base = span.textContent.split(" · ")[0];
+        span.textContent = `${base} · ${fmtSize(asset.size)}`;
+      }
     }
     const v = document.querySelector("[data-version]");
-    v.textContent = "";
-    v.append("Latest: ");
-    const link = document.createElement("a");
-    link.href = release.html_url;
-    link.textContent = release.name || release.tag_name;
-    v.append(link);
+    if (v) {
+      v.textContent = "";
+      v.append("Latest: ");
+      const link = document.createElement("a");
+      link.href = release.html_url;
+      link.textContent = release.name || release.tag_name;
+      v.append(link);
+    }
   } catch {}
 })();
 

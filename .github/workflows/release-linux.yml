@@ -1,0 +1,88 @@
+# Builds Linux x64 packages (.AppImage and .deb) plus latest-linux.yml on ubuntu-latest
+# and uploads them to the matching GitHub Release.
+# Runs automatically when a v* release is published, or manually via workflow_dispatch.
+name: Linux Release Build
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build and attach Linux files to (leave blank for latest v* release)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-linux-${{ github.event.release.tag_name || inputs.tag || 'latest' }}
+  cancel-in-progress: false
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve release tag
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT_TAG: ${{ github.event.release.tag_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          if [ -n "$EVENT_TAG" ]; then
+            TAG="$EVENT_TAG"
+          elif [ -n "$INPUT_TAG" ]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG=$(gh api "repos/$REPO/releases?per_page=20" --jq '[.[] | select(.draft == false and (.tag_name | test("^v[0-9]")))][0].tag_name // ""')
+          fi
+          echo "Resolved tag: ${TAG:-<none>}"
+          if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]'; then
+            echo "Skipping non-version release tag: ${TAG:-<empty>}"
+            echo "should_build=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "should_build=true" >> "$GITHUB_OUTPUT"
+
+      - name: Check out release tag
+        if: steps.resolve.outputs.should_build == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.resolve.outputs.tag }}
+
+      - name: Set up Node.js 22
+        if: steps.resolve.outputs.should_build == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        if: steps.resolve.outputs.should_build == 'true'
+        run: npm ci
+
+      - name: Build Linux AppImage and .deb
+        if: steps.resolve.outputs.should_build == 'true'
+        run: npm run linux
+
+      - name: Verify and upload Linux release assets
+        if: steps.resolve.outputs.should_build == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ steps.resolve.outputs.tag }}
+        run: |
+          shopt -s nullglob
+          FILES=(release/*.AppImage release/*.deb release/latest-linux.yml)
+          if [ "${#FILES[@]}" -eq 0 ]; then
+            echo "No Linux artifacts found in release/!"
+            ls -la release/ || true
+            exit 1
+          fi
+          printf 'Uploading to %s (%s):\n' "$TAG" "$REPO"
+          ls -lh "${FILES[@]}"
+          gh release upload "$TAG" "${FILES[@]}" --repo "$REPO" --clobber

@@ -7,15 +7,13 @@ their Windows or Linux PC and hosts the table; players join from their browser (
 Edge, Brave or Firefox) with nothing to install, or from Maelstrom on their own Windows or Linux PC. It aims for Foundry-level presentation with Fantasy Grounds-level ease
 of use, and a built-in AI agent that can do anything the GM can.
 
-> **1.4.7.** Maelstrom VTT 1.4.7 is out (the version is in the
-> app's title bar) — featuring the new **Module-Driven Crits & Fumbles** settings tab
-> (auto-detects optional per-ruleset Crits & Fumbles `.kpack` modules from **Modules →
-> Activation → Tables & Tools**, adds a master Enable/Disable toggle, and shows only the
-> options for the loaded module), **custom Natural 20, Monster/Enemy Victory, Natural 1 &
-> Sci-Fi Complete-Fail audio clips** (player-only cheers on player nat 20s, monster cheers on
-> enemy nat 20s & victories, 5 rotating nat 1 fail clips, and a dedicated Sci-Fi complete-fail
-> cue), and **high-contrast Window Pin indicators with pinned-drag reminders** — building on
-> all the v1.4.6 multi-ruleset Level 1–Max hardening and desktop performance polish.
+> **1.4.8.** Maelstrom VTT 1.4.8 is out (the version is in the
+> app's title bar) — featuring **Module Playtest Mode & Safe Promote Fixes to Book**
+> (cherry-pick map walls/doors, door starting defaults, lights, regions, book pages, and
+> book records back into the source `.kpack` with automatic `.kpack.bak` backups),
+> **Deep Nested Pack Folders (up to 8 levels)**, **Stealth Party & Rotating Teleporters**,
+> **Cross-Ruleset Critical Hit, Fumble & BECMI Hardening**, and **Rollable Tables & Pregen
+> Book Polish**.
 > Please report what you find (see [Reporting problems](#reporting-problems)).
 > Questions, help and tables looking for players: the [Maelstrom VTT Discord](https://discord.gg/8jj4v8UdXr).
 > Videos and walkthroughs: the [Maelstrom VTT YouTube channel](https://www.youtube.com/@MaelstromVTT).
@@ -267,11 +265,11 @@ Create or resume campaigns across twenty built-in rulesets plus drop-in custom r
 
 ## Getting started
 
-1. **Install.** From [Releases](https://github.com/krakenunbound/maelstrom-vtt/releases):
-   - **Windows:** download `Maelstrom-VTT-Setup.exe` and run it (it is not
+1. **Install.** Download directly or browse [Releases](https://github.com/krakenunbound/maelstrom-vtt/releases/latest):
+   - **Windows:** [Download `Maelstrom-VTT-Setup.exe`](https://github.com/krakenunbound/maelstrom-vtt/releases/latest/download/Maelstrom-VTT-Setup.exe) and run it (it is not
      code-signed: if Windows SmartScreen stops it, choose *More info*, then
      *Run anyway*).
-   - **Linux (x64):** download the `.AppImage`, make it executable
+   - **Linux (x64):** download the `.AppImage` from [Latest Release](https://github.com/krakenunbound/maelstrom-vtt/releases/latest), make it executable
      (`chmod +x Maelstrom-VTT-*.AppImage`) and run it; or on Debian and Ubuntu
      install the `.deb` (`sudo apt install ./maelstrom-vtt_*_amd64.deb`). If
      your firewall is on, allow the port your table uses (for example
