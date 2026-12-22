@@ -23,7 +23,11 @@ async function build(table, input, owner, seat) {
   // Universal native pregen claiming: when a book's pregencharsheet already holds a native
   // Maelstrom sheet (5E, 3.5E, PF1E, C&C, OSE, BECMI, Traveller, etc.), clone it cleanly with
   // its embedded portrait/token and honor owner vs released (unclaimed) table staging.
-  if (input?.pregen && !game?.id?.includes("adnd2e")) {
+  // Rulesets with their own FG/book pregen converters (AD&D 2E, Fate) handle spec.pregen in rules.build().
+  const campaignRuleset = String(table.ruleset?.() ?? "").toLowerCase();
+  const useOwnPregenBuilder =
+    campaignRuleset.includes("ad&d") || campaignRuleset.includes("2e") || campaignRuleset.includes("fate");
+  if (input?.pregen && !useOwnPregenBuilder) {
     const rawKey = String(input.pregen);
     const wanted = rawKey.toLowerCase();
     const list = table.records.list({ type: "pregencharsheet" });
