@@ -6,6 +6,11 @@ full log of the work is in [PLAN.md](PLAN.md).
 
 ## Unreleased
 
+## 1.4.10: Crypts & Kingdoms Theme Suite & Hover-Only Book Reader Image Overlays
+
+- **Crypts & Kingdoms Official Ruleset Theme (`shared/rulesetThemes.mjs`, `themes.ts`, `Desktop.tsx`, `useWallpaperStyle.ts`, `desktop.css`, `options.cjs`, `settingsTools.cjs`):** Added the bespoke **Crypts & Kingdoms** tabletop theme pairing forest emerald (`#249216`), dark charcoal panels, antique bronze borders, and **Kraken & Rope** (`nautical`) ornate frames with a seamless aged parchment desktop wallpaper, transparent woodcut **Crypts & Kingdoms Crest** center decal, **Wizard Hat and Dice** Crypt Keeper GM icon, and **Oak and Iron** default 3D dice — auto-bound when hosting a Crypts & Kingdoms campaign.
+- **Hover-Only Book Reader Image Share Overlays & Decorative Typography (`BookPages.tsx`, `desktop.css`):** Book Reader figure Share buttons now stay hidden until hover/focus (while keeping active `.on` blue shared badges always visible), and small decorative ornaments such as illuminated drop-caps and calligraphic section banners (`< 110px` wide or `< 96px` tall without captions) suppress the floating Share overlay and drop-shadow box so book typography renders cleanly.
+
 ## 1.4.9: Savage Worlds & Savage Rifts Full Play Support, Sci-Fi Default Door Audio, Hidden Roll Reveal, 5E Luck & DM Assistant Overhaul
 
 - **Savage Worlds (SWADE) & Savage Rifts Full Play Support (`WizardSwade.tsx`, `SwadeAdvanceDialog.tsx`, `SwadeTableBar.tsx`, `custom.mjs`, `packGame.cjs`):** Added a bespoke 8-step Savage Worlds Character Creation Wizard with Quick-Start Iconic Archetypes (including Rifts frameworks like Cyber-Knight, Glitter Boy, Ley Line Walker, and Mind Melter), an authentic Novice-to-Legendary Advancement dialog, a multi-column Traits sheet layout, Action Card & Benny table controls, bespoke Savage Rifts wallpaper & decals, and fixed die-step `.die`/`.score` routing and `advanceHistory`/map-field persistence.

@@ -239,7 +239,7 @@ function savedOptions(value) {
     ...(Array.isArray(options.languages) && options.languages.length ? { languages: [...new Set(options.languages.map((name) => String(name ?? "").trim().slice(0, 40)).filter(Boolean))].slice(0, 60) } : {}),
   };
 }
-const THEMES = ["abyss", "ember", "arcane", "iron", "parchment", "wizards-desk", "dungeon", "gothic", "modern-light", "pathfinder-chronicle", "savage-worlds"];
+const THEMES = ["abyss", "ember", "arcane", "iron", "parchment", "wizards-desk", "dungeon", "gothic", "modern-light", "pathfinder-chronicle", "savage-worlds", "crypts-and-kingdoms"];
 function bookkeepingOptions(value) {
   const raw = value && typeof value === "object" ? value : {};
   return { ammo: raw.ammo !== false, consumables: raw.consumables !== false, rations: raw.rations !== false, light: raw.light !== false, encumbrance: raw.encumbrance !== false, variant: raw.variant === true };

@@ -41,7 +41,9 @@ export function useWallpaperStyle(session: Session) {
     };
   }
   const vignette =
-    info.mode === "light"
+    info.id === "crypts-and-kingdoms"
+      ? "radial-gradient(ellipse at 50% 42%, rgba(255, 248, 230, 0.06) 0%, rgba(92, 64, 30, 0.26) 100%)"
+      : info.mode === "light"
       ? info.id === "parchment"
         ? "radial-gradient(ellipse at 50% 42%, rgba(255, 250, 236, 0.14) 0%, rgba(130, 96, 52, 0.24) 100%)"
         : "radial-gradient(ellipse at 50% 38%, rgba(255, 255, 255, 0.16) 0%, rgba(155, 172, 195, 0.22) 100%)"

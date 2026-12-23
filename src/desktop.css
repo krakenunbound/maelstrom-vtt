@@ -69,6 +69,11 @@
   --brass: #f0a83a; --brass-dim: #b37922; --brass-soft: rgba(240, 168, 58, 0.16); --rift: #2dd4a8; --text: #f0ece2; --muted: #9fa9b3; --danger: #e05252;
   font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
 }
+:root[data-theme="crypts-and-kingdoms"] {
+  --bg: #121512; --bar: #161b17; --line: #4d402c; --panel: #141816; --panel-2: #1c221e; --panel-edge: #5d4d34; --field: #0e1210; --btn-bg: #1e2620;
+  --brass: #249216; --brass-dim: #1b6d11; --brass-soft: rgba(36, 146, 22, 0.18); --text: #f1ece0; --muted: #a9a495; --danger: #d9534f;
+  font-family: Georgia, "Palatino Linotype", "Book Antiqua", serif;
+}
 :root[data-theme="modern-light"] {
   color-scheme: light;
   --bg: #e5eaf0; --bar: #f7f9fc; --line: #c7d1de; --panel: #f4f6fa; --panel-2: #e9eef5; --panel-edge: #b4c1d2; --field: #ffffff; --btn-bg: #e8eef5; --btn-hover: #dae3ee;
@@ -1657,8 +1662,11 @@ span.ct-init { display: inline-block; }
 .book-figure.right { text-align: right; }
 .book-figure-open { display: inline-block; max-width: 100%; margin-inline: auto; padding: 0; border: none; background: transparent; cursor: pointer; }
 .book-figure img { max-width: 100%; max-height: min(65vh, 520px); width: auto; height: auto; object-fit: contain; border-radius: 4px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55); }
+.book-figure.decorative { margin: 4px 0 6px; }
+.book-figure.decorative img { box-shadow: none; border-radius: 2px; }
 .book-figure figcaption { margin-top: 5px; font-size: 0.84rem; font-weight: 600; color: var(--brass); text-decoration: none; }
-.book-figure .share-button { position: absolute; top: 6px; right: 6px; background: rgba(10, 14, 20, 0.8); }
+.book-figure .share-button { position: absolute; top: 6px; right: 6px; background: rgba(10, 14, 20, 0.8); opacity: 0; pointer-events: none; transition: opacity 0.14s ease; }
+.book-figure:hover .share-button, .book-figure:focus-within .share-button, .book-figure .share-button.on { opacity: 1; pointer-events: auto; }
 .book-figure .share-button.on { background: #5cb8ff; }
 .book-text { font-size: 0.95rem; line-height: 1.62; }
 .book-text p { margin: 0.45em 0 0.72em; }
@@ -3428,6 +3436,23 @@ textarea.cc-field.tall { min-height: 220px; }
 }
 :root[data-theme="savage-worlds"] .emblem.decal {
   filter: drop-shadow(0 0 28px rgba(45, 212, 168, 0.38));
+}
+:root[data-theme="crypts-and-kingdoms"] .window:not(.window-backdrop):not([data-window="map"]):not([data-window="imageprep"]):not([data-window="studio"]) > .window-title {
+  background: linear-gradient(90deg, #182319 0%, #141816 58%, #1d1b15 100%);
+  border-bottom: 1px solid rgba(36, 146, 22, 0.55);
+  box-shadow: inset 0 -1px 0 rgba(90, 74, 53, 0.35);
+}
+:root[data-theme="crypts-and-kingdoms"] nav.sidebar,
+:root[data-theme="crypts-and-kingdoms"] .quick-slots {
+  border-color: rgba(36, 146, 22, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.52), inset 0 0 14px rgba(36, 146, 22, 0.08);
+}
+:root[data-theme="crypts-and-kingdoms"] .portrait-chip .chip-face {
+  border-color: rgba(36, 146, 22, 0.65);
+  box-shadow: 0 0 0 1px rgba(90, 74, 53, 0.45), 0 4px 12px rgba(0, 0, 0, 0.48);
+}
+:root[data-theme="crypts-and-kingdoms"] .emblem.decal {
+  filter: drop-shadow(0 6px 18px rgba(42, 26, 10, 0.28));
 }
 
 .sheet-pfrpg {

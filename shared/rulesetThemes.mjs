@@ -124,6 +124,16 @@ export const RULESET_THEMES = {
     diceFallback: "Classic Ruby",
     chime: "turn-chime",
   },
+  // Crypts & Kingdoms — Emerald & Vellum (Dominic Amann's OSR aesthetic: forest emerald, aged parchment, antique bronze & Oak and Iron dice)
+  cryptsandkingdoms: {
+    theme: "crypts-and-kingdoms",
+    decal: "kraken/Crypts & Kingdoms/Crypts & Kingdoms Crest.webp",
+    towerStyle: "kraken/07 Stone Lighthouse.png",
+    gmIcon: "kraken/15 Wizard Hat and Dice.png",
+    diceSet: "Oak and Iron",
+    diceFallback: "Oak and Iron",
+    chime: "turn-chime",
+  },
   // Fallback (Maelstrom default)
   default: {
     theme: "",
@@ -162,6 +172,7 @@ export function rulesetThemeKey(rulesetId = "", rulesetName = "") {
   if (["coc", "packcoc", "forged", "cairn"].includes(id) || /forged|blades|cairn/.test(name)) return "horror";
   if (id === "ironsworn" || /ironsworn/.test(name)) return "ironsworn";
   if (id === "packsavageworlds" || id === "savageworlds" || /savage\s*worlds|\bswade\b|savage\s*rifts/i.test(name)) return "savageworlds";
+  if (id === "cryptsandkingdoms" || id === "packcryptsandkingdoms" || /crypts\s*&?\s*kingdoms/i.test(name)) return "cryptsandkingdoms";
   if (id === "fate" || /fate/.test(name)) return "fate";
   return "default";
 }

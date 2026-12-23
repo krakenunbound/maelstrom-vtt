@@ -17,7 +17,7 @@ import { setActionConditions, setActionRolls } from "./InlineRolls";
 import { rulesetFor } from "../../shared/rulesets/registry.mjs";
 import { Mark } from "./Emblem";
 import { TableDecal } from "./TableDecal";
-import { isLightTheme } from "./themes";
+import { isLightTheme, themeInfoOf } from "./themes";
 import { applyThemeColorsToRoot, clearThemeColorsFromRoot } from "./customThemes";
 import { applyFrameStyleToRoot } from "./frameStyles";
 import { LevelUpDialog } from "../characters/LevelUpDialog";
@@ -384,7 +384,7 @@ export function Desktop({
   const wallpaperStyle = useWallpaperStyle(session);
   // The table theme (Settings > Look), or this seat's own override (Settings > You at the table).
   const theme = alerts.themeOverride === "default" ? "" : alerts.themeOverride || (session.options.theme ?? "");
-  const frameStyle = alerts.themeOverride ? "" : (session.options.frameStyle ?? "");
+  const frameStyle = alerts.themeOverride ? "" : (session.options.frameStyle || themeInfoOf(theme).frameStyle || "");
   const themeColors = alerts.themeOverride ? null : (session.options.themeColors ?? null);
   useEffect(() => {
     const root = document.documentElement;

@@ -707,7 +707,9 @@ function Picture({ shared, page, block, editing, onChange }: { shared: Shared; p
   const { session, book } = shared;
   const [over, setOver] = useState(false);
   // Its size: scale percent of its full size (its own width, or the page's when the picture is wider).
-  const [natural, setNatural] = useState(0);
+  const [naturalSize, setNaturalSize] = useState<{ w: number; h: number } | null>(null);
+  const natural = naturalSize?.w ?? 0;
+  const decorative = Boolean(naturalSize && (naturalSize.w < 110 || naturalSize.h < 96) && !block.caption);
   const width = natural ? `calc(min(${natural}px, 100%) * ${block.scale / 100})` : undefined;
   const picBook = block.sourceBook || book;
   const imgSrc = block.file ? (picBook === "@art" ? session.artUrl(block.file) : session.bookUrl("picture", picBook, block.file)) : "";
@@ -754,10 +756,10 @@ function Picture({ shared, page, block, editing, onChange }: { shared: Shared; p
       }
     : {};
   return (
-    <figure className={over ? "book-figure dropping" : "book-figure"} data-scale={block.scale} style={{ width }} {...drop} onContextMenu={block.file ? (event) => shared.pictureMenu(event, picture) : undefined}>
+    <figure className={`book-figure${over ? " dropping" : ""}${decorative ? " decorative" : ""}`} data-scale={block.scale} style={{ width }} {...drop} onContextMenu={block.file ? (event) => shared.pictureMenu(event, picture) : undefined}>
       {block.file ? (
-        <button type="button" className="book-figure-open" data-figure={block.file} title="Open this image: share it, edit it (walls, doors, lights), play test it" onClick={() => shared.openPicture(picture)} {...slotDrag({ kind: "picture", book: picBook, file: block.file, label: picture.name })}>
-          <img src={imgSrc} alt={block.caption} loading="lazy" style={natural ? { width: "100%" } : undefined} onLoad={(event) => setNatural(event.currentTarget.naturalWidth)} />
+        <button type="button" className="book-figure-open" data-figure={block.file} title={decorative ? picture.name : "Open this image: share it, edit it (walls, doors, lights), play test it"} onClick={() => shared.openPicture(picture)} {...slotDrag({ kind: "picture", book: picBook, file: block.file, label: picture.name })}>
+          <img src={imgSrc} alt={block.caption} loading="lazy" style={natural ? { width: "100%" } : undefined} onLoad={(event) => setNaturalSize({ w: event.currentTarget.naturalWidth, h: event.currentTarget.naturalHeight })} />
         </button>
       ) : editing ? (
         <div className="book-figure-empty">
@@ -781,7 +783,7 @@ function Picture({ shared, page, block, editing, onChange }: { shared: Shared; p
       ) : block.caption ? (
         <figcaption>{block.caption}</figcaption>
       ) : null}
-      {shared.gm && block.file && !editing ? shared.shareButton(picture) : null}
+      {shared.gm && block.file && !editing && !decorative ? shared.shareButton(picture) : null}
     </figure>
   );
 }

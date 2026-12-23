@@ -10,6 +10,7 @@ import ironWp from "../assets/theme-wallpapers/iron.webp";
 import modernLightWp from "../assets/theme-wallpapers/modern-light.webp";
 import pathfinderChronicleWp from "../assets/theme-wallpapers/pathfinder-chronicle.webp";
 import savageWorldsWp from "../assets/theme-wallpapers/savage-worlds.webp";
+import cryptsAndKingdomsWp from "../assets/theme-wallpapers/crypts-and-kingdoms.webp";
 import { rulesetThemeProfile } from "../../shared/rulesetThemes.mjs";
 import { PRESETS, type DiceLook } from "../dice/diceStore";
 import type { DicePackSet } from "../dice/dicePacks";
@@ -30,6 +31,7 @@ export type TableTheme = {
   wallpaper: string;
   tileSize: number;
   wallpaperFit?: "cover" | "tile";
+  frameStyle?: string;
   decal: string;
   towerStyle: string;
   gmIcon: string;
@@ -50,6 +52,7 @@ export const TABLE_THEMES: TableTheme[] = [
   { id: "modern-light", label: "Modern Light", mode: "light", blurb: "Crisp daylight slate & ivory", accent: "#2b628c", panel: "#f4f6f9", edge: "#c3cdd9", text: "#18212f", muted: "#536478", wallpaper: modernLightWp, tileSize: 512, decal: "kraken/Floating Keep.webp", towerStyle: "kraken/05 Elven Birch.png", gmIcon: "kraken/12 Hourglass of Fate.png", diceSet: "Classic Ruby", diceFallback: "Classic Ruby" },
   { id: "pathfinder-chronicle", label: "Chronicle & Compass", mode: "dark", blurb: "Crimson leather, antique brass & parchment · Pathfinder 1E", accent: "#e3b457", panel: "#211013", edge: "#6e3b38", text: "#f6ebd9", muted: "#c6ab96", wallpaper: pathfinderChronicleWp, tileSize: 512, decal: "kraken/D&D 3.5e/Iron Grimoire.webp", towerStyle: "kraken/02 Wizard Spire.png", gmIcon: "kraken/07 Quill and Scroll.png", diceSet: "Classic Ruby", diceFallback: "Gilded" },
   { id: "savage-worlds", label: "Savage Frontier & Rifts", mode: "dark", blurb: "Gunmetal plate, burnished amber & ley-line emerald · Savage Worlds / Rifts", accent: "#f0a83a", panel: "#15181d", edge: "#4e422e", text: "#f0ece2", muted: "#a4acb5", wallpaper: savageWorldsWp, tileSize: 448, wallpaperFit: "cover", decal: "kraken/Savage Worlds/Savage Rift Portal.webp", towerStyle: "kraken/08 Jump Core.png", gmIcon: "kraken/12 Hourglass of Fate.png", diceSet: "Rune Steel", diceFallback: "Classic Ruby" },
+  { id: "crypts-and-kingdoms", label: "Crypts & Kingdoms", mode: "dark", blurb: "Forest emerald, antique bronze & aged parchment · Crypts & Kingdoms", accent: "#249216", panel: "#141816", edge: "#5a4a35", text: "#f1ece0", muted: "#a9a495", wallpaper: cryptsAndKingdomsWp, tileSize: 512, wallpaperFit: "tile", frameStyle: "nautical", decal: "kraken/Crypts & Kingdoms/Crypts & Kingdoms Crest.webp", towerStyle: "kraken/07 Stone Lighthouse.png", gmIcon: "kraken/15 Wizard Hat and Dice.png", diceSet: "Oak and Iron", diceFallback: "Oak and Iron" },
 ];
 
 export function themeInfoOf(themeId: string): TableTheme {
